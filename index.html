@@ -1805,6 +1805,22 @@ body{letter-spacing:-.01em;}
 /* 팀 패턴(4-2-3-1 · 4-4-2) 띠 */
 .pat-team{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:16px;padding:11px 14px 11px 11px;margin:2px 0 14px;text-align:left;cursor:pointer;font-family:inherit;color:var(--ink);background:var(--surface);box-shadow:var(--e1);position:relative;overflow:hidden;transition:transform .15s;}
 .pat-team:active{transform:scale(.985);}
+/* 매니저 모드 하이라이트 재생기(?fmtv=1): 중계 화면만 남긴다 */
+body.fm-tv{background:#0b0c10 !important;}
+body.fm-tv .tac-wrap.open{display:flex !important;padding:0 !important;background:#0b0c10 !important;}
+body.fm-tv .tac-top,body.fm-tv .tac-row,body.fm-tv .tac-cap,body.fm-tv .tac-pt,body.fm-tv .tac-steps,body.fm-tv .tac-tools,body.fm-tv .tac-badge,body.fm-tv .tac-legend,body.fm-tv .tac-tip,body.fm-tv .tabbar,body.fm-tv #fab,body.fm-tv #toast{display:none !important;}
+body.fm-tv .tac-stage{padding:0 !important;}
+body.fm-tv .tac-stage.v3 canvas{border-radius:0 !important;box-shadow:none !important;}
+/* 매니저 모드 진입 배너 */
+.fm-ban{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:16px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#1B2A4A 0%,#111015 72%);border:1px solid rgba(232,189,80,.35);box-shadow:var(--e1);}
+.fm-ban:active{transform:scale(.985);}
+.fm-ban .fb-ic{flex:0 0 auto;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(232,189,80,.14);color:#E8BD50;}
+.fm-ban .fb-ic svg{width:24px;height:24px;}
+.fm-ban .fb-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.fm-ban .fb-t b{font-family:var(--serif);font-size:16px;font-weight:800;letter-spacing:-.02em;}
+.fm-ban .fb-t b em{font-style:normal;font-family:var(--disp);font-size:9.5px;letter-spacing:.2em;font-weight:600;color:#E8BD50;vertical-align:2px;margin-left:4px;}
+.fm-ban .fb-t i{font-style:normal;font-size:11.5px;color:rgba(255,255,255,.72);line-height:1.35;}
+.fm-ban .fb-go{font-size:22px;color:rgba(255,255,255,.6);}
 .pat-team + .pat-team{margin-top:-6px;}
 .pat-team .pt-ic{flex:0 0 auto;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(160deg,#1F5A16,#10360C);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 3px 8px rgba(0,0,0,.25);}
 .pat-team .pt-ic svg{width:38px;height:38px;}
@@ -2226,7 +2242,7 @@ var APP_SUB = 'FOOTBALL CLUB';
 var APP_REGION = '';   /* 새 팀 설치 시 헤더 지역 표기 (팀 정보에서 변경 가능) */
 var APP_NOTE = '';     /* 새 팀 설치 시 헤더 소개 문구 */
 /* 현재 앱 버전 (version.json과 비교해 최신 아니면 자동 업데이트) */
-var APP_VERSION = '17.8.0';
+var APP_VERSION = '17.10.0';
 /* 동축_아이콘: 로그인/팀탭 대표 이미지 (256x256 남색 PNG, 여백 없음) */
 var APP_LOGO = 'logo.png';
 /* 동축_배경: 헤더 배경 이미지 (1000x545 JPEG). 비우면 다크 그라디언트로 fallback */
@@ -2881,7 +2897,7 @@ function viewTeam(){
   var lateScore = (state.cfg.lateScore!=null) ? Number(state.cfg.lateScore) : 0.5;
   var absentScore = (state.cfg.absentScore!=null) ? Number(state.cfg.absentScore) : -1;
   if(!isAdmin()){
-    return dDayBanner_()
+    return dDayBanner_() + fmBanner_()
       + '<div class="ro-bar"><svg class="kt-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#kti-Eye"/></svg> 조회 전용 모드 · 전술 보드는 직접 만들 수 있어요'
       +   '<button class="ro-sw" onclick="adminSwitch_()"><svg class="kt-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#kti-ShieldCheck"/></svg> 관리자</button></div>'
       + '<div class="eyebrow">등록 선수 '+players.length+'명</div>'
@@ -2905,7 +2921,7 @@ function viewTeam(){
     + '<div class="list-row" style="cursor:pointer;" onclick="viewerSwitch_()"><span class="nm" style="flex:1;">팀원 모드로 보기</span><span class="val" style="color:var(--red);font-size:14px;">›</span></div>'
     + '</div>'
     + '</div>';
-  return dDayBanner_()
+  return dDayBanner_() + fmBanner_()
     + '<div class="ro-bar">'+(isOwner()?'<svg class="kt-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#kti-ShieldCheck"/></svg> 총관리자로 접속 중 · 모든 권한':'<svg class="kt-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#kti-KeyRound"/></svg> 팀 관리자로 접속 중 · 데이터 입력·수정 가능')+'</div>'
     + '<div class="eyebrow">등록 선수 '+players.length+'명'+(players.some(function(p){return !isActiveP_(p);})?' · 활동 '+players.filter(isActiveP_).length+'명':'')+'</div>'
     + '<div class="squad">'+body+'</div>'
@@ -6960,6 +6976,32 @@ function shareMatchCard_(){
 
 /* ================= 캘린더 · D-day · 선수 카드 · 백업 ================= */
 /* ── D-day 배너 (팀 탭 상단) ── */
+/* 매니저 모드 하이라이트 재생기: fm.html 이 이 페이지를 iframe(?fmtv=1)으로 띄우고 장면(전술 보드 문서)을 보내면 중계 화면으로 한 번 재생한 뒤 알려 준다 */
+function fmTvBoot_(){
+  try{ document.body.classList.add('fm-tv'); }catch(e){} state.role='viewer';
+  var post=function(m){ try{ window.parent.postMessage(m, location.origin); }catch(e){} };
+  window.addEventListener('message', function(ev){ if(ev.origin!==location.origin) return; var d=ev.data||{};
+    if(d.t==='fm-hl' && d.doc) fmTvPlay_(d, post); else if(d.t==='fm-stop'){ try{ if(TAC) tacStop_(); }catch(e){} } });
+  try{ if(p3Pref_()) p3Load_(function(){}); tacLoadSprites_(); }catch(e){}
+  post({t:'fm-ready'});
+}
+function fmTvPlay_(d, post){
+  try{ if(TAC) tacStop_(); }catch(e){}
+  /* 공격하는 구단 색을 팀 컬러로 (3D 유니폼 · 2D 유니폼 이미지 모두 이 값을 본다) */
+  if(d.kit && d.kit[0]){ try{ document.documentElement.style.setProperty('--red', d.kit[0]); _tacAccT=0; }catch(e){} }
+  var doc=d.doc; tacOpenDoc_(doc, 'view', {}); if(!TAC) return; TAC.loop=false; TAC.names=true; TAC.me=''; TAC.speed=1.35;
+  if(d.kit){ TAC._acc=d.kit[0]||TAC._acc; TAC.oppCol=d.kit[1]||''; TAC.R3=null; }
+  var t0=Date.now(), started=false, iv=setInterval(function(){
+    if(!TAC || TAC.doc!==doc){ clearInterval(iv); return; }
+    if(TAC.playing) started=true;
+    if((started && !TAC.playing) || Date.now()-t0>25000){ clearInterval(iv); post({t:'fm-done', id:d.id}); }
+  }, 100);
+}
+/* 매니저 모드(fm.html) 진입: 접속 정보·팀원 이름을 넘겨주고 배너를 보여 준다. KT_FM=false 인 빌드에서는 숨긴다 */
+var KT_FM=true;
+function fmCfg_(){ try{ localStorage.setItem('kt_fm_cfg', JSON.stringify({url:SUPA_URL, key:SUPA_KEY, team:APP_NAME, role:isAdmin()?'admin':'viewer', names:(state.players||[]).filter(function(p){ return !isLeftP_(p); }).map(function(p){ return p.name; }).filter(Boolean).slice(0,80)})); }catch(e){} }
+function fmBanner_(){ if(!KT_FM) return ''; fmCfg_();
+  return '<a class="fm-ban" href="fm.html" onclick="fmCfg_()"><span class="fb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 12h16" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="fb-t"><b>매니저 모드 <em>NEW</em></b><i>팀원끼리 즐기는 감독 게임 — 실존 선수를 영입하고 키워 리그 · 컵에서 겨룹니다</i></span><span class="fb-go">›</span></a>'; }
 function dDayBanner_(){
   var m=latestMatch(); if(!m || !m.date) return '';
   var today=attToday_();
@@ -8987,7 +9029,7 @@ function authBgPaint_(){
   }catch(e){}
 }
 if(!AUTH_BG){ try{ authBgPaint_(); }catch(e){} }
-FS.init();
+if(!/[?&]fmtv=1/.test(String(location.search||''))) FS.init();   /* 하이라이트 재생기 모드에서는 데이터를 읽지도 쓰지도 않는다 */
 if('serviceWorker' in navigator){
   try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){}
 }
@@ -9114,6 +9156,7 @@ function fitPhone_(){
   if(window.__KT_EXT) return;
   if(/^#vote=/.test(String(location.hash||''))){ hideSplash_(); try{ voteBoot_(); }catch(e){} return; }
   if(/^#att=/.test(String(location.hash||''))){ hideSplash_(); try{ attBoot_(); }catch(e){} return; }
+  if(/[?&]fmtv=1/.test(String(location.search||''))){ hideSplash_(); try{ fmTvBoot_(); }catch(e){} return; }
   API.run('bootstrap').then(function(b){
     if(b){ if(b.config) state.cfg=b.config; state.clubs=b.clubs||[]; }
     hideSplash_();
@@ -15756,6 +15799,7 @@ function tvPrep_(doc, plan, o){
   var R={doc:doc, plan:plan, o:o, W:W, H:H, u:Math.min(W,H)/(stage?(o.overlay==='thumb'?380:640):1080), accent:o.accent||tacAccent_(),
     foc:(Math.sqrt(W*W+H*H)/2)/Math.tan(28*Math.PI/180), imgs:o.imgs||{}, emblem:o.emblem||null, team:o.team||ourTeamName_()};
   R.oppLight=tacLum_(R.accent)<0.62;
+  R.oppCol=(typeof TAC!=='undefined' && TAC && TAC.oppCol && TAC.doc===doc)?TAC.oppCol:''; if(R.oppCol) R.oppLight=tacLum_(R.oppCol)>0.6;
   R.TL=tacTL_(plan, {intro:!!o.intro, outro:!!o.outro, speed:o.speed||1});
   R.lay=tvLayout_(R);
   R.safe=R.lay.safe;
@@ -16011,7 +16055,7 @@ function tvZone_(ctx, c, R, f, a, t){
 function tvToken_(ctx, c, R, X, Y, tk, o){
   var g=tvP_(c,X,Y,0); if(!g) return;
   var u=R.u, ours=o.ours, gk=(tk.pos==='GK'), acc=R.accent, hi=o.hi||0, t=o.t||0;
-  var col=ours?(gk?'#F2C94C':acc):(R.oppLight?(gk?'#B8C0CA':'#EEF1F4'):(gk?'#4b525c':'#22262d'));
+  var col=ours?(gk?'#F2C94C':acc):((R.oppCol && !gk)?R.oppCol:(R.oppLight?(gk?'#B8C0CA':'#EEF1F4'):(gk?'#4b525c':'#22262d')));
   ctx.save(); ctx.globalAlpha*=(o.alpha==null?1:o.alpha);
   /* 바닥: 그림자 · 링 · 강조 빛 */
   if(hi>0){
@@ -16854,6 +16898,7 @@ function p3Kit_(R, tk, ours){
   var gk=(tk.pos==='GK'), acc=R.accent;
   if(ours) return gk ? {id:'gk', shirt:'#F2A81C', trim:'#1B1B1F', shorts:'#1B1B1F', socks:'#F2A81C'} : {id:'home', shirt:acc, stripe:'#F6F2EC', trim:'#17181C', shorts:'#17181C', socks:acc};
   if(gk) return R.oppLight ? {id:'ogk', shirt:'#8296B0', trim:'#2A2F38', shorts:'#2A2F38', socks:'#8296B0'} : {id:'ogk', shirt:'#4B525C', trim:'#16181c', shorts:'#16181c', socks:'#4B525C'};
+  if(R.oppCol) return {id:'away', shirt:R.oppCol, trim:'#F6F2EC', shorts:'#F6F2EC', socks:R.oppCol};
   return R.oppLight ? {id:'away', shirt:'#EEF1F4', trim:'#4A5058', shorts:'#EEF1F4', socks:'#EEF1F4'} : {id:'away', shirt:'#333945', trim:'#9AA1AB', shorts:'#2B3039', socks:'#333945'};
 }
 /* 등번호: 선수 22명의 번호를 한 장(512x256 · 8x4 칸)에 그려 둔다 */
@@ -17345,7 +17390,7 @@ function tacThumbs_(){
 }
 function tacFit_(){
   var st=document.getElementById('tacStage'), cv=document.getElementById('tacCv'); if(!st||!cv||!TAC) return;
-  var dpr=Math.min(3, window.devicePixelRatio||1), aw=st.clientWidth-30, ah=st.clientHeight-20, cw, ch;
+  var emb=document.body.classList.contains('fm-tv'), dpr=Math.min(emb?2:3, window.devicePixelRatio||1), aw=st.clientWidth-(emb?0:30), ah=st.clientHeight-(emb?0:20), cw, ch;
   if(TAC.v3){ cw=Math.max(160, Math.floor(Math.min(aw, 900))); ch=Math.max(160, Math.floor(Math.min(ah, cw*1.9))); }
   else { var a=tacAspect_(TAC.doc.view||'full', TAC.doc.zoom); cw=Math.max(140, Math.floor(Math.min(aw, ah/a, 780))); ch=Math.round(cw*a); }
   cv.style.width=cw+'px'; cv.style.height=ch+'px'; cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr);
