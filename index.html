@@ -2242,7 +2242,7 @@ var APP_SUB = 'FOOTBALL CLUB';
 var APP_REGION = '';   /* 새 팀 설치 시 헤더 지역 표기 (팀 정보에서 변경 가능) */
 var APP_NOTE = '';     /* 새 팀 설치 시 헤더 소개 문구 */
 /* 현재 앱 버전 (version.json과 비교해 최신 아니면 자동 업데이트) */
-var APP_VERSION = '17.12.0';
+var APP_VERSION = '17.13.0';
 /* 동축_아이콘: 로그인/팀탭 대표 이미지 (256x256 남색 PNG, 여백 없음) */
 var APP_LOGO = 'logo.png';
 /* 동축_배경: 헤더 배경 이미지 (1000x545 JPEG). 비우면 다크 그라디언트로 fallback */
@@ -16411,10 +16411,10 @@ var P3_CLIP={
 /* 외모 ap=[피부 톤 1~5, 머리 모양 0~5, 머리 색 0~4, 수염 0~2] — 얼굴 텍스처 색에 곱하는 톤 · 머리카락 덮개 길이(윗머리/옆머리) · 색
    머리 모양: 0 민머리 · 1 아주 짧게 · 2 짧게 · 3 보통 · 4 투블럭(옆은 짧게) · 5 볼륨 / 머리 색: 0 검정 · 1 갈색 · 2 금발 · 3 붉은 갈색 · 4 회색 */
 var P3_TONE=[[1.10,1.08,1.07],[1.0,0.955,0.91],[0.87,0.76,0.67],[0.68,0.53,0.43],[0.47,0.345,0.28]], P3_HAIRC=[[0.075,0.068,0.068],[0.23,0.145,0.09],[0.66,0.52,0.30],[0.40,0.17,0.085],[0.56,0.56,0.58]],
-    P3_HAIRL=[[0,1],[0.004,1],[0.013,0.8],[0.026,0.72],[0.030,0.22],[0.044,0.95]], P3_LOOKN=[5,6,5,3];
+    P3_HAIRL=[[0,1],[0.004,1],[0.013,0.8],[0.026,0.72],[0.030,0.22],[0.044,0.95],[0.015,0.7],[0.028,0.95]], P3_LOOKN=[5,8,5,3];      /* 6 묶은 머리(뒤에 번) · 7 긴 머리(어깨까지) — 덧붙이는 도형은 p3HairExtra_ */
 function p3Look_(ap, seed){ var s=seed||0.37, tone, hs, hc, bd; if(ap && ap.length>=3){ tone=ap[0]; hs=ap[1]; hc=ap[2]; bd=ap[3]||0; } else { var a=(s*37)%1, b=(s*91)%1, c=(s*173)%1; tone=2; hs=a<0.08?1:(a<0.52?2:(a<0.80?3:4)); hc=b<0.86?0:1; bd=c<0.74?0:(c<0.93?1:2); }
-  tone=Math.max(1,Math.min(5,tone|0)); hs=Math.max(0,Math.min(5,hs|0)); hc=Math.max(0,Math.min(4,hc|0)); bd=Math.max(0,Math.min(2,bd|0)); var L=P3_HAIRL[hs], v1=(s*53)%1, v2=(s*71)%1, v3=(s*113)%1;
-  return {tone:P3_TONE[tone-1], hair:P3_HAIRC[hc], hlen:L[0]*(0.88+0.24*v1), hside:L[1], bald:hs===0?1:0, beard:[0,0.42,0.9][bd], head:[0.965+0.07*v2, 0.975+0.05*v3, 0.975+0.05*v1]}; }
+  tone=Math.max(1,Math.min(5,tone|0)); hs=Math.max(0,Math.min(7,hs|0)); hc=Math.max(0,Math.min(4,hc|0)); bd=Math.max(0,Math.min(2,bd|0)); var L=P3_HAIRL[hs], v1=(s*53)%1, v2=(s*71)%1, v3=(s*113)%1;
+  return {tone:P3_TONE[tone-1], hair:P3_HAIRC[hc], hlen:L[0]*(0.88+0.24*v1), hside:L[1], bald:hs===0?1:0, ex:hs===6?1:(hs===7?2:0), beard:[0,0.42,0.9][bd], head:[0.965+0.07*v2, 0.975+0.05*v3, 0.975+0.05*v1]}; }
 function p3Ok_(){ return P3.st===2 && !P3.fail; }
 /* 데이터 불러오기 (한 번) */
 function p3Load_(cb){
@@ -16429,6 +16429,24 @@ function p3Load_(cb){
   s.onload=function(){ if(window.KT_P3D) go(); else done(false); }; s.onerror=function(){ done(false); };
   document.head.appendChild(s);
 }
+/* 머리 모양에 덧붙이는 도형을 그 자리에서 만든다: 뒤통수의 번(묶은 머리) · 어깨까지 내려오는 긴 머리. 색인 버퍼 끝에 붙이고 필요한 선수만 따로 그린다 */
+function p3HairExtra_(A){ var PS=A.ps, nv0=A.pos.length/3, V=[], I=[], hd=A.bix.Head, nk=A.bix.Neck, i, j;
+  function v(x,y,z,nx,ny,nz,w){ V.push([x,y,z,nx,ny,nz,w]); return nv0+V.length-1; }
+  /* 번: 작은 공 */
+  var c=[0,1.69,-0.104], R=0.034, st=5, sl=8, base=nv0; for(i=0;i<=st;i++){ var ph=Math.PI*i/st; for(j=0;j<sl;j++){ var th=2*Math.PI*j/sl, nx=Math.sin(ph)*Math.cos(th), ny=Math.cos(ph), nz=Math.sin(ph)*Math.sin(th); v(c[0]+R*nx, c[1]+R*ny*0.9, c[2]+R*nz, nx, ny, nz, 1); } }
+  for(i=0;i<st;i++) for(j=0;j<sl;j++){ var a=base+i*sl+j, b=base+i*sl+(j+1)%sl, d=a+sl, e=b+sl; I.push(a,b,d, b,e,d); } var nb=I.length;
+  /* 긴 머리: 뒤통수를 감싸고 어깨까지 내려오는 곡면 */
+  var ys=[1.75,1.71,1.655,1.59,1.525,1.48], rs=[0.052,0.082,0.091,0.088,0.094,0.10], hw=[1,1,1,0.8,0.6,0.5], cols=9, b2=nv0+V.length; for(i=0;i<ys.length;i++) for(j=0;j<cols;j++){ var t=(-104+208*j/(cols-1))*Math.PI/180, sx=Math.sin(t), cz=-Math.cos(t), r=rs[i]; v(r*sx*0.93, ys[i], 0.014+r*cz, sx, i===0?0.8:0.3, cz, hw[i]); }
+  for(i=0;i<ys.length-1;i++) for(j=0;j<cols-1;j++){ var p0=b2+i*cols+j, p1=p0+1, p2=p0+cols, p3=p2+1; I.push(p0,p1,p2, p1,p3,p2); } var nl=I.length-nb;
+  var n=V.length, cat=function(T, old, per, fill){ var o=new T(old.length+n*per); o.set(old); for(var k=0;k<n;k++) fill(o, old.length+k*per, V[k]); return o; };
+  A.pos=cat(Int16Array, A.pos, 3, function(o,k,q){ o[k]=Math.round(q[0]/PS*32767); o[k+1]=Math.round(q[1]/PS*32767); o[k+2]=Math.round(q[2]/PS*32767); });
+  A.nrm=cat(Int8Array, A.nrm, 3, function(o,k,q){ var l=Math.hypot(q[3],q[4],q[5])||1; o[k]=Math.round(q[3]/l*127); o[k+1]=Math.round(q[4]/l*127); o[k+2]=Math.round(q[5]/l*127); });
+  A.col=cat(Uint8Array, A.col, 4, function(o,k){ o[k]=255; o[k+1]=255; o[k+2]=255; o[k+3]=240; });
+  A.part=cat(Uint8Array, A.part, 2, function(o,k){ o[k]=8; o[k+1]=127; });
+  A.bi=cat(Uint8Array, A.bi, 4, function(o,k){ o[k]=hd; o[k+1]=nk; o[k+2]=0; o[k+3]=0; });
+  A.bw=cat(Uint8Array, A.bw, 4, function(o,k,q){ var w=Math.round(q[6]*255); o[k]=w; o[k+1]=255-w; o[k+2]=0; o[k+3]=0; });
+  A.uv=cat(Uint16Array, A.uv, 2, function(){});
+  var idx=new Uint16Array(A.idx.length+I.length); idx.set(A.idx); idx.set(I, A.idx.length); A.n0=A.idx.length; A.xb=[A.n0, nb]; A.xl=[A.n0+nb, nl]; A.idx=idx; }
 function p3Decode_(b64){
   var s=atob(b64), n=s.length, u=new Uint8Array(n), i; for(i=0;i<n;i++) u[i]=s.charCodeAt(i);
   if(s.slice(0,4)!=='KTP1') return null;
@@ -16442,6 +16460,7 @@ function p3Decode_(b64){
     var c=H.clips[k], q16=sec('q_'+k,Int16Array), q=new Float32Array(q16.length); for(var j=0;j<q.length;j++) q[j]=q16[j]/32767;
     A.clips[k]={n:c.n, q:q, h:sec('h_'+k,Float32Array), tv:c.tv};
   });
+  p3HairExtra_(A);
   /* 좌우 뒤집은 동작 (왼발 · 오른발, 골키퍼 반대쪽 옆걸음) */
   A.mir=[]; H.bones.forEach(function(b,k){ var nm=b[0], o=nm.indexOf('Left')===0?'Right'+nm.slice(4):(nm.indexOf('Right')===0?'Left'+nm.slice(5):nm); A.mir.push(A.bix[o]); });
   ['pass','kick','strike','shot','gkside','tackle'].forEach(function(k){ if(A.clips[k]) A.clips[k+'_m']=p3Mirror_(A, A.clips[k]); });
@@ -16661,7 +16680,7 @@ function p3GL_(){
       var m={pos:vb(pos), nrm:vb(nrm), col:vb(col), part:vb(part), bi:vb(bi), bw:vb(bw), uv:vb(uv||new Uint16Array(pos.length/3*2)), n:idx.length};
       m.idx=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW); return m;
     }
-    P3.mesh=mesh(A.pos,A.nrm,A.col,A.part,A.bi,A.bw,A.idx,A.uv); P3.mesh.nh=A.nh||0;
+    P3.mesh=mesh(A.pos,A.nrm,A.col,A.part,A.bi,A.bw,A.idx,A.uv); P3.mesh.nh=A.nh||0; if(A.n0){ P3.mesh.n=A.n0; P3.mesh.xb=A.xb; P3.mesh.xl=A.xl; }
     /* 공: 정이십면체를 두 번 쪼갠 구 */
     var t=(1+Math.sqrt(5))/2, V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(function(v){ var l=Math.hypot(v[0],v[1],v[2]); return [v[0]/l,v[1]/l,v[2]/l]; });
     var F=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
@@ -16704,7 +16723,7 @@ function p3SetKit_(kit){
 }
 /* 선수 한 명의 외모 (p3Look_ 결과 · null 이면 기본) */
 function p3SetLook_(lk){ var gl=P3.gl, U=P3.U; lk=lk||P3._look0||(P3._look0=p3Look_([2,2,0],0.37)); var t=lk.tone, h=lk.hair;
-  gl.uniform3f(U.uTone,t[0],t[1],t[2]); gl.uniform3f(U.uSkin,0.78*t[0],0.62*t[1],0.53*t[2]); gl.uniform3f(U.uHair,h[0],h[1],h[2]); gl.uniform2f(U.uHairLen,lk.hlen,lk.hside); gl.uniform1f(U.uBald,lk.bald); gl.uniform1f(U.uBeard,lk.beard); gl.uniform3f(U.uHead,lk.head[0],lk.head[1],lk.head[2]); P3._bald=lk.bald; }
+  gl.uniform3f(U.uTone,t[0],t[1],t[2]); gl.uniform3f(U.uSkin,0.78*t[0],0.62*t[1],0.53*t[2]); gl.uniform3f(U.uHair,h[0],h[1],h[2]); gl.uniform2f(U.uHairLen,lk.hlen,lk.hside); gl.uniform1f(U.uBald,lk.bald); gl.uniform1f(U.uBeard,lk.beard); gl.uniform3f(U.uHead,lk.head[0],lk.head[1],lk.head[2]); P3._bald=lk.bald; P3._ex=lk.ex||0; }
 /* 중계 카메라(tvCam_) → 뷰 · 투영 행렬. 2D 쪽 tvCS_/tvPS_ 와 같은 식이라 바닥 그래픽과 정확히 겹친다 */
 function p3VP_(c, W, H){
   var m=P3.vp, fx=c.foc/(W/2), fy=c.foc/(H/2), n=0.5, f=600, a=(f+n)/(f-n), b=-2*f*n/(f-n), C=c.C;
@@ -16731,7 +16750,7 @@ function p3Begin_(c, W, H, pw, ph){
   gl.useProgram(P3.pr); gl.uniformMatrix4fv(P3.U.uVP,false,p3VP_(c,W,H));
   var L=P3_LIGHT, ll=Math.hypot(L[0],L[1],L[2]); gl.uniform3f(P3.U.uL,L[0]/ll,L[1]/ll,L[2]/ll); gl.uniform3f(P3.U.uLs,L[0]/L[2],L[1]/L[2],0);
   gl.uniform3f(P3.U.uAmb,0.66,0.68,0.72); gl.uniform3f(P3.U.uDif,0.62,0.60,0.56);
-  gl.uniform3f(P3.U.uV,-c.ys*c.ce,-c.yc*c.ce,c.se); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,P3.faceT); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(P3.U.uFaceT,1); gl.uniform1i(P3.U.uNumT,0); gl.uniform1f(P3.U.uFaceOn,P3.faceOn?1:0); P3._bald=0;
+  gl.uniform3f(P3.U.uV,-c.ys*c.ce,-c.yc*c.ce,c.se); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,P3.faceT); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(P3.U.uFaceT,1); gl.uniform1i(P3.U.uNumT,0); gl.uniform1f(P3.U.uFaceOn,P3.faceOn?1:0); P3._bald=0; P3._ex=0;
   return true;
 }
 /* 그림자 단계 ↔ 색 단계 */
@@ -16747,6 +16766,7 @@ function p3DrawBody_(X, Y, hd, S, pal, wd){
   if(P3._bound!==P3.mesh){ p3Bind_(P3.mesh); P3._bound=P3.mesh; }
   gl.uniform1f(P3.U.uPS,A.ps); gl.uniform4fv(P3.U.uB, pal||A.pal); gl.uniformMatrix4fv(P3.U.uM,false,p3Model_(X,Y,0,hd,S,wd));
   gl.drawElements(gl.TRIANGLES,P3.mesh.n-(P3._bald?P3.mesh.nh:0),gl.UNSIGNED_SHORT,0);
+  var xr=P3._ex===1?P3.mesh.xb:(P3._ex===2?P3.mesh.xl:null); if(xr) gl.drawElements(gl.TRIANGLES,xr[1],gl.UNSIGNED_SHORT,xr[0]*2);
 }
 /* 공: 위치 · 반지름 · 굴러간 방향(rx,ry: 축) · 각도 */
 function p3DrawBall_(X, Y, Z, r, ax, ay, ang){
@@ -16798,7 +16818,8 @@ function p3Scale_(R){      /* 영상 전체의 평균 배율 (장면 길이 계�
 }
 function p3S_(M, t){ return p3Lerp_(M.Sn, t/M.dt); }
 /* 선수마다 조금씩 다르게: 키 · 체격 · 서 있는 자세 */
-function p3Vary_(T){ var s=T.seed; T.sc=0.955+0.09*((s*13)%1); T.wd=0.96+0.09*((s*29)%1); T.jit=((s*53)%1)-0.5; T.st=((s*71)%1)-0.5; return T; }
+function p3Vary_(T){ var s=T.seed; T.sc=(T.ht>=1 && T.ht<=5)?0.9325+0.0225*T.ht:0.955+0.09*((s*13)%1);      /* ht 1~5: 정해 둔 키 (3 = 보통) */
+  T.wd=0.96+0.09*((s*29)%1); T.jit=((s*53)%1)-0.5; T.st=((s*71)%1)-0.5; return T; }
 function p3Lerp_(a, f){ var i=Math.floor(f), u=f-i, n=a.length; if(i<0) return a[0]; if(i>=n-1) return a[n-1]; return a[i]*(1-u)+a[i+1]*u; }
 function p3LerpA_(a, f){ var i=Math.floor(f), u=f-i, n=a.length; if(i<0) return a[0]; if(i>=n-1) return a[n-1]; return a[i]+p3Wrap_(a[i+1]-a[i])*u; }
 /* 발밑 공 자리(경기장 좌표): 선수 위치 · 방향 · 오른쪽/앞 (모델 m) */
@@ -16812,7 +16833,7 @@ function p3Plan_(R){
     M.tr[tk.k]={k:tk.k, gk:(tk.pos==='GK'), opp:tacIsOpp_(tk.k), x:new Float32Array(N), y:new Float32Array(N), on:new Uint8Array(N), hd:new Float32Array(N), ph:new Float32Array(N), mv:new Float32Array(N),
       sp:new Float32Array(N), ln:new Float32Array(N), rl:new Float32Array(N), sd:new Float32Array(N), sph:new Float32Array(N), al:new Float32Array(N), cl:new Float32Array(N), ru:new Float32Array(N), ct:0, cl0:-1, ev:[], seed:p3Hash_(tk.k+'|'+(tk.num==null?'':tk.num)+'|'+(tk.n||''))};
     var T0=M.tr[tk.k]; T0.left=((T0.seed*7)%1)<((!T0.opp && /^l/.test(tk.k))?0.62:0.1);      /* 왼쪽 자리 선수는 왼발잡이가 많다 */
-    p3Vary_(T0); T0.look=p3Look_(tk.ap, T0.seed);
+    T0.ht=tk.ht; p3Vary_(T0); T0.look=p3Look_(tk.ap, T0.seed);
   });
   for(n=0;n<N;n++){
     var t=Math.min(TL.total, n*dt), st=tacTLAt_(TL, plan, t), P=tacPose_(doc, st.A, st.B, st.p, !!R.run3);
@@ -16999,7 +17020,7 @@ function p3Pose_(M, T, t, X, Y, ball){
 }
 /* 정지 화면(카드 · 장면 미리보기)용 자세: 이번 장면에서 뛴 선수는 달리는 모습, 패스한 선수는 찬 직후 */
 function p3StillPose_(R, tk, X, Y, P, A0, B0, ball, t){
-  var A=P3.A, q=A.q0, h=A.h0, k=tk.k, seed=p3Hash_(k+'|'+(tk.num==null?'':tk.num)+'|'+(tk.n||'')), opp=tacIsOpp_(k), gk=(tk.pos==='GK'), hd, mvr=null, pm=null, T=p3Vary_({seed:seed, gk:gk});
+  var A=P3.A, q=A.q0, h=A.h0, k=tk.k, seed=p3Hash_(k+'|'+(tk.num==null?'':tk.num)+'|'+(tk.n||'')), opp=tacIsOpp_(k), gk=(tk.pos==='GK'), hd, mvr=null, pm=null, T=p3Vary_({seed:seed, gk:gk, ht:tk.ht});
   (P.moves||[]).forEach(function(m){ if(m.k===k) mvr=m; if(m.kind==='pass') pm=m; });
   var bdx=ball[0]-X, bdy=ball[1]-Y, bd=Math.hypot(bdx,bdy), own=(P.owner===k);
   hd=(bd>1 && !own)?Math.atan2(bdx,bdy)+0.3*T.jit:(opp?Math.PI:0);
