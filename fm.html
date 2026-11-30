@@ -134,13 +134,24 @@ table.t tr.me td{background:rgba(232,189,80,.09)}table.t td.n{font-family:var(--
 @keyframes rvflip{0%{transform:perspective(700px) rotateY(100deg) scale(.6);opacity:0}60%{opacity:1}100%{transform:perspective(700px) rotateY(0) scale(1)}}
 .slot.pcs .pc-top b{display:inline;font-size:17px;font-weight:400;color:inherit;text-shadow:none;overflow:visible}.slot.pcs .pc-sub b{display:inline;font-size:8.5px;text-shadow:none;overflow:visible}.slot.pcs i.pc-bd{font-size:7.5px;color:#fff;text-shadow:none}.slot.pcs .pc-sub i{font-size:0}
 
+.pc.kit-card{background:transparent;color:#f6f3e9;border-radius:4%;box-shadow:none;overflow:visible;display:block;isolation:isolate}
+.pc.kit-card:before{display:none}.kit-card .kit-face{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 5px #0006)}
+.pc-md.kit-card,.pc-sm.kit-card{aspect-ratio:160/196;height:auto}.pc-lg.kit-card{aspect-ratio:320/448}
+.kit-card .pc-bd{top:50%;left:6%;line-height:1.25;max-width:39%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#10151de8;border:1px solid #ffffff35;font-weight:700}
+.pc-lg.kit-card .pc-bd{top:44%;font-size:9px}.kit-card .pc-bd.y{background:#21614e}
+.kit-card .pc-sub,.kit-card.t-black .pc-sub,.kit-card.t-legend .pc-sub{position:absolute;bottom:4.8%;left:6.2%;right:6.2%;height:8%;padding:0;background:transparent;justify-content:flex-start;color:white;line-height:1}
+.kit-card .pc-sub .cb{background:#ffffff30}.pc-sm.kit-card .pc-sub{bottom:4.5%}
+.ovc.t-legend{color:#fff0bf;background:linear-gradient(145deg,#345b4d,#102b2a);box-shadow:inset 0 0 0 1px #dcbd71}.ovc.t-black{color:#e9eef6;background:#222936;box-shadow:inset 0 0 0 1px #8795aa}
+@media(prefers-reduced-motion:reduce){.rv-in .pc-lg.kit-card{animation:none}}
+
 </style>
 </head>
 <body>
 <div id="app"></div><div id="toast"></div>
-<script src="fm-players.js?v=0.6.0"></script>
+<script src="fm-players.js?v=0.6.1"></script>
+<script src="fm-faces.js?v=0.6.1" onerror="this.remove()"></script>
 <script>
-var FM_VER='0.6.0';
+var FM_VER='0.6.1';
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -921,20 +932,103 @@ function vHome(){ var W=WW(), c=ME(), nx=fmNextFx(W,U.me), T=fmTable(W), my=T.fi
   var au=fmAuctions(W,true).filter(function(a){ return a.b[U.me]; }), aux=au.length?'<div class="card"><div class="h">내 입찰 <span class="sp"></span><button onclick="U.mkTab=\'au\';go(\'market\')">경매 보기 ›</button></div><div class="list">'+au.map(function(a){ var lead=a.top&&a.top.cid===U.me; return '<div><span class="g"><b>'+E(fmBase(a.pid).n)+'</b><i>'+left(a.end)+' · 최고 '+fmMoney(a.top.amt)+'</i></span><span class="tag '+(lead?'ok':'r')+'">'+(lead?'최고가':'밀림')+'</span></div>'; }).join('')+'</div></div>':'';
   return '<div class="grid g2"><div>'+hero+kv+msC+aux+tb+'</div><div>'+news+nwC+'<div class="card"><div class="h">바로 가기</div><div class="chips" style="margin:0"><button class="chip" onclick="U.sub=\'cup\';go(\'match\')">컵 대회</button><button class="chip" onclick="U.sub=\'fr\';go(\'match\')">친선전 도전</button><button class="chip" onclick="U.sub=\'rk\';go(\'match\')">득점 · 감독 랭킹</button><button class="chip" onclick="helpOv()">게임 규칙</button></div></div></div></div>'; }
 function claimMs(k){ var r=fmMissionClaim(WW(),U.me,k,NOW()); if(r.err) return toast(r.err); save(r.patches).then(function(){ toast('미션 보상 '+fmMoney(r.r)+'을 받았습니다'); try{ [659,784,1047].forEach(function(f,i){ sndTone(f,i*0.09,0.35,0.05,'triangle'); }); }catch(e){} R(); }); }
-/* ───────── 선수 카드: 등급 테두리 · 능력 · 포지션 · 국적 · 실루엣(구단 색 유니폼). 실제 선수 사진은 쓰지 않는다 ───────── */
+/* ───────── 선수 카드: 등급 테두리 · 능력 · 포지션 · 국적 · 실루엣(구단 색 유니폼) · 사진은 fm-faces.js 가 있을 때만 ───────── */
 var CARD_T=[[90,'legend','레전드'],[85,'black','블랙'],[78,'gold','골드'],[70,'silver','실버'],[0,'bronze','브론즈']];
-function cardTier(ca){ for(var i=0;i<CARD_T.length;i++) if(ca>=CARD_T[i][0]) return CARD_T[i]; return CARD_T[CARD_T.length-1]; }
+function cardTier(ca){ for(var i=0;i<CARD_T.length;i++) if(Math.round(ca)>=CARD_T[i][0]) return CARD_T[i]; return CARD_T[CARD_T.length-1]; }
 function cardFlag(nat){ var c={EN:'GB',SC:'GB',WA:'GB',NI:'GB'}[nat]||nat; if(!/^[A-Z]{2}$/.test(c||'')) return ''; return String.fromCodePoint(127397+c.charCodeAt(0), 127397+c.charCodeAt(1)); }
 /* 6개 요약 수치(0~100): 세부 능력치 묶음의 평균 */
 function card6(p, fg){ var a=fg?fg.a:p.a, av=function(){ var s=0; for(var i=0;i<arguments.length;i++) s+=a[FM_AI[arguments[i]]]; return Math.round(s/arguments.length*5); };
   return p.pos[0]==='GK' ? [['반사',av('ref')],['핸들링',av('han')],['일대일',av('one')],['공중볼',av('aer')],['킥',av('kic')],['지휘',av('com')]] : [['스피드',av('pac','acc')],['슛',av('fin','lon')],['패스',av('pas','vis','cro')],['드리블',av('dri','tec','fir')],['수비',av('tck','mar','pos')],['피지컬',av('str','sta','jum')]]; }
 function cardSil(col){ return '<svg viewBox="0 0 100 92" class="pc-sil" aria-hidden="true"><path d="M10 92c0-25 15-38 40-38s40 13 40 38z" fill="'+(col||'#59606d')+'"/><path d="M40 55l10 11 10-11" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="3"/><circle cx="50" cy="29" r="18" fill="rgba(12,13,17,.72)"/><path d="M33 26c1-12 9-17 17-17s16 5 17 17c-5-6-11-8-17-8s-12 2-17 8z" fill="rgba(12,13,17,.9)"/></svg>'; }
 /* o:{size:'lg'|'md'|'sm', col(유니폼 색), fog, sub(아래 한 줄), badge, cls, onclick} */
-function cardHtml(p, o){ o=o||{}; var t=cardTier(p.ca), sz=o.size||'md', nm=p.n.split(' ').slice(-1)[0], yg=(p.age<=21 && p.pa-p.ca>=8 && !o.fog), h='<div class="pc pc-'+sz+' t-'+t[1]+(o.cls?' '+o.cls:'')+'"'+(o.onclick?' onclick="'+o.onclick+'"':'')+'>';
-  h+='<div class="pc-top"><b>'+Math.round(p.ca)+'</b><span>'+(o.pos||p.pos[0])+'</span><em>'+(cardFlag(p.nat)||E(p.nat||''))+'</em></div>'+(o.badge?'<i class="pc-bd">'+o.badge+'</i>':(yg?'<i class="pc-bd y">유망주</i>':''))+'<div class="pc-art">'+cardSil(o.col)+'</div><div class="pc-nm">'+E(sz==='lg'?p.n:nm)+'</div>';
-  if(sz==='lg'){ h+='<div class="pc-st">'+card6(p,o.fog).map(function(x){ return '<span><b'+(o.fog?' class="fog"':'')+'>'+x[1]+'</b>'+x[0]+'</span>'; }).join('')+'</div><div class="pc-tier">'+t[2]+'</div>'; }
-  else if(o.sub!=null) h+='<div class="pc-sub">'+o.sub+'</div>';
-  return h+'</div>'; }
+/* 선수 사진은 앱에 넣지 않는다. 같은 폴더에 fm-faces.js(window.KIT_PHOTOS={선수id:{image,short,latin}})가 있으면 그 사진을 쓰고, 없으면 실루엣.
+   이 파일은 빌드에 포함되지 않으며(판매용 · 체험판 제외), 어떤 이미지를 넣을지는 파일을 올리는 사람이 정한다 */
+function kitPhoto(pid){ var m=window.KIT_PHOTOS; return (m && pid && m[pid] && m[pid].image)?m[pid]:null; }
+/* Photo cards use the player's current match data and the existing card tier rules. */
+var KIT_METAL = {
+  bronze: ['#e9b595','#ad6849','#3d2421','#201819'],
+  silver: ['#f0f5fb','#91a5b7','#384857','#1b222b'],
+  gold:   ['#ffe9a2','#c99839','#5b4522','#2c2217'],
+  black:  ['#d8e1ed','#78859a','#303b4b','#131720'],
+  legend: ['#fff0bf','#dcbd71','#2d574e','#102b2a']
+};
+var KIT_COUNTRY = {BE:'BEL',PT:'POR',NL:'NED',KR:'KOR',MA:'MAR',EN:'ENG',ES:'ESP',NO:'NOR',FR:'FRA'};
+var kitCardSerial = 0;
+
+function kitText(x,y,value,size,attrs) {
+  return '<text x="'+x+'" y="'+y+'" font-size="'+size+'" '+(attrs||'')+'>'+E(value)+'</text>';
+}
+function kitFace(p,o) {
+  var tier=cardTier(p.ca), colors=KIT_METAL[tier[1]], info=kitPhoto(p.id);
+  var large=o.size==='lg', small=o.size==='sm', w=large?320:160, h=large?448:196;
+  var uid='kt'+(++kitCardSerial)+'-', url=function(key){return 'url(#'+uid+key+')';};
+  var ink=colors[0], accent=colors[1], deep=colors[3];
+  var outline='M12 1H'+(w-24)+'L'+(w-1)+' 24V'+(h-13)+'L'+(w-13)+' '+(h-1)+'H13L1 '+(h-13)+'V12Z';
+  var deck=large?260:144, left=large?20:9, header=large?28:18;
+  var nm=large?p.n:(info?info.short:p.n.split(' ').slice(-1)[0]);
+  var country=KIT_COUNTRY[p.nat]||p.nat||'', position=o.pos||p.pos[0];
+  var xml='<svg class="kit-face" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+E(p.n+' '+Math.round(p.ca)+' '+position+' '+country+' '+tier[2])+'" font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif" font-weight="700">';
+  xml+='<defs><linearGradient id="'+uid+'metal" x2=".85" y2="1"><stop stop-color="'+ink+'"/><stop offset=".19" stop-color="'+accent+'"/><stop offset=".39" stop-color="'+deep+'"/><stop offset=".55" stop-color="'+ink+'"/><stop offset=".81" stop-color="'+accent+'"/><stop offset="1" stop-color="'+deep+'"/></linearGradient>';
+  xml+='<linearGradient id="'+uid+'field" x1="0" y1="1" x2="1" y2="0"><stop stop-color="'+deep+'"/><stop offset=".63" stop-color="'+colors[2]+'"/><stop offset="1" stop-color="'+accent+'"/></linearGradient>';
+  xml+='<linearGradient id="'+uid+'fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="'+deep+'" stop-opacity="0"/><stop offset="1" stop-color="'+deep+'"/></linearGradient>';
+  xml+='<clipPath id="'+uid+'frame"><path d="'+outline+'"/></clipPath></defs><g clip-path="'+url('frame')+'">';
+  xml+='<rect width="'+w+'" height="'+h+'" fill="'+url('field')+'"/>';
+  /* The nested scale keeps the engraved line work in the same proportion at each size. */
+  xml+='<g transform="scale('+(w/320)+')" fill="none" stroke="'+ink+'">';
+  for(var k=0;k<11;k++){
+    var yy=66+k*9;
+    xml+='<path d="M-60 '+(yy+117)+'L142 '+yy+'Q159 '+(yy-10)+' 173 '+(yy-37)+'L239 -32" opacity="'+(k===4?'.37':'.15')+'" stroke-width="'+(k===4?'2':'.8')+'"/>';
+  }
+  xml+='<path d="M217 -20L114 161L-30 244" opacity=".12" stroke-width="14"/><path d="M350 99L240 271L191 299" opacity=".24" stroke-width="2"/></g>';
+  var imageX=large?66:33, imageY=large?43:22, imageW=large?244:125, imageH=large?267:149;
+  if(info) {
+    xml+='<image href="'+info.image+'" x="'+imageX+'" y="'+imageY+'" width="'+imageW+'" height="'+imageH+'" preserveAspectRatio="xMidYMin meet"/>';
+  } else {
+    xml+='<svg x="'+imageX+'" y="'+(imageY+12)+'" width="'+imageW+'" height="'+(imageH-12)+'" viewBox="0 0 100 92" preserveAspectRatio="xMidYMax meet">'+cardSil(o.col).replace(/^<svg[^>]*>|<\/svg>$/g,'')+'</svg>';
+  }
+  var fadeY=large?210:112;
+  xml+='<rect y="'+fadeY+'" width="'+w+'" height="'+(deck-fadeY+1)+'" fill="'+url('fade')+'"/><rect y="'+deck+'" width="'+w+'" height="'+(h-deck)+'" fill="'+deep+'"/>';
+  xml+='<g fill="'+ink+'">';
+  if(large) {
+    xml+=kitText(left,header,'KICKTOWN',12,'font-family="Arial,sans-serif" letter-spacing="2.4"')+kitText(w-23,header,tier[2],13,'text-anchor="end"');
+    xml+='<path d="M20 38H300" stroke="'+accent+'" opacity=".68"/>';
+  }
+  xml+=kitText(left,large?110:52,Math.round(p.ca),large?78:47,'font-family="Impact, Arial Narrow, sans-serif" font-weight="900" letter-spacing="-1.4"')+
+       kitText(left+1,large?147:74,position,large?31:21,'font-family="Arial,sans-serif" font-weight="900"');
+  if(large){
+    xml+='<path d="M21 162H58" stroke="'+accent+'" stroke-width="2"/>';
+    xml+=kitText(left+1,185,country,19,'font-family="Arial,sans-serif" letter-spacing="1.2"');
+  }else{
+    xml+=kitText(left+1,92,country,small?17:14,'font-family="Arial,sans-serif"');
+  }
+  var nameSize=large?Math.min(32,Math.floor(276/Math.max(nm.length,1))):Math.min(small?28:22,Math.floor(142/Math.max(nm.length,1)));
+  xml+=kitText(left,large?280:(small?166:163),nm,nameSize,'fill="#fff"');
+  if(large){
+    xml+=kitText(left+1,303,info?info.latin:(FM_NAT[p.nat]||p.nat),13,'letter-spacing="1.8"')+'</g>';
+    xml+='<path d="M20 315H300M20 378H300" fill="none" stroke="'+accent+'" opacity=".48"/>';
+    card6(p,o.fog).forEach(function(stat,i) {
+      var x=left+(i%3)*97, y=339+Math.floor(i/3)*63;
+      xml+=kitText(x,y,stat[0],16,'fill="'+ink+'"')+
+           kitText(x,y+28,stat[1],30,'class="'+(o.fog?'kit-estimate':'kit-value')+'" fill="#fff" font-family="Arial,sans-serif"'+(o.fog?' opacity=".50" font-style="italic"':''));
+    });
+  }else{
+    xml+='</g>';
+    if(o.sub==null)xml+=kitText(left,186,tier[2],13,'fill="'+ink+'"');
+  }
+  xml+='</g><path d="'+outline+'" fill="none" stroke="'+url('metal')+'" stroke-width="'+(large?4:3)+'"/>';
+  xml+='<path d="M'+(large?20:10)+' '+(h-7)+'h'+(large?43:22)+'m4 0h'+(large?12:6)+'" stroke="'+accent+'" stroke-width="2"/></svg>';
+  return xml;
+}
+function cardHtml(p,o) {
+  o=o||{}; var size=o.size||'md', tier=cardTier(p.ca), young=p.age<=21&&p.pa-p.ca>=8&&!o.fog;
+  var badge=o.badge||(young?'유망주':'');
+  var html='<div class="pc kit-card pc-'+size+' t-'+tier[1]+(o.cls?' '+o.cls:'')+'"'+(o.onclick?' onclick="'+o.onclick+'"':'')+'>';
+  html+=kitFace(p,o);
+  if(badge)html+='<i class="pc-bd'+(!o.badge&&young?' y':'')+'">'+E(badge)+'</i>';
+  if(size!=='lg'&&o.sub!=null)html+='<div class="pc-sub">'+o.sub+'</div>';
+  return html+'</div>';
+}
+
 /* 영입이 성사된 순간: 카드를 뒤집어 보여 준다 */
 function cardReveal(pid, title){ U.ov=function(){ var f=findPlayer(pid); if(!f.p) return ''; var own=f.owner?WW().clubs[f.owner]:null; return '<div class="ov rv" onclick="closeOv()"><div class="rv-in"><div class="rv-t">'+E(title||'영입 완료')+'</div>'+cardHtml(f.p,{size:'lg', col:own?own.col:''})+'<button class="btn gold" onclick="event.stopPropagation();playerOv(\''+pid+'\')">선수 보기</button></div></div>'; }; R(); }
 function tableHtml(T, from, n){ var W=WW(), rows=T.slice(from, n?from+n:undefined); return '<div class="tw"><table class="t"><tr><th>#</th><th>구단</th><th class="c">경기</th><th class="c">승</th><th class="c">무</th><th class="c">패</th><th class="c">득실</th><th class="r">승점</th></tr>'+rows.map(function(t,i){ var c=W.clubs[t.cid]; return '<tr class="'+(t.cid===U.me?'me':'')+'"><td class="n">'+(from+i+1)+'</td><td><span class="nm">'+E(c.nm)+(c.ai?'':'<small>'+E(c.mgr.n)+'</small>')+'</span></td><td class="c">'+t.p+'</td><td class="c">'+t.w+'</td><td class="c">'+t.d+'</td><td class="c">'+t.l+'</td><td class="c">'+(t.gf-t.ga>0?'+':'')+(t.gf-t.ga)+'</td><td class="r n">'+t.pts+'</td></tr>'; }).join('')+'</table></div>'; }
