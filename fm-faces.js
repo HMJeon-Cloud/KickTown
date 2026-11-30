@@ -1,28 +1,3 @@
-/* KICKTOWN MANAGER — 선수 사진 연결 파일 (선택 사항 · 빈 틀)
- *
- * 쓰는 법
- *  1) 이 파일 이름을 fm-faces.js 로 바꿔 fm.html 과 같은 폴더에 올립니다.
- *     (없어도 게임은 그대로 동작하고 카드에는 실루엣이 나옵니다)
- *  2) 아래 KIT_PHOTOS 에 「선수 ID: { image, short, latin }」 을 채웁니다.
- *     - 선수 ID : 관리자로 들어가 선수 상세를 열면 맨 아래에 표시됩니다.
- *     - image   : 이미지 주소. fm.html 기준 경로('faces/파일.webp') 또는 data: 주소.
- *                 배경이 투명한 상반신 컷이 잘 맞습니다 (가로 244 : 세로 267 비율).
- *                 사진이 많으면 파일로 따로 올리고 경로만 적는 쪽이 화면이 빨리 뜹니다.
- *     - short   : 작은 카드에 쓰는 짧은 이름
- *     - latin   : 큰 카드에 쓰는 영문 표기
- *
- * 누가 보나
- *  - 승인되어 구단을 맡은 감독이면 관리자든 아니든 모두 똑같이 봅니다.
- *  - 승인 전(등록 화면 · 승인 대기 화면)에는 이 파일을 불러오지 않습니다.
- *
- * 반영 시점
- *  - 파일을 올리거나 바꾸면 매니저 모드를 열고 몇 초 뒤, 늦어도 10분쯤 안에 반영됩니다.
- *
- * 꼭 알아둘 점
- *  - GitHub Pages 에 올린 파일은 주소를 아는 사람이면 누구나 받을 수 있습니다.
- *    앱의 승인 절차는 화면을 가리는 것이지 파일 자체를 잠그지 않습니다.
- *  - 사용할 권리가 있는 이미지만 넣으세요.
- */
 window.KIT_PHOTOS = {
   "p1cv432u": {
     "image": "faces/p1cv432u.webp",
@@ -608,7 +583,505 @@ window.KIT_PHOTOS = {
     "image": "faces/p6k7amb.webp",
     "short": "아데예미",
     "latin": "ADEYEMI"
+  },
+  "plvsrjg": {
+    "image": "faces/plvsrjg.webp",
+    "short": "올리세",
+    "latin": "MICHAEL OLISE"
+  },
+  "p1ggrsz4": {
+    "image": "faces/p1ggrsz4.webp",
+    "short": "페르난데스",
+    "latin": "BRUNO FERNANDES"
+  },
+  "p1jqh0da": {
+    "image": "faces/p1jqh0da.webp",
+    "short": "에데르송",
+    "latin": "EDERSON"
+  },
+  "pqubwii": {
+    "image": "faces/pqubwii.webp",
+    "short": "레앙",
+    "latin": "RAFAEL LEÃO"
+  },
+  "pbwkz8v": {
+    "image": "faces/pbwkz8v.webp",
+    "short": "오시멘",
+    "latin": "VICTOR OSIMHEN"
+  },
+  "p9k0jjf": {
+    "image": "faces/p9k0jjf.webp",
+    "short": "코스타",
+    "latin": "DIOGO COSTA"
+  },
+  "pf0mzn7": {
+    "image": "faces/pf0mzn7.webp",
+    "short": "음뵈모",
+    "latin": "BRYAN MBEUMO"
+  },
+  "p16c6lvl": {
+    "image": "faces/p16c6lvl.webp",
+    "short": "에키티케",
+    "latin": "HUGO EKITIKÉ"
+  },
+  "pcn18wc": {
+    "image": "faces/pcn18wc.webp",
+    "short": "쿠냐",
+    "latin": "MATHEUS CUNHA"
+  },
+  "p4nt6c4": {
+    "image": "faces/p4nt6c4.webp",
+    "short": "우파메카노",
+    "latin": "DAYOT UPAMECANO"
+  },
+  "pb1y1pb": {
+    "image": "faces/pb1y1pb.webp",
+    "short": "틸레만스",
+    "latin": "YOURI TIELEMANS"
+  },
+  "puoklbt": {
+    "image": "faces/puoklbt.webp",
+    "short": "이나시우",
+    "latin": "GONÇALO INÁCIO"
+  },
+  "pviyfyf": {
+    "image": "faces/pviyfyf.webp",
+    "short": "앙귀사",
+    "latin": "FRANK ANGUISSA"
+  },
+  "p17hlplq": {
+    "image": "faces/p17hlplq.webp",
+    "short": "디발라",
+    "latin": "PAULO DYBALA"
+  },
+  "pewhc9a": {
+    "image": "faces/pewhc9a.webp",
+    "short": "래시포드",
+    "latin": "MARCUS RASHFORD"
+  },
+  "p1ewyxfs": {
+    "image": "faces/p1ewyxfs.webp",
+    "short": "셰슈코",
+    "latin": "BENJAMIN ŠEŠKO"
+  },
+  "pacchra": {
+    "image": "faces/pacchra.webp",
+    "short": "더 리흐트",
+    "latin": "MATTHIJS DE LIGT"
+  },
+  "pdf1w73": {
+    "image": "faces/pdf1w73.webp",
+    "short": "카레라스",
+    "latin": "ÁLVARO CARRERAS"
+  },
+  "p6gqy3z": {
+    "image": "faces/p6gqy3z.webp",
+    "short": "화이트",
+    "latin": "BEN WHITE"
+  },
+  "puehjtm": {
+    "image": "faces/puehjtm.webp",
+    "short": "코네",
+    "latin": "MANU KONÉ"
+  },
+  "p1olkcul": {
+    "image": "faces/p1olkcul.webp",
+    "short": "파블로비치",
+    "latin": "ALEKSANDAR PAVLOVIĆ"
+  },
+  "pmhowol": {
+    "image": "faces/pmhowol.webp",
+    "short": "앤더슨",
+    "latin": "ELLIOT ANDERSON"
+  },
+  "p1ot6stv": {
+    "image": "faces/p1ot6stv.webp",
+    "short": "히울만",
+    "latin": "MORTEN HJULMAND"
+  },
+  "p1az1gsp": {
+    "image": "faces/p1az1gsp.webp",
+    "short": "고레츠카",
+    "latin": "LEON GORETZKA"
+  },
+  "pyh65m8": {
+    "image": "faces/pyh65m8.webp",
+    "short": "슈틸러",
+    "latin": "ANGELO STILLER"
+  },
+  "p5j9s1": {
+    "image": "faces/p5j9s1.webp",
+    "short": "자네",
+    "latin": "LEROY SANÉ"
+  },
+  "ptr0rwd": {
+    "image": "faces/ptr0rwd.webp",
+    "short": "디알로",
+    "latin": "AMAD DIALLO"
+  },
+  "p1rwyq92": {
+    "image": "faces/p1rwyq92.webp",
+    "short": "은디아예",
+    "latin": "ILIMAN NDIAYE"
+  },
+  "p8lqz03": {
+    "image": "faces/p8lqz03.webp",
+    "short": "루카쿠",
+    "latin": "ROMELU LUKAKU"
+  },
+  "p1bpw3bj": {
+    "image": "faces/p1bpw3bj.webp",
+    "short": "파바르",
+    "latin": "BENJAMIN PAVARD"
+  },
+  "pus9669": {
+    "image": "faces/pus9669.webp",
+    "short": "케르케즈",
+    "latin": "MILOS KERKEZ"
+  },
+  "p1umr5ea": {
+    "image": "faces/p1umr5ea.webp",
+    "short": "라움",
+    "latin": "DAVID RAUM"
+  },
+  "p1wgyfi9": {
+    "image": "faces/p1wgyfi9.webp",
+    "short": "아이트누리",
+    "latin": "RAYAN AÏT-NOURI"
+  },
+  "p1h4ad6c": {
+    "image": "faces/p1h4ad6c.webp",
+    "short": "디 로렌초",
+    "latin": "GIOVANNI DI LORENZO"
+  },
+  "p1gbmp3g": {
+    "image": "faces/p1gbmp3g.webp",
+    "short": "카마라",
+    "latin": "BOUBACAR KAMARA"
+  },
+  "p1nbh37f": {
+    "image": "faces/p1nbh37f.webp",
+    "short": "존스",
+    "latin": "CURTIS JONES"
+  },
+  "peov2p7": {
+    "image": "faces/peov2p7.webp",
+    "short": "이스코",
+    "latin": "ISCO"
+  },
+  "p1jibcsf": {
+    "image": "faces/p1jibcsf.webp",
+    "short": "은쿤쿠",
+    "latin": "CHRISTOPHER NKUNKU"
+  },
+  "p1meqluo": {
+    "image": "faces/p1meqluo.webp",
+    "short": "폴리타노",
+    "latin": "MATTEO POLITANO"
+  },
+  "p1m0vo4l": {
+    "image": "faces/p1m0vo4l.webp",
+    "short": "디아스",
+    "latin": "BRAHIM DÍAZ"
+  },
+  "p13juyt5": {
+    "image": "faces/p13juyt5.webp",
+    "short": "페레스",
+    "latin": "AYOZE PÉREZ"
+  },
+  "p1w1r4l0": {
+    "image": "faces/p1w1r4l0.webp",
+    "short": "굴라치",
+    "latin": "PÉTER GULÁCSI"
+  },
+  "p7ofh7a": {
+    "image": "faces/p7ofh7a.webp",
+    "short": "요로",
+    "latin": "LENY YORO"
+  },
+  "p170wjac": {
+    "image": "faces/p170wjac.webp",
+    "short": "안톤",
+    "latin": "WALDEMAR ANTON"
+  },
+  "p160yyuq": {
+    "image": "faces/p160yyuq.webp",
+    "short": "아케",
+    "latin": "NATHAN AKÉ"
+  },
+  "p167xup": {
+    "image": "faces/p167xup.webp",
+    "short": "미텔슈테트",
+    "latin": "MAXIMILIAN MITTELSTÄDT"
+  },
+  "pb5ryx7": {
+    "image": "faces/pb5ryx7.webp",
+    "short": "달로",
+    "latin": "DIOGO DALOT"
+  },
+  "pubi8zf": {
+    "image": "faces/pubi8zf.webp",
+    "short": "마즈라위",
+    "latin": "NOUSSAIR MAZRAOUI"
+  },
+  "p1ymfzzv": {
+    "image": "faces/p1ymfzzv.webp",
+    "short": "라이머",
+    "latin": "KONRAD LAIMER"
+  },
+  "pbeh0rp": {
+    "image": "faces/pbeh0rp.webp",
+    "short": "귄도안",
+    "latin": "İLKAY GÜNDOĞAN"
+  },
+  "p1dg5eaj": {
+    "image": "faces/p1dg5eaj.webp",
+    "short": "맥긴",
+    "latin": "JOHN MCGINN"
+  },
+  "pi3cezo": {
+    "image": "faces/pi3cezo.webp",
+    "short": "고메스",
+    "latin": "JOÃO GOMES"
+  },
+  "p1f6zgco": {
+    "image": "faces/p1f6zgco.webp",
+    "short": "지엘린스키",
+    "latin": "PIOTR ZIELIŃSKI"
+  },
+  "p3o6kdh": {
+    "image": "faces/p3o6kdh.webp",
+    "short": "자비처",
+    "latin": "MARCEL SABITZER"
+  },
+  "p1s9k1iz": {
+    "image": "faces/p1s9k1iz.webp",
+    "short": "은메차",
+    "latin": "FELIX NMECHA"
+  },
+  "pz8h6mz": {
+    "image": "faces/pz8h6mz.webp",
+    "short": "아클리우슈",
+    "latin": "MAGHNES AKLIOUCHE"
+  },
+  "pq5lp7x": {
+    "image": "faces/pq5lp7x.webp",
+    "short": "가르나초",
+    "latin": "ALEJANDRO GARNACHO"
+  },
+  "p14y6dow": {
+    "image": "faces/p14y6dow.webp",
+    "short": "그나브리",
+    "latin": "SERGE GNABRY"
+  },
+  "p1lokmbb": {
+    "image": "faces/p1lokmbb.webp",
+    "short": "안토니",
+    "latin": "ANTONY"
+  },
+  "p158paww": {
+    "image": "faces/p158paww.webp",
+    "short": "아게호와",
+    "latin": "SAMU"
+  },
+  "pjj9iil": {
+    "image": "faces/pjj9iil.webp",
+    "short": "리바코비치",
+    "latin": "DOMINIK LIVAKOVIĆ"
+  },
+  "p15d7myp": {
+    "image": "faces/p15d7myp.webp",
+    "short": "차크르",
+    "latin": "UĞURCAN ÇAKIR"
+  },
+  "pxlir4x": {
+    "image": "faces/pxlir4x.webp",
+    "short": "매과이어",
+    "latin": "HARRY MAGUIRE"
+  },
+  "p110pyr": {
+    "image": "faces/p110pyr.webp",
+    "short": "크리스텐센",
+    "latin": "ANDREAS CHRISTENSEN"
+  },
+  "pdmq6fb": {
+    "image": "faces/pdmq6fb.webp",
+    "short": "뤼케바",
+    "latin": "CASTELLO LUKEBA"
+  },
+  "pa221j": {
+    "image": "faces/pa221j.webp",
+    "short": "루이스스켈리",
+    "latin": "MYLES LEWIS-SKELLY"
+  },
+  "p672ga": {
+    "image": "faces/p672ga.webp",
+    "short": "이토",
+    "latin": "HIROKI ITO"
+  },
+  "pjnj70v": {
+    "image": "faces/pjnj70v.webp",
+    "short": "몰리나",
+    "latin": "NAHUEL MOLINA"
+  },
+  "prj8jvx": {
+    "image": "faces/prj8jvx.webp",
+    "short": "누네스",
+    "latin": "MATHEUS NUNES"
+  },
+  "p1mnsvpj": {
+    "image": "faces/p1mnsvpj.webp",
+    "short": "완비사카",
+    "latin": "AARON WAN-BISSAKA"
+  },
+  "peofiss": {
+    "image": "faces/peofiss.webp",
+    "short": "마이누",
+    "latin": "KOBBIE MAINOO"
+  },
+  "p79e96t": {
+    "image": "faces/p79e96t.webp",
+    "short": "캉테",
+    "latin": "N'GOLO KANTÉ"
+  },
+  "p7x3txn": {
+    "image": "faces/p7x3txn.webp",
+    "short": "펠레그리니",
+    "latin": "LORENZO PELLEGRINI"
+  },
+  "p19ftkbi": {
+    "image": "faces/p19ftkbi.webp",
+    "short": "바카요코",
+    "latin": "JOHAN BAKAYOKO"
+  },
+  "p2kt9sb": {
+    "image": "faces/p2kt9sb.webp",
+    "short": "지르크제이",
+    "latin": "JOSHUA ZIRKZEE"
+  },
+  "p1s19foi": {
+    "image": "faces/p1s19foi.webp",
+    "short": "호일룬",
+    "latin": "RASMUS HØJLUND"
+  },
+  "p1b2cb95": {
+    "image": "faces/p1b2cb95.webp",
+    "short": "우에다",
+    "latin": "AYASE UEDA"
+  },
+  "pxtjvnn": {
+    "image": "faces/pxtjvnn.webp",
+    "short": "베랄두",
+    "latin": "LUCAS BERALDO"
+  },
+  "porrjqz": {
+    "image": "faces/porrjqz.webp",
+    "short": "후사노프",
+    "latin": "ABDUKODIR KHUSANOV"
+  },
+  "pj9alm3": {
+    "image": "faces/pj9alm3.webp",
+    "short": "쇼",
+    "latin": "LUKE SHAW"
+  },
+  "pagrl0h": {
+    "image": "faces/pagrl0h.webp",
+    "short": "가르시아",
+    "latin": "FRAN GARCÍA"
+  },
+  "pk6lz1r": {
+    "image": "faces/pk6lz1r.webp",
+    "short": "디뉴",
+    "latin": "LUCAS DIGNE"
+  },
+  "p1s7b7gr": {
+    "image": "faces/p1s7b7gr.webp",
+    "short": "도르구",
+    "latin": "PATRICK DORGU"
+  },
+  "ppuk9e0": {
+    "image": "faces/ppuk9e0.webp",
+    "short": "브래들리",
+    "latin": "CONOR BRADLEY"
+  },
+  "p199tc6n": {
+    "image": "faces/p199tc6n.webp",
+    "short": "루이스",
+    "latin": "RICO LEWIS"
+  },
+  "p122m1vz": {
+    "image": "faces/p122m1vz.webp",
+    "short": "길모어",
+    "latin": "BILLY GILMOUR"
+  },
+  "p9rp1b1": {
+    "image": "faces/p9rp1b1.webp",
+    "short": "더 룬",
+    "latin": "MARTEN DE ROON"
+  },
+  "px91374": {
+    "image": "faces/px91374.webp",
+    "short": "미키타리안",
+    "latin": "HENRIKH MKHITARYAN"
+  },
+  "patv5fd": {
+    "image": "faces/patv5fd.webp",
+    "short": "코케",
+    "latin": "KOKE"
+  },
+  "p1uynwt1": {
+    "image": "faces/p1uynwt1.webp",
+    "short": "제주스",
+    "latin": "GABRIEL JESUS"
+  },
+  "p1iokvqf": {
+    "image": "faces/p1iokvqf.webp",
+    "short": "엔드릭",
+    "latin": "ENDRICK"
+  },
+  "pl23vcj": {
+    "image": "faces/pl23vcj.webp",
+    "short": "고메스",
+    "latin": "JOE GOMEZ"
+  },
+  "poyof7g": {
+    "image": "faces/poyof7g.webp",
+    "short": "오라일리",
+    "latin": "NICO O’REILLY"
+  },
+  "p10ipili": {
+    "image": "faces/p10ipili.webp",
+    "short": "스펜스",
+    "latin": "DJED SPENCE"
+  },
+  "pnaya46": {
+    "image": "faces/pnaya46.webp",
+    "short": "마운트",
+    "latin": "MASON MOUNT"
+  },
+  "p1sjeuyj": {
+    "image": "faces/p1sjeuyj.webp",
+    "short": "황인범",
+    "latin": "INBEOM HWANG"
+  },
+  "p13uw3u0": {
+    "image": "faces/p13uw3u0.webp",
+    "short": "메슬리에",
+    "latin": "ILLAN MESLIER"
+  },
+  "pk225em": {
+    "image": "faces/pk225em.webp",
+    "short": "스즈키",
+    "latin": "ZION SUZUKI"
+  },
+  "pq9a32i": {
+    "image": "faces/pq9a32i.webp",
+    "short": "보이",
+    "latin": "SACHA BOEY"
+  },
+  "pgwkd06": {
+    "image": "faces/pgwkd06.webp",
+    "short": "프레스네다",
+    "latin": "IVÁN FRESNEDA"
   }
 };
-
-
