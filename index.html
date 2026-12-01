@@ -1811,7 +1811,7 @@ body.fm-tv .tac-wrap.open{display:flex !important;padding:0 !important;backgroun
 body.fm-tv .tac-top,body.fm-tv .tac-row,body.fm-tv .tac-cap,body.fm-tv .tac-pt,body.fm-tv .tac-steps,body.fm-tv .tac-tools,body.fm-tv .tac-badge,body.fm-tv .tac-legend,body.fm-tv .tac-tip,body.fm-tv .tabbar,body.fm-tv #fab,body.fm-tv #toast{display:none !important;}
 body.fm-tv .tac-stage{padding:0 !important;}
 body.fm-tv .tac-stage.v3 canvas{border-radius:0 !important;box-shadow:none !important;}
-/* 매니저 모드 진입 배너 */
+/* 매니저 모드(JEMIRO MANAGER) 진입 배너 */
 .fm-ban{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:16px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#1B2A4A 0%,#111015 72%);border:1px solid rgba(232,189,80,.35);box-shadow:var(--e1);}
 .fm-ban:active{transform:scale(.985);}
 .fm-ban .fb-ic{flex:0 0 auto;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(232,189,80,.14);color:#E8BD50;}
@@ -1820,6 +1820,8 @@ body.fm-tv .tac-stage.v3 canvas{border-radius:0 !important;box-shadow:none !impo
 .fm-ban .fb-t b{font-family:var(--serif);font-size:16px;font-weight:800;letter-spacing:-.02em;}
 .fm-ban .fb-t b em{font-style:normal;font-family:var(--disp);font-size:9.5px;letter-spacing:.2em;font-weight:600;color:#E8BD50;vertical-align:2px;margin-left:4px;}
 .fm-ban .fb-t i{font-style:normal;font-size:11.5px;color:rgba(255,255,255,.72);line-height:1.35;}
+.fm-ban .fb-t b.fb-br{font-family:var(--disp);font-weight:400;font-size:18px;letter-spacing:.04em;line-height:1.15;}
+.fm-ban .fb-t b.fb-br em{font-size:18px;letter-spacing:.04em;vertical-align:0;margin-left:0;font-weight:400;}
 .fm-ban .fb-go{font-size:22px;color:rgba(255,255,255,.6);}
 .pat-team + .pat-team{margin-top:-6px;}
 .pat-team .pt-ic{flex:0 0 auto;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(160deg,#1F5A16,#10360C);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 3px 8px rgba(0,0,0,.25);}
@@ -2242,7 +2244,7 @@ var APP_SUB = 'FOOTBALL CLUB';
 var APP_REGION = '';   /* 새 팀 설치 시 헤더 지역 표기 (팀 정보에서 변경 가능) */
 var APP_NOTE = '';     /* 새 팀 설치 시 헤더 소개 문구 */
 /* 현재 앱 버전 (version.json과 비교해 최신 아니면 자동 업데이트) */
-var APP_VERSION = '17.14.0';
+var APP_VERSION = '17.17.0';
 /* 동축_아이콘: 로그인/팀탭 대표 이미지 (256x256 남색 PNG, 여백 없음) */
 var APP_LOGO = 'logo.png';
 /* 동축_배경: 헤더 배경 이미지 (1000x545 JPEG). 비우면 다크 그라디언트로 fallback */
@@ -7002,7 +7004,7 @@ function fmTvPlay_(d, post){
 var KT_FM=true;
 function fmCfg_(){ try{ localStorage.setItem('kt_fm_cfg', JSON.stringify({url:SUPA_URL, key:SUPA_KEY, team:APP_NAME, role:isAdmin()?'admin':'viewer', names:(state.players||[]).filter(function(p){ return !isLeftP_(p); }).map(function(p){ return p.name; }).filter(Boolean).slice(0,80)})); }catch(e){} }
 function fmBanner_(){ if(!KT_FM) return ''; fmCfg_();
-  return '<a class="fm-ban" href="fm.html" onclick="fmCfg_()"><span class="fb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 12h16" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="fb-t"><b>매니저 모드 <em>NEW</em></b><i>팀원끼리 즐기는 감독 게임 — 실존 선수를 영입하고 키워 리그 · 컵에서 겨룹니다</i></span><span class="fb-go">›</span></a>'; }
+  return '<a class="fm-ban" href="fm.html" onclick="fmCfg_()"><span class="fb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 12h16" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="fb-t"><b class="fb-br">JEMIRO <em>MANAGER</em></b><i>매니저 모드 — 팀원끼리 한 리그에서 각자 구단을 맡아 겨루는 감독 게임</i></span><span class="fb-go">›</span></a>'; }
 function dDayBanner_(){
   var m=latestMatch(); if(!m || !m.date) return '';
   var today=attToday_();
