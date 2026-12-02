@@ -459,14 +459,23 @@ html{scroll-padding-top:calc(var(--toph) + 8px)}.fe-card{scroll-margin-top:calc(
 .mkf-in{display:flex;align-items:center;gap:6px}.mkf-in input,.mkf-in select{flex:1;min-width:0;height:34px;border-radius:9px;background:var(--bg2);border:1px solid var(--line);padding:0 9px;font-size:13px}.mkf-in em{flex:0 0 auto;font-style:normal;font-size:12px;color:var(--sub)}.mkf-in .t{flex:0 0 auto;font-size:12px;color:var(--sub)}
 .mkf-pre{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.mkf-r .c>.mkf-pre:first-child{margin-top:4px}.mkf-pre button{padding:5px 9px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);font-size:11.5px;font-weight:600;color:var(--sub)}.mkf-pre button.on{background:var(--gold);border-color:var(--gold);color:#17130a}
 .mkf-ft{display:flex;gap:8px;margin-top:12px}.mkf-ft .btn{flex:1}.mkf-n{font-size:12px;color:var(--sub);padding:6px 0 2px}.mkf-n b{color:var(--gold);font-family:var(--disp);font-weight:400;font-size:14px}
+/* v0.12 */
+.v12bar{display:inline-block;width:70px;height:6px;border-radius:4px;background:rgba(255,255,255,.1);vertical-align:middle;overflow:hidden}.v12bar i{display:block;height:100%;border-radius:4px}
+.v12-banner{margin:10px 0;padding:10px 12px;border-radius:12px;background:rgba(255,90,120,.12);border:1px solid rgba(255,90,120,.35);font-size:13px;line-height:1.5;color:var(--ink)}.v12-banner span{color:var(--sub);font-size:12px}.v12-banner.y{background:rgba(232,189,80,.12);border-color:rgba(232,189,80,.35)}.v12-banner.b{background:rgba(31,94,206,.14);border-color:rgba(90,140,240,.35)}
+.v12-pred{margin:8px 0}.v12-pb{display:flex;height:10px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.08)}.v12-pb i{display:block;height:100%}.v12-pb .w{background:#46c882}.v12-pb .d{background:#8a90a0}.v12-pb .l{background:#ff5a78}
+.v12kv{margin:4px 0 6px}.v12-pm .deal{margin-top:6px}.v12-co ul{margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:var(--sub)}
+.v12cmp td,.v12cmp th{text-align:center;font-size:13px}.v12cmp th{color:var(--sub);font-weight:500}.v12cmp td.v12w{color:#7be3b0;font-weight:700}.v12cmp tr.v12g th{color:var(--gold);padding-top:10px}
+.v12-news{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}.v12-news em{font-style:normal;color:var(--gold);font-size:12px;font-weight:700}.v12-news p{margin:4px 0 0;font-size:14px;line-height:1.5}
+.v12c{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);font-size:13px;flex:none}.v12c.ok{background:#46c882;border-color:#46c882;color:#0B0C10}
+.v12-ck .list button{gap:10px}.v12-nl{padding:10px}.v12-plan .list button{gap:8px}
 
 </style>
 </head>
 <body>
 <div id="app"></div><div id="toast"></div>
-<script src="fm-players.js?v=0.11.7"></script>
+<script src="fm-players.js?v=0.12.0"></script>
 <script>
-var FM_VER='0.11.7', FM_KITS_V='ca1c811d';
+var FM_VER='0.12.0', FM_KITS_V='ca1c811d';
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -534,7 +543,14 @@ function fmBase(id){ return FM_BASE[id] || (FM_BASE[id]=fmRegenBase(id, FM_WSEED
 function fmNewDyn(id, now){ var b=fmBase(id); return {a:fmGenAttrs(b.pos[0], b.ca, b.tr, id, FM_YEAR-b.by), c:[100,now||0], m:70, inj:0, sus:0, tr:'auto', st:{}}; }
 function fmCond(d, now, rm){ var c=d.c||[100,0]; return fmClamp(c[0]+Math.max(0,(now-c[1])/3600000)*FM_REC*(rm||1),0,100); }
 var FM_REC=3.2;   /* 시간당 컨디션 회복 */
-function fmPlayer(id, d, now, sn, rm){ var b=fmBase(id); if(!b) return null; d=d||fmNewDyn(id, now); var p={id:id, n:b.n, pos:b.pos, by:b.by, nat:b.nat, pa:b.pa, tr:b.tr, yg:b.yg, a:d.a, cond:fmCond(d, now||0, rm), ct:d.ct==null?2:d.ct, mor:d.m==null?70:d.m, inj:(d.inj||0)>(now||0)?d.inj:0, sus:d.sus||0, trn:d.tr||'auto', st:d.st||{}, ask:d.ask||0, d:d}; p.ca=fmCA(p); p.age=fmAge(p, sn); p.w=d.w||fmWage(p); return p; }
+/* 자유계약 선수도 시즌마다 나이를 먹는다 (v0.12): 소속이 없어도 31세부터 신체 능력이, 34세부터 기술이 떨어진다 (구단 선수의 시즌 넘김과 같은 규칙 · 시드 고정) */
+var FM_FREE_C={};
+function fmFreeDyn(id, now, sn){ var d=fmNewDyn(id, now); if(!(sn>1)) return d; var b=fmBase(id), k=id+'|'+sn, a=FM_FREE_C[k];
+  if(!a){ a=d.a.slice(); for(var s=2;s<=sn;s++){ var age=fmAge(b, s), r=fmRng('fage|'+id+'|'+s); if(age>=31) FM_GRP.phys.forEach(function(j){ a[j]=Math.max(1, Math.round((a[j]-(age-30)*0.22-r()*0.2)*100)/100); }); if(age>=34) FM_GRP.tech.forEach(function(j){ a[j]=Math.max(1, Math.round((a[j]-0.2)*100)/100); }); } FM_FREE_C[k]=a; }
+  d.a=a.slice(); return d; }
+/* 경기 감각 0~100 (v0.12): 공식 경기에 뛰면 오르고, 하루에 4씩 떨어진다. 기록이 없으면 70 */
+function fmSharp(d, now){ var s=d&&d.sp; if(!s) return 70; return fmClamp(Math.round(s[0]-Math.max(0,(now-s[1])/86400000)*4), 20, 100); }
+function fmPlayer(id, d, now, sn, rm){ var b=fmBase(id); if(!b) return null; d=d||fmFreeDyn(id, now, sn); var p={id:id, n:b.n, pos:b.pos, by:b.by, nat:b.nat, pa:b.pa, tr:b.tr, yg:b.yg, a:d.a, cond:fmCond(d, now||0, rm), ct:d.ct==null?2:d.ct, mor:d.m==null?70:d.m, inj:(d.inj||0)>(now||0)?d.inj:0, sus:d.sus||0, trn:d.tr||'auto', st:d.st||{}, ask:d.ask||0, d:d}; p.ca=fmCA(p); p.age=fmAge(p, sn); p.w=d.w||fmWage(p); p.sp=fmSharp(d, now||0); p.rec=!!(d.injE && (now||0)>=d.injE && (now||0)-d.injE<72*3600000); return p; }      /* rec: 부상에서 막 돌아옴(3일) → 재부상 위험 */
 /* 가치(억) · 주급(억/경기) */
 function fmValue(p){ var v=Math.exp((p.ca-50)/7.2)*0.9, a=p.age, f= a<=21?1.25+Math.max(0,(p.pa-p.ca))*0.045 : a<=26?1.1+Math.max(0,(p.pa-p.ca))*0.02 : a<=29?1 : a===30?.9 : a===31?.8 : a===32?.7 : a===33?.6 : a===34?.5 : a===35?.4 : .3; v*=f; return v<10?Math.max(.5,Math.round(v*2)/2):Math.round(v); }
 function fmWage(p){ return Math.max(.01, Math.round(Math.exp((p.ca-50)/7.2)*0.9*0.3)/100); }
@@ -577,7 +593,7 @@ var FM_RW_G=[
     ['xp_trn','훈련 받기','XP',3],['xp_prep','경기 준비 훈련','XP',3],['xp_ms','오늘의 미션 보상 받기','XP',5],
     ['xp_rk','시즌 순위 (위에서부터 등수마다)','XP',5,'꼴찌 1배 · 1위는 구단 수만큼 곱함'],['xp_cup','컵 우승','XP',30],['xp_cl','챔피언스리그 우승','XP',40]]],
   ['season','시즌 상금','시즌이 끝날 때',[
-    ['pz_1','리그 1위 상금','억',150],['pz_n','리그 꼴찌 상금','억',20,'그 사이 순위는 고르게 나눔'],['cup_w','컵 우승 상금','억',40],['cup_r','컵 준우승 상금','억',20],
+    ['pz_1','리그 1위 상금','억',150],['pz_n','리그 꼴찌 상금','억',20,'그 사이 순위는 고르게 나눔'],['cup_w','컵 우승 상금','억',40],['cup_r','컵 준우승 상금','억',20],['sc_w','슈퍼컵 우승 상금','억',10,'시즌 2부터, 지난 시즌 리그 우승 vs 컵 우승'],['wc_b','급여 상한 — 기본(경기당)','억',4.2,'이사회가 정하는 선수단 급여 한도. 0이면 상한 없음. 지난 시즌 1~3위 +0.6억 · 4~6위 +0.3억'],['wc_st','급여 상한 — 경기장 단계마다','억',0.3],
     ['goal_a','이사회 목표 보너스 — 우승 경쟁','억',16],['goal_b','이사회 목표 보너스 — 상위권 진입','억',13],['goal_c','이사회 목표 보너스 — 중위권 · 하위권 탈출','억',10],
     ['cl_mul','챔피언스리그 상금 배율','배',3,'참가 5억 · 리그 페이즈 승 2억 · 무 0.7억 · 1~4위 +6억 · 5~12위 +3억 · PO 4억 · 8강 6억 · 4강 9억 · 우승 25억에 곱함. 기본 3배 → 우승 약 185억(리그 1위보다 많게) · 준우승 약 110억 · 4강 약 83억 · 8강 약 56억']]],
   ['aw','시즌 시상식','시즌이 끝날 때 수상 구단에',[
@@ -698,7 +714,8 @@ function fmRoleList(pos){ return FM_ROLES[FM_ROLE_FAM[pos]||pos]||FM_ROLES.CM; }
 function fmRoleOf(tac, si, pos){ var L=fmRoleList(pos), k=tac && tac.roles && tac.roles[si], i; if(k) for(i=0;i<L.length;i++) if(L[i].k===k) return L[i]; return L[0]; }
 /* 역할 적합도 0.2~1.3: 중요한 능력치 평균이 15 면 1 */
 function fmRoleFit(p, role){ if(!role || !role.key) return 1; var s=0; role.key.forEach(function(k){ s+=p.a[FM_AI[k]]; }); return fmClamp((s/role.key.length-9)/6, 0.2, 1.3); }
-function fmRoleM(x, f){ var v=x.role?(x.role[f]||0):0; return 1+(v>0?v*(x.rfit==null?1:x.rfit):v); }      /* 좋아지는 쪽은 적합도만큼, 나빠지는 쪽은 그대로 */
+var FM_ROLE_K=.3, FM_ROLE_W=.3, FM_ROLE_S=.4;      /* 역할 효과 크기 배율: 점유 · 공격 · 수비 / 공격 유형 (v0.12 밸런스) */
+function fmRoleM(x, f){ var v=x.role?(x.role[f]||0):0; v*=FM_ROLE_K; return 1+(v>0?v*Math.min(1.1, x.rfit==null?1:x.rfit):v); }      /* 좋아지는 쪽은 적합도만큼, 나빠지는 쪽은 그대로 */
 var FM_SHW={GK:0,CB:.3,LB:.5,RB:.5,WB:.9,WM:2.2,DM:.6,CM:1.5,AM:3,LW:3,RW:3,ST:5};
 function fmAv(a){ var s=0; for(var i=1;i<arguments.length;i++) s+=a[FM_AI[arguments[i]]]; return s/(arguments.length-1); }
 function fmSlotScore(p, pos){ return fmCaAt(p.a,pos)*fmFam(p.pos,pos)*(0.75+0.25*p.cond/100); }
@@ -730,8 +747,8 @@ function fmOopMap(tac, slots, on){ on.forEach(function(x){ if(x){ x.dpos=null; x
   pairs.forEach(function(p){ if(ti[p[1]] || tj[p[2]]) return; ti[p[1]]=1; tj[p[2]]=1; var x=on[p[1]], s=os[p[2]]; x.dpos=s[0]; x.dwk=s[3]||s[0]; x.dfam=fmFam(x.p.pos, s[0]); x.dxy=[s[1],s[2]]; if(s[0]!=='GK'){ sum+=p[0]; n++; } }); return n?sum/n:0; }
 function fmRate(S){ /* 팀 지표 */
   var c=0, at=0, df=0, gk=3, pa=0, pn=0, pd=0, pdn=0, dsum=0, dn=0, n=0, rw={}, fo=S.tac.focus;
-  S.on.forEach(function(x){ if(!x) return; n++; var a=x.p.a, f=x.fam*(0.72+0.28*x.cond/100)*(0.96+0.08*x.mor/100), pos=x.pos;
-    x.f=f; if(x.role && x.role.w) for(var wk0 in x.role.w) rw[wk0]=(rw[wk0]||0)+x.role.w[wk0]*(x.role.w[wk0]>0?(x.rfit==null?1:x.rfit):1);
+  S.on.forEach(function(x){ if(!x) return; n++; var a=x.p.a, f=x.fam*(0.72+0.28*x.cond/100)*(0.96+0.08*x.mor/100)*(x.p.sp!=null?0.96+0.05*x.p.sp/100:1), pos=x.pos;      /* 경기 감각: 20이면 -3%, 100이면 +1% */
+    x.f=f; if(x.role && x.role.w) for(var wk0 in x.role.w) rw[wk0]=(rw[wk0]||0)+x.role.w[wk0]*FM_ROLE_W*(x.role.w[wk0]>0?Math.min(1.1, x.rfit==null?1:x.rfit):1);
     if(pos==='GK'){ gk=f*fmAv(a,'ref','han','one','aer','com','pos')*(1+(x.role&&x.role.g||0)); x.dfn=gk; x.cre=f*fmAv(a,'pas','kic'); x.thr=1; c+=FM_WC.GK*f*fmAv(a,'pas','kic','dec')*fmRoleM(x,'c'); return; }
     var ps=f*fmAv(a,'pas','fir','vis','dec','tec','cmp'), wn=f*fmAv(a,'tck','ant','wor','sta','pos','agg');
     x.cre=f*fmAv(a,'vis','pas','dri','tec','otb','cro'); x.thr=f*fmAv(a,'fin','cmp','otb','pac','acc','dri'); x.dfn=f*(fmAv(a,'tck','mar','pos','ant','str','dec')*0.88+a[21]*0.12);
@@ -776,7 +793,7 @@ function fmChance(M, ai, forced){
   var types=['through','cross','dribble','long','counter','corner','fk','pen'], ws=[1+(ta.width===0?.35:0)+(td.line===2?.3:0)-(td.line===0?.25:0), .85+(ta.width===2?.45:0)+(ta.pass===2?.1:0), .6, .7+(td.line===0?.35:0)+(ta.ment<=1?.1:0), .35+Math.max(0,td.ment-2)*.22+(td.line===2?.2:0)+(ta.pass===2?.15:0)+fmClamp((RA.pace-RD.dpace)*.06,-.2,.4), .55, .35, .045+(td.tackle===2?.02:0)];
   ws[4]*=(ta.trans===0?1.6:(ta.trans===2?0.6:1))*(td.dtrans===2?0.6:(td.dtrans===0?1.12:1))*(1+(D.mv||0)*3.2)*Math.max(.5,1-(A.mv||0)*1.6);      /* 대형을 크게 바꾸는 팀은 전환 순간이 약점 */ ws[3]*=(ta.final===0?0.5:(ta.final===2?1.8:1)); if(ta.gk===2) ws[3]+=.15; if(ta.focus!==1 && ta.focus!=null){ ws[1]+=.14; ws[2]+=.08; }
   var rw=A.rw||{}; ws[0]+=rw.through||0; ws[1]=Math.max(.2, ws[1]+(rw.cross||0)); ws[2]+=rw.dribble||0; ws[3]+=rw.long||0; ws[4]+=rw.counter||0;
-  var ty=forced||r.w(types,ws), set=(ty==='corner'||ty==='fk'||ty==='pen'), onId=function(id){ var o=null; if(id) A.on.forEach(function(x){ if(x && x.id===id && x.pos!=='GK') o=x; }); return o; }, shw=function(x){ return FM_SHW[x.wk||x.pos]*(x.role&&x.role.sh||1); }, asw=function(x){ return (x.role&&x.role.as||1); }, sdw=function(x){ return (ta.focus===0 && (x.pos==='LW'||x.pos==='LB'))||(ta.focus===2 && (x.pos==='RW'||x.pos==='RB'))?1.7:1; };
+  var ty=forced||r.w(types,ws), set=(ty==='corner'||ty==='fk'||ty==='pen'), onId=function(id){ var o=null; if(id) A.on.forEach(function(x){ if(x && x.id===id && x.pos!=='GK') o=x; }); return o; }, shw=function(x){ return FM_SHW[x.wk||x.pos]*(1+((x.role&&x.role.sh||1)-1)*FM_ROLE_S); }, asw=function(x){ return 1+((x.role&&x.role.as||1)-1)*FM_ROLE_S; }, sdw=function(x){ return (ta.focus===0 && (x.pos==='LW'||x.pos==='LB'))||(ta.focus===2 && (x.pos==='RW'||x.pos==='RB'))?1.7:1; };
   if(ty==='through' && td.line>=1 && r()<0.11+(td.line===2?.07:0)){ M.st.of[ai]++; var o=fmPickOn(M,A,function(x){ return FM_SHW[x.wk||x.pos]; }); fmEv(M,{t:'off',s:ai,p:o&&o.id,txt:(o?o.n:A.name)+', 오프사이드 깃발이 올라갑니다',z:[.5,ai?.2:.8]}); return; }
   var sh, as=null, S, base, big=false;
   if(ty==='pen'||ty==='fk'){ sh=onId(ty==='pen'?A.tk&&A.tk.pk:A.tk&&A.tk.fk) || fmPickOn(M,A,function(x){ return x.pos==='GK'?0:Math.pow(ty==='pen'?fmAv(x.p.a,'fin','cmp','set'):fmAv(x.p.a,'set','set','lon'),6); }); }
@@ -794,7 +811,7 @@ function fmChance(M, ai, forced){
   else if(ty==='fk'){ base=.058; S=f*(a[10]*.8+a[1]*.2); }
   else { base=.76; S=f*(a[0]*.5+a[13]*.3+a[10]*.2); }
   if(sh.oiK==='mk') S*=.93; else if(sh.oiK==='tk') S*=.97;      /* 상대가 붙인 마크 · 거친 수비: 슈팅의 질도 조금 떨어진다 */
-  var Dv= ty==='pen'? RD.gk*.5+7 : (RD.gk*.55+RD.dline*.45), q=fmClamp(base*FM_K.xg*(set?1:(ta.final===0?1.09:(ta.final===2?0.95:1)))*Math.pow(S/Math.max(4,Dv), ty==='pen'?.35:1.15), .01, .93);
+  var Dv= ty==='pen'? RD.gk*.5+7 : (RD.gk*.55+RD.dline*.45), q=fmClamp(base*FM_K.xg*(set?1:(ta.final===0?1.09:(ta.final===2?0.95:1)))*Math.pow(S/Math.max(4,Dv), ty==='pen'?.35:FM_K.qe), .01, .93);
   var side=r()<.5?-1:1, gy=ai?.03:.97, z0= ty==='cross'?[.5+side*.4, ai?.2:.8] : ty==='corner'?[side<0?.02:.98, ai?.01:.99] : ty==='counter'?[.5+side*.2, ai?.6:.4] : ty==='long'?[.5+side*.15, ai?.34:.66] : [.5+side*.18, ai?.3:.7], z= ty==='long'||ty==='fk'?[.5+side*.12, ai?.27:.73] : ty==='pen'?[.5, ai?.115:.885] : [.5+side*(.04+r()*.1), ai?.11+r()*.05:.89-r()*.05];
   var v={s:sh.n, a:as?as.n:A.name, T:A.name, H:M.T[0].name, A:M.T[1].name};
   var pre=fmT(M, big?'big':ty, v); if(big) pre=fmT(M,'through',v)+' — '+pre;
@@ -812,13 +829,13 @@ function fmChance(M, ai, forced){
   else if(k<.4){ fmEv(M,{t:'post',s:ai,p:sh.id,ty:ty,txt:pre+' … '+fmT(M,'post',{}),z0:z0,z:z,g:[.5+side*.055,gy],hl:1}); }
   else { fmBump(sh,-.05); fmEv(M,{t:'miss',s:ai,p:sh.id,ty:ty,txt:pre+' … '+fmT(M,'off',{}),z0:z0,z:z,g:[.5+side*.09,gy],hl:big||ty==='pen'?1:0}); }
 }
-var FM_K={pos:1.38, ch:.186, xg:.99, home:1.07, away:.95};   /* 보정값: 분당 공격 횟수 · 기회 확률 · xG 배율 */
+var FM_K={pos:1.5, ch:.17, xg:.86, home:1.07, away:.95, pe:3.5, ce:2.8, qe:2};   /* v0.12: 능력 차가 결과에 더 크게 (예전 pos 1.38 · ch .186 · xg .99 · 지수 1.5 / 1.2 / 1.15 — 능력 7 차이에도 강팀 승률 58%였음) */   /* 보정값: 분당 공격 횟수 · 기회 확률 · xG 배율 · 점유/기회/슈팅 질에서 능력 차가 얼마나 크게 먹히는지(지수) */
 function fmMinute(M){
   var r=M.rng, H=M.T[0], A=M.T[1]; M.min++;
   [H,A].forEach(function(S){ var t=S.tac; if(S.bx && M.min>S.bx.until) S.bx=null; S.on.forEach(function(x){ if(!x) return; var a=x.p.a; x.cond=Math.max(5, x.cond-(0.2+t.press*0.05*(S.prep&&S.prep.press?.7:1)+(S.nOi?S.nOi.pr*.012:0)+t.tempo*0.04+(t.dtrans===0?0.035:0)+(S.mv||0)*0.28+(x.role&&x.role.tire||0)+a[17]/20*0.06-a[23]/20*0.15)*(x.pos==='GK'?.25:1)); }); fmRate(S); });
   var n=(r()<(FM_K.pos-1)+(H.tac.tempo+A.tac.tempo-2)*.07?2:1), i;
   for(i=0;i<n;i++){
-    var gkF=function(S,O){ return S.tac.gk===0?(O.tac.press===2?0.97:1.03):(S.tac.gk===2?0.985:1); }, cH=Math.pow(H.R.ctrl*gkF(H,A)*(M.neutral?1:1.045),1.5), cA=Math.pow(A.R.ctrl*gkF(A,H),1.5), ai=r()<cH/(cH+cA)?0:1, At=M.T[ai], Df=M.T[1-ai]; M.st.pos[ai]++; if(M.an) fmAnPos(M, ai);
+    var gkF=function(S,O){ return S.tac.gk===0?(O.tac.press===2?0.97:1.03):(S.tac.gk===2?0.985:1); }, cH=Math.pow(H.R.ctrl*gkF(H,A)*(M.neutral?1:1.045),FM_K.pe), cA=Math.pow(A.R.ctrl*gkF(A,H),FM_K.pe), ai=r()<cH/(cH+cA)?0:1, At=M.T[ai], Df=M.T[1-ai]; M.st.pos[ai]++; if(M.an) fmAnPos(M, ai);
     if(M.carry){ var cy=M.carry; M.carry=null; fmChance(M, cy.ai, cy.ty); continue; }
     /* 파울 · 카드 */
     if(r()<.172*(1+(Df.tac.tackle-1)*.3+(Df.tac.press-1)*.1)*(1+(Df.nOi?Df.nOi.tk*.06:0))){ M.st.fo[1-ai]++; var fx=fmPickOn(M,Df,function(x){ return x.pos==='GK'?.05:(FM_WD[x.pos]+.3)*(.5+x.p.a[18]/20); });
@@ -827,8 +844,8 @@ function fmMinute(M){
         else if(u<yp){ fx.yc++; M.st.yc[1-ai]++; fmBump(fx,-.2); if(fx.yc>=2) fmRed(M,1-ai,fx,fx.n+', 두 번째 경고! 퇴장당합니다'); else fmEv(M,{t:'yc',s:1-ai,p:fx.id,txt:fx.n+'에게 경고가 주어집니다',hl:0}); } }
       if(r()<.085){ fmChance(M, ai, r()<.5?'fk':'cross'); continue; } }
     /* 부상 */
-    if(r()<.0024){ var si=r()<.5?0:1, ix=fmPickOn(M,M.T[si],function(x){ return 1.4-x.cond/100; }); if(ix){ var sev=r(); if(sev<.6){ ix.cond=Math.max(10,ix.cond-12); fmEv(M,{t:'knock',s:si,p:ix.id,txt:ix.n+', 충돌 후 불편해 보이지만 계속 뜁니다'}); } else { ix.inj=Math.round(12+r()*r()*150); fmEv(M,{t:'inj',s:si,p:ix.id,txt:ix.n+', 부상으로 더 뛸 수 없습니다',hl:1}); fmForceOff(M, si, ix); } } }
-    var pc=FM_K.ch*(M.neutral?1:(ai===0?FM_K.home:FM_K.away))*Math.pow((At.R.att/5.9)/(Df.R.def/6.5),1.2)*(At.R.n<11?Math.pow(.93,11-At.R.n):1)*(Df.R.n<11?Math.pow(1.09,11-Df.R.n):1);
+    if(r()<.0024){ var si=r()<.5?0:1, ix=fmPickOn(M,M.T[si],function(x){ return (1.4-x.cond/100)*(x.p.rec?2:1); });      /* 부상에서 막 돌아온 선수는 다시 다치기 쉽다 */ if(ix){ var sev=r(); if(sev<.6){ ix.cond=Math.max(10,ix.cond-12); fmEv(M,{t:'knock',s:si,p:ix.id,txt:ix.n+', 충돌 후 불편해 보이지만 계속 뜁니다'}); } else { ix.inj=Math.round(12+r()*r()*150); fmEv(M,{t:'inj',s:si,p:ix.id,txt:ix.n+', 부상으로 더 뛸 수 없습니다',hl:1}); fmForceOff(M, si, ix); } } }
+    var pc=FM_K.ch*(M.neutral?1:(ai===0?FM_K.home:FM_K.away))*Math.pow((At.R.att/5.9)/(Df.R.def/6.5),FM_K.ce)*(At.R.n<11?Math.pow(.93,11-At.R.n):1)*(Df.R.n<11?Math.pow(1.09,11-Df.R.n):1);
     pc*=(At.tac.final===0?0.93:(At.tac.final===2?1.07:1)); if(M.an) M.an.pr[ai]+=fmClamp(pc,.05,.5);
     if(r()<fmClamp(pc,.05,.5)) fmChance(M, ai); else { var dx=fmPickOn(M,Df,function(x){ return FM_WD[x.pos]*x.dfn; }); if(r()<.35) fmBump(dx,.035); if(r()<.045) fmEv(M,{t:'poss',s:ai,txt:fmT(M,'poss',{T:At.name}),z:[.2+r()*.6, ai?.65-r()*.3:.35+r()*.3]}); }
   }
@@ -931,7 +948,7 @@ function fmExpandSquad(W, no){ var own=fmOwner(W), au={}, all=FM_PACK_IDS.map(fm
 function fmExpand(W, name, ph, nm, now, by){ var w=W.world, lg=fmLg(W), no=lg.length+1, cid='c'+no, k; while(W.clubs[cid]){ no++; cid='c'+no; }
   var used={}; for(k in W.clubs) used[W.clubs[k].nm]=1; var free=FM_AI_CLUBS.filter(function(x){ return !used[x[0]]; }), r=fmRng('exp|'+w.seed+'|'+cid), pick=free.length?free[r.i(free.length)]:null, cols=['#C8102E','#1F5ECE','#0E8F5A','#E08A1E','#6B4BD8','#12A5C8','#D2386C','#2B2E3A'];
   var club={id:cid, nm:nm||(pick?pick[0]:'FC '+name), col:pick?pick[1]:cols[r.i(cols.length)], ai:false, bud0:FM_BUD0, led:{}, tac:Object.assign({}, FM_TAC0), xi:[], bn:[], pl:{}, at:now, exp:w.sn, mgr:{n:name, pin:ph, at:now, by:by||''}, fac:{tr:1,yt:1,st:1,md:1}};
-  fmExpandSquad(W, no).forEach(function(id){ club.pl[id]=fmNewDyn(id, now); });
+  fmExpandSquad(W, no).forEach(function(id){ club.pl[id]=fmFreeDyn(id, now, w.sn); });
   var W2={world:w, clubs:Object.assign({}, W.clubs)}; W2.clubs[cid]=club; var ct=fmContractsInit(W2, cid, now); for(k in ct) Object.assign(club.pl[k], ct[k]);
   club.inbox=fmMsg(now,'hello',name+' 감독님, '+club.nm+' 창단을 환영합니다. 리그의 모든 구단과 홈·원정 경기가 일정에 들어갔습니다. 전술 탭에서 선발을 확인하고 첫 경기를 시작해 보세요.');
   var out=[{coll:'fm_club', id:cid, patch:club}, {coll:'fm_world', id:'main', patch:{xclubs:(w.xclubs||[]).concat([cid])}}];
@@ -978,8 +995,10 @@ function fmNewWorld(seed, size, now){
   return {world:{v:1, seed:String(seed), at:now, sn:1, sAt:now, size:size, clubs:ids, cup:fmCupOrder(ids, r), cupDraw:1, fmv:(typeof FM_VER!=='undefined'?FM_VER:''), set:{perDay:4, aucH:12, days:21}, hist:{}, cl0:1}, clubs:clubs, res:{r:{}, live:{}}, market:{au:{}, log:{}}, fr:{log:{}}};
 }
 /* ── 조회 ── */
-function fmSquad(W, cid, now){ var c=W.clubs[cid], out=[]; if(!c) return out; for(var id in (c.pl||{})){ if(!c.pl[id]) continue; var p=fmPlayer(id, c.pl[id], now, W.world.sn, c.ai?1:1+0.1*(fmFac(c,'md')-1)); if(p) out.push(p); } return out; }
-function fmOwner(W){ var o={}; for(var cid in W.clubs){ var pl=W.clubs[cid].pl||{}; for(var id in pl) if(pl[id]) o[id]=cid; } return o; }
+function fmSquad(W, cid, now){ var c=W.clubs[cid], out=[]; if(!c) return out; for(var id in (c.pl||{})){ if(!fmPlOk(c.pl[id])) continue; var p=fmPlayer(id, c.pl[id], now, W.world.sn, c.ai?1:1+0.1*(fmFac(c,'md')-1)); if(p) out.push(p); } return out; }
+function fmPlOk(d){ return !!(d && Array.isArray(d.a) && d.tr!=null && d.inj!==undefined); }      /* 진짜 선수 기록은 모두 fmNewDyn 에서 나와 a · tr · inj 를 가진다. 경기 중 팔린 선수에게 경기 결과(사기 · 성장 · 컨디션)만 덧붙어 생긴 조각은 선수가 아니다 (v0.11.8) */
+function fmOwner(W){ var o={}; for(var cid in W.clubs){ var pl=W.clubs[cid].pl||{}; for(var id in pl) if(fmPlOk(pl[id])) o[id]=cid; } return o; }
+function fmPlFix(W, me){ var c=me&&W.clubs[me], p={pl:{}}, n=0; if(!c || c.ai) return []; for(var id in (c.pl||{})){ var d=c.pl[id]; if(d && !fmPlOk(d)){ p.pl[id]=null; n++; } } return n?[{coll:'fm_club', id:me, patch:p}]:[]; }
 function fmFreeIds(W){ var o=fmOwner(W), ids=FM_PACK_IDS.filter(function(id){ return !o[id]; }); for(var s=1;s<=W.world.sn;s++) for(var i=0;i<FM_YOUTH;i++){ var id='y'+s+'_'+i; if(!o[id]) ids.push(id); } return ids; }
 function fmBudget(c){ var s=c.bud0||0, l=c.led||{}; for(var k in l) s+=(+l[k]||0); return Math.round(s*10)/10; }
 function fmFixtures(W){ var w=W.world, xs=w.xclubs||[], key=w.sn+'|'+w.clubs.join(',')+'|'+xs.join(','); if(W._fx && W._fxk===key) return W._fx; var out=[], lg=fmLg(W), n0=w.clubs.length, R0=0, m, j, leg;
@@ -1034,7 +1053,7 @@ function fmAfter(W, cid, si, sum, kind, fid, now){ var c=W.clubs[cid]; if(!c||c.
     else if(p.sus && kind==='L') np.sus=0;
     var m=p.mor+(won?5:(draw?0:-5))+(x?(x.rt>=7.2?3:(x.rt<5.8?-2:0)):-1); np.m=Math.round(fmClamp(m+(70-m)*.06,15,100));
     var a2=fmGrow(p, x?x.mn:0, x?x.rt:0, r, 1+0.15*(fmFac(c,'tr')-1)); if(a2) np.a=a2; patch.pl[p.id]=np; });
-  var k=kind+'|'+W.world.sn+'|'+fid; patch.led['w|'+k]=-fmR1(wage); if(sum.h===cid) patch.led['g|'+k]=(kind==='E'?FMR.gate_E:(kind==='C'?FMR.gate_C:FMR.gate_L))+FMR.gate_st*(fmFac(c,'st')-1); if(won) patch.led['b|'+k]=kind==='L'?FMR.win_L:FMR.win_CE; else if(draw) patch.led['b|'+k]=FMR.draw; if(typeof fmAfterExtra==='function') fmAfterExtra(W, c, si, sum, kind, patch); if(typeof fmAfterPrep==='function') fmAfterPrep(W, c, si, sum, kind, patch); return patch; }
+  var k=kind+'|'+W.world.sn+'|'+fid; patch.led['w|'+k]=-fmR1(wage); if(sum.h===cid) patch.led['g|'+k]=(kind==='E'?FMR.gate_E:(kind==='C'?FMR.gate_C:FMR.gate_L))+FMR.gate_st*(fmFac(c,'st')-1); if(won) patch.led['b|'+k]=kind==='L'?FMR.win_L:FMR.win_CE; else if(draw) patch.led['b|'+k]=FMR.draw; if(typeof fmAfterExtra==='function') fmAfterExtra(W, c, si, sum, kind, patch, fid, now); if(typeof fmAfterPrep==='function') fmAfterPrep(W, c, si, sum, kind, patch); return patch; }
 function fmMsg(now, k, x){ var o={}; o['m'+now.toString(36)+Math.floor(Math.random()*1e4).toString(36)]={t:now,k:k,x:x}; return o; }
 /* 경기 결과 → 저장할 패치 목록 */
 function fmCommit(W, M, kind, fid, me, now){ var s=fmSummary(M), out=[], res={r:{}, live:{}}; res.r[fid]=fmResOf(M,fid,now,me); res.live[fid]={by:'',at:0}; out.push({coll:'fm_res', id:'s'+W.world.sn, patch:res});
@@ -1063,16 +1082,17 @@ function fmCommitted(W, cid, exceptKey){ var s=0; fmAuctions(W,true).forEach(fun
 function fmMinBid(W, pid, now){ var o=fmOwner(W)[pid], a=fmAuctionOf(W,pid); if(a) return Math.ceil(Math.max(a.min, a.top?a.top.amt*1.05:a.min)*2)/2; var p=fmPlayer(pid, o?W.clubs[o].pl[pid]:null, now, W.world.sn), v=fmValue(p); if(!o) return Math.max(.5, Math.ceil(v*0.9*2)/2); var c=W.clubs[o]; if(c.ai) return Math.ceil(v*1.25*2)/2; return p.ask||0; }
 /* 입찰 패치 (검증 포함) — 실패하면 {err} */
 function fmBid(W, me, pid, amt, now){ var c=W.clubs[me], o=fmOwner(W)[pid], a=fmAuctionOf(W,pid), min=fmMinBid(W,pid,now); if(o===me) return {err:'내 선수입니다'}; if(o && W.clubs[o].virt) return {err:'해외 구단 선수는 영입할 수 없습니다'}; if(!o && /^a\d/.test(pid)) return {err:'다른 구단 아카데미 소속입니다'};
-  var win=fmWindow(W,now); if(o && !a && !win.open) return {err:'이적시장이 닫혀 있습니다. 구단 소속 선수는 이적시장이 열렸을 때만 영입할 수 있습니다 (자유계약 선수는 언제든 가능)'}; if(o && W.clubs[o].pl[pid].loan) return {err:'임대 중인 선수입니다'};
+  var win=fmWindow(W,now); if(o && !a && !win.open) return {err:'이적시장이 닫혀 있습니다. 구단 소속 선수는 이적시장이 열렸을 때만 영입할 수 있습니다 (자유계약 선수는 언제든 가능)'}; if(o && W.clubs[o].pl[pid].loan) return {err:'임대 중인 선수입니다'}; if(o && W.clubs[o].pl[pid].lo) return {err:'다른 구단에서 임대로 뛰고 있는 선수입니다'};
   if(o && !W.clubs[o].ai && !(W.clubs[o].pl[pid].ask>0) && !a) return {err:'판매 등록된 선수가 아닙니다'}; if(o && W.clubs[o].ai && !a && fmSquad(W,o,now).length<=FM_SQ_MIN+2) return {err:'상대 구단의 선수가 부족해 팔지 않습니다'};
   if(!(amt>=min)) return {err:'최소 '+fmMoney(min)+' 이상 입찰해야 합니다'}; if(fmBudget(c)-fmCommitted(W,me,a&&a.key)<amt) return {err:'예산이 부족합니다 (다른 입찰에 묶인 금액 포함)'}; if(fmSquad(W,me,now).length>=FM_SQ_MAX) return {err:'선수단이 가득 찼습니다 ('+FM_SQ_MAX+'명)'};
+  if(typeof fmWageGate==='function'){ var wg=fmWageGate(W, me, pid, now); if(wg) return {err:wg}; }      /* v0.12: 급여 상한 */
   var p={au:{}}, H=(W.world.set.aucH||12)*3600000; if(a){ var e={b:{}}; e.b[me]=[amt,now]; if(a.end-now<600000){ var ne=now+600000; if(a.sel && win.open) ne=Math.min(ne, Math.max(a.end, win.end)); if(ne>a.end) e.end=ne; } p.au[a.key]=e; } else { var k=pid+'~'+now.toString(36), n={pid:pid, sel:o||'', min:min, st:now, end:o?Math.min(now+(win.dd?2*3600000:H), win.end):now+H, b:{}}, sa=o&&!W.clubs[o].ai?+(W.clubs[o].pl[pid].soA||0):0; if(sa) n.so=sa;      /* 구단 소속 선수 경매는 이적시장 마감을 넘기지 않는다 · 데드라인 데이에는 2시간 */ n.b[me]=[amt,now]; p.au[k]=n; }
   return {patches:[{coll:'fm_market', id:'main', patch:p}]}; }
 function fmSettle(W, now){ var out=[], mk={au:{}, log:{}}, any=false, own=fmOwner(W), club={};
   var cp=function(cid){ return club[cid]||(club[cid]={pl:{}, led:{}, inbox:{}}); };
   fmAuctions(W,true).forEach(function(a){ if(a.end>now) return; any=true; var bids=Object.keys(a.b).map(function(c){ return {cid:c, amt:a.b[c][0], at:a.b[c][1]}; }).sort(function(x,y){ return y.amt-x.amt || x.at-y.at; }), win=null, cur=own[a.pid]||'';
     if(cur===a.sel) for(var i=0;i<bids.length;i++){ var b=bids[i], c=W.clubs[b.cid]; if(c && fmBudget(c)+((club[b.cid]&&Object.keys(club[b.cid].led).reduce(function(s,k){ return s+club[b.cid].led[k]; },0))||0)>=b.amt && fmSquad(W,b.cid,now).length<FM_SQ_MAX){ win=b; break; } }
-    mk.au[a.key]={done:1, win:win?win.cid:'', amt:win?win.amt:0}; if(!win) return; var nm=fmBase(a.pid).n, tx=a.pid+'|'+a.st, d= a.sel? JSON.parse(JSON.stringify(W.clubs[a.sel].pl[a.pid])) : fmNewDyn(a.pid, now); d.ask=0; d.st={ap:0,mn:0,g:0,as:0,rs:0,yc:0,rc:0,mom:0}; d.ct=3; d.w=fmWage(fmPlayer(a.pid, d, now, W.world.sn));
+    mk.au[a.key]={done:1, win:win?win.cid:'', amt:win?win.amt:0}; if(!win) return; var nm=fmBase(a.pid).n, tx=a.pid+'|'+a.st, d= a.sel? JSON.parse(JSON.stringify(W.clubs[a.sel].pl[a.pid])) : fmFreeDyn(a.pid, now, W.world.sn); d.ask=0; d.askAt=0; d.req=0; d.cp=null; d.prom=null; d.sr=null; d.st={ap:0,mn:0,g:0,as:0,rs:0,yc:0,rc:0,mom:0}; d.ct=3; d.w=fmWage(fmPlayer(a.pid, d, now, W.world.sn)); if(!a.sel && typeof fmFreeTerms==='function'){ var ft=fmFreeTerms(fmPlayer(a.pid, d, now, W.world.sn)); d.ct=ft.ct; d.w=ft.w; }      /* 자유계약 노장: 급여 많이 · 계약 짧게 (v0.12) */
     if(a.sel && typeof fmSoPay==='function'){ var SP={c:cp}; fmSoPay(W,SP,a.pid,a.sel,win.amt,tx,now,win.cid); } d.so=(a.sel && a.so)?{cid:a.sel, pct:a.so}:null; d.soA=0;
     var w=cp(win.cid); w.pl[a.pid]=d; w.led['buy|'+tx]=-win.amt; Object.assign(w.inbox, fmMsg(now,'transfer',nm+' 영입 확정! 이적료 '+fmMoney(win.amt)+(a.sel&&a.so?' · 셀온 '+a.so+'%':'')));
     if(a.sel){ var s=cp(a.sel); s.pl[a.pid]=null; s.led['sell|'+tx]=win.amt; Object.assign(s.inbox, fmMsg(now,'transfer',nm+' 이적 — '+W.clubs[win.cid].nm+'(으)로, '+fmMoney(win.amt))); }
@@ -1135,16 +1155,16 @@ function fmMovePl(W, P, pid, from, to, now, o){ o=o||{}; var src=W.clubs[from], 
   P.c(to).pl[pid]=d; s.pl[pid]=null; if(!src.ai){ s.xi=(s.xi||src.xi||[]).map(function(x){ return x===pid?null:x; }); s.bn=(s.bn||src.bn||[]).filter(function(x){ return x!==pid; }); } return d; }
 /* ───────── 바이아웃 조항: AI 구단 선수는 가치의 2.2배, 감독 선수는 재계약 때 넣은 금액. 내면 경매 없이 바로 영입 ───────── */
 var FM_RC=[[0,1,'없음'],[3,.95,'가치의 3배'],[2.2,.9,'가치의 2.2배'],[1.6,.82,'가치의 1.6배']];      /* [가치 배수, 급여 요구 배수, 이름] 낮은 조항일수록 선수가 급여를 덜 요구한다 */
-function fmClause(W, pid, now){ var o=fmOwner(W)[pid]; if(!o) return 0; var c=W.clubs[o], d=c.pl[pid]; if(c.virt || d.loan) return 0; if(c.ai) return Math.ceil(fmValue(fmPlayer(pid,d,now,W.world.sn))*2.2); return d.rc||0; }
+function fmClause(W, pid, now){ var o=fmOwner(W)[pid]; if(!o) return 0; var c=W.clubs[o], d=c.pl[pid]; if(c.virt || d.loan || d.lo) return 0; if(c.ai) return Math.ceil(fmValue(fmPlayer(pid,d,now,W.world.sn))*2.2); return d.rc||0; }
 function fmBuyout(W, me, pid, now, ins){ var o=fmOwner(W)[pid], c=W.clubs[me], amt=fmClause(W,pid,now); ins=!!ins && !!(o && W.clubs[o] && W.clubs[o].ai) && typeof fmInsAdd==='function'; var tot=ins?Math.round(amt*(1+FM_INS_FEE)*10)/10:amt, up=ins?Math.round(tot*FM_INS[0]*10)/10:tot; if(!o || o===me) return {err:'영입할 수 없는 선수입니다'}; if(!amt) return {err:'바이아웃 조항이 없습니다'}; if(!fmWindow(W,now).open) return {err:'이적시장이 닫혀 있습니다'}; if(fmAuctionOf(W,pid)) return {err:'경매가 진행 중인 선수입니다'};
-  if(fmSquad(W,o,now).length<=FM_SQ_MIN+(W.clubs[o].ai?2:0)) return {err:'상대 구단의 선수가 부족해 데려올 수 없습니다'}; if(fmBudget(c)-fmCommitted(W,me)<up) return {err:'예산이 부족합니다 (다른 입찰에 묶인 금액 포함)'}; if(fmSquad(W,me,now).length>=FM_SQ_MAX) return {err:'선수단이 가득 찼습니다 ('+FM_SQ_MAX+'명)'};
+  if(fmSquad(W,o,now).length<=FM_SQ_MIN+(W.clubs[o].ai?2:0)) return {err:'상대 구단의 선수가 부족해 데려올 수 없습니다'}; if(typeof fmWageGate==='function'){ var wg=fmWageGate(W, me, pid, now); if(wg) return {err:wg}; } if(fmBudget(c)-fmCommitted(W,me)<up) return {err:'예산이 부족합니다 (다른 입찰에 묶인 금액 포함)'}; if(fmSquad(W,me,now).length>=FM_SQ_MAX) return {err:'선수단이 가득 찼습니다 ('+FM_SQ_MAX+'명)'};
   var P=fmPatchMap(), tx='rc|'+pid+'|'+now.toString(36), nm=fmBase(pid).n, lg={}; if(typeof fmSoPay==='function') fmSoPay(W,P,pid,o,amt,tx,now,me); var dm=fmMovePl(W,P,pid,o,me,now); dm.so=null; dm.soA=0; if(ins) fmInsAdd(P, me, '', tot, tx, now, pid); P.c(me).led['buy|'+tx]=-up; P.c(o).led['sell|'+tx]=amt; P.c(me).inbox=fmMsg(now,'transfer',nm+' 바이아웃 영입! 이적료 '+fmMoney(tot)+(ins?' (지금 '+fmMoney(up)+' · 나머지 7일 · 14일 뒤 분할)':''));
   if(!W.clubs[o].ai) P.c(o).inbox=fmMsg(now,'transfer',nm+' — '+c.nm+'이(가) 바이아웃 '+fmMoney(amt)+'을 내고 데려갔습니다'); lg['r'+now.toString(36)+pid]={t:now, pid:pid, from:o, to:me, amt:amt}; return {patches:P.out([{coll:'fm_market', id:'main', patch:{log:lg}}]), amt:tot, up:up}; }
 /* ───────── 임대: AI 구단 선수를 시즌 끝까지 빌린다 (최대 3명). 완전 영입 옵션은 시즌 안에 언제든 ───────── */
 var FM_LOAN_MAX=3;
-function fmLoanTerms(W, pid, now){ var o=fmOwner(W)[pid]; if(!o) return null; var c=W.clubs[o]; if(!c.ai || c.virt || c.pl[pid].loan) return null; var v=fmValue(fmPlayer(pid,c.pl[pid],now,W.world.sn)); return {from:o, fee:Math.max(.5, Math.round(v*0.12*2)/2), opt:Math.ceil(v*1.15)}; }
+function fmLoanTerms(W, pid, now){ var o=fmOwner(W)[pid]; if(!o) return null; var c=W.clubs[o]; if(!c.ai || c.virt || c.pl[pid].loan || c.pl[pid].lo) return null; var v=fmValue(fmPlayer(pid,c.pl[pid],now,W.world.sn)); return {from:o, fee:Math.max(.5, Math.round(v*0.12*2)/2), opt:Math.ceil(v*1.15)}; }
 function fmLoan(W, me, pid, now){ var t=fmLoanTerms(W,pid,now), c=W.clubs[me]; if(!t) return {err:'임대할 수 없는 선수입니다 (AI 구단 선수만 가능)'}; if(!fmWindow(W,now).open) return {err:'이적시장이 닫혀 있습니다'}; if(fmAuctionOf(W,pid)) return {err:'경매가 진행 중인 선수입니다'};
-  if(fmSquad(W,me,now).filter(function(p){ return p.d.loan; }).length>=FM_LOAN_MAX) return {err:'임대 선수는 '+FM_LOAN_MAX+'명까지 데려올 수 있습니다'}; if(fmSquad(W,t.from,now).length<=FM_SQ_MIN+2) return {err:'상대 구단의 선수가 부족해 내주지 않습니다'}; if(fmBudget(c)-fmCommitted(W,me)<t.fee) return {err:'예산이 부족합니다'}; if(fmSquad(W,me,now).length>=FM_SQ_MAX) return {err:'선수단이 가득 찼습니다 ('+FM_SQ_MAX+'명)'};
+  if(fmSquad(W,me,now).filter(function(p){ return p.d.loan; }).length>=FM_LOAN_MAX) return {err:'임대 선수는 '+FM_LOAN_MAX+'명까지 데려올 수 있습니다'}; if(typeof fmWageGate==='function'){ var wg=fmWageGate(W, me, pid, now); if(wg) return {err:wg}; } if(fmSquad(W,t.from,now).length<=FM_SQ_MIN+2) return {err:'상대 구단의 선수가 부족해 내주지 않습니다'}; if(fmBudget(c)-fmCommitted(W,me)<t.fee) return {err:'예산이 부족합니다'}; if(fmSquad(W,me,now).length>=FM_SQ_MAX) return {err:'선수단이 가득 찼습니다 ('+FM_SQ_MAX+'명)'};
   var P=fmPatchMap(), d=fmMovePl(W,P,pid,t.from,me,now,{loan:{from:t.from, sn:W.world.sn, opt:t.opt}}); d.ct=1; P.c(me).led['loan|'+pid+'|'+W.world.sn]=-t.fee; P.c(me).inbox=fmMsg(now,'transfer',fmBase(pid).n+' 임대 영입 — '+W.clubs[t.from].nm+'에서 시즌 끝까지 (수수료 '+fmMoney(t.fee)+', 완전 영입 옵션 '+fmMoney(t.opt)+')'); return {patches:P.out(), t:t}; }
 function fmLoanBuy(W, me, pid, now){ var c=W.clubs[me], d=c.pl[pid]; if(!d || !d.loan) return {err:'임대 선수가 아닙니다'}; if(fmBudget(c)-fmCommitted(W,me)<d.loan.opt) return {err:'예산이 부족합니다'}; var p={pl:{}, led:{}}, lg={}, extra=[]; p.pl[pid]={loan:null, ct:3, so:null}; p.led['buy|lo|'+pid+'|'+W.world.sn]=-d.loan.opt;
   if(d.so && d.so.cid && d.so.cid!==me && W.clubs[d.so.cid] && typeof fmSoPay==='function'){ var cut=Math.round(d.loan.opt*d.so.pct/10)/10, sp={led:{}}; sp.led['so|lo|'+pid+'|'+W.world.sn]=cut; if(!W.clubs[d.so.cid].ai) sp.inbox=fmMsg(now,'transfer',fmBase(pid).n+' 셀온 수익 '+fmMoney(cut)); extra.push({coll:'fm_club', id:d.so.cid, patch:sp}); } p.inbox=fmMsg(now,'transfer',fmBase(pid).n+' 완전 영입! 이적료 '+fmMoney(d.loan.opt));
@@ -1160,7 +1180,9 @@ function fmTradeNew(W, me, to, give, get, cash, now){ var t={from:me, to:to, giv
 function fmTradeAct(W, me, id, act, now){ var t=((W.market&&W.market.tr)||{})[id]; if(!t || t.st!=='open' || t.exp<now) return {err:'이미 끝난 제안입니다'}; var p={tr:{}}, mk={coll:'fm_market', id:'main', patch:p};
   if(act==='cancel'){ if(t.from!==me) return {err:'내가 보낸 제안이 아닙니다'}; p.tr[id]={st:'cancel'}; return {patches:[mk]}; } if(t.to!==me) return {err:'내게 온 제안이 아닙니다'};
   if(act==='no'){ p.tr[id]={st:'no'}; return {patches:[mk,{coll:'fm_club', id:t.from, patch:{inbox:fmMsg(now,'transfer',W.clubs[me].mgr.n+' 감독이 트레이드 제안을 거절했습니다')}}]}; }
-  var e=fmTradeCheck(W,t,now); if(e) return {err:e}; var P=fmPatchMap(), lg={}; t.give.forEach(function(pid){ fmMovePl(W,P,pid,t.from,t.to,now,{keep:1}); lg['x'+now.toString(36)+pid]={t:now, pid:pid, from:t.from, to:t.to, amt:0}; }); t.get.forEach(function(pid){ fmMovePl(W,P,pid,t.to,t.from,now,{keep:1}); lg['x'+now.toString(36)+pid]={t:now, pid:pid, from:t.to, to:t.from, amt:0}; });
+  var e=fmTradeCheck(W,t,now); if(e) return {err:e};
+  if(typeof fmWageErr==='function'){ var wOf=function(cid, ids){ return ids.reduce(function(s,id){ var d=W.clubs[cid].pl[id]; return s+((d&&d.w)||0); },0); }, inA=wOf(t.to,t.get), outA=wOf(t.from,t.give), inB=wOf(t.from,t.give), outB=wOf(t.to,t.get), ea=fmWageErr(W,t.from,inA-outA,now), eb=fmWageErr(W,t.to,inB-outB,now); if(ea) return {err:W.clubs[t.from].nm+': '+ea}; if(eb) return {err:eb}; }      /* v0.12 급여 상한 */
+  var P=fmPatchMap(), lg={}; t.give.forEach(function(pid){ fmMovePl(W,P,pid,t.from,t.to,now,{keep:1}); lg['x'+now.toString(36)+pid]={t:now, pid:pid, from:t.from, to:t.to, amt:0}; }); t.get.forEach(function(pid){ fmMovePl(W,P,pid,t.to,t.from,now,{keep:1}); lg['x'+now.toString(36)+pid]={t:now, pid:pid, from:t.to, to:t.from, amt:0}; });
   if(t.cash){ P.c(t.from).led['trd|'+id]=-t.cash; P.c(t.to).led['trd|'+id]=t.cash; } P.c(t.from).inbox=fmMsg(now,'transfer',W.clubs[me].mgr.n+' 감독이 트레이드를 수락했습니다!'); p.tr[id]={st:'ok'}; p.log=lg; return {patches:P.out([mk])}; }
 /* ───────── 이적시장: 스카우트(정보 흐림 → 보고서) · 관심 선수 · AI 구단의 영입 제안 ───────── */
 var FM_SC_MAX=3, FM_SC_COST=0.2;
@@ -1181,7 +1203,7 @@ function fmOffers(W, me, now){ var c=W.clubs[me]; if(!c || c.ai) return []; var 
   var win=fmWindow(W,now); if(!win.open) return [];
   var r=fmRng('of|'+W.world.seed+'|'+day+'|'+me), n=r()<(win.dd?.95:.55)?1:0; if(n && r()<(win.dd?.8:.25)) n=win.dd?3:2; var sq=fmSquad(W,me,now).sort(function(a,b){ return a.id<b.id?-1:1; }), ais=fmLg(W).filter(function(x){ var o=W.clubs[x]; return o && o.ai && !o.virt && Object.keys(o.pl||{}).length<FM_SQ_MAX; }), out=[];
   if(sq.length<=FM_SQ_MIN || !ais.length) return [];
-  for(var i=0;i<n;i++){ var p=r.w(sq, sq.map(function(x){ return (x.ask>0?3:1)*(x.ca>=72?1.5:1)*(x.inj?0.2:1); })), to=r.pick(ais), v=fmValue(p), amt=Math.max(.5, Math.round(v*((win.dd?1.0:0.85)+0.55*r())*2)/2), id='of|'+day+'|'+p.id; if(p.d.loan) continue;
+  for(var i=0;i<n;i++){ var p=r.w(sq, sq.map(function(x){ return (x.ask>0||x.d.req?3:1)*(x.ca>=72?1.5:1)*(x.inj?0.2:1); })), to=r.pick(ais), v=fmValue(p), amt=Math.max(.5, Math.round(v*((win.dd?1.0:0.85)+0.55*r())*2)/2), id='of|'+day+'|'+p.id; if(p.d.loan) continue;
     if(ofx[id] || fmAuctionOf(W,p.id) || out.some(function(o){ return o.pid===p.id; })) continue; out.push({id:id, pid:p.id, to:to, amt:amt, val:v, end:new Date(day+'T00:00:00+09:00').getTime()+86400000}); }
   if(win.dd && win.end-now<=3*3600000){ var r2=fmRng('ofL|'+W.world.seed+'|'+day+'|'+me), q=r2.w(sq, sq.map(function(x){ return x.d.loan||x.inj?0:Math.pow(Math.max(1,x.ca-60),2); })), to2=r2.pick(ais), idL='of|'+day+'|L|'+(q&&q.id);      /* 데드라인 데이 마지막 3시간: AI 구단의 막판 깜짝 제안 (가치의 1.35~1.7배) */
     if(q && !q.d.loan && !ofx[idL] && !fmAuctionOf(W,q.id) && !out.some(function(o){ return o.pid===q.id; })){ var vL=fmValue(q); out.push({id:idL, pid:q.id, to:to2, amt:Math.max(.5, Math.round(vL*(1.35+0.35*r2())*2)/2), val:vL, end:Math.min(win.end, new Date(day+'T00:00:00+09:00').getTime()+86400000), last:1}); } }
@@ -1204,8 +1226,12 @@ function fmMissions(W, cid, now){ var day=fmDay(now), r=fmRng('ms|'+day+'|'+cid)
 function fmMissionClaim(W, cid, k, now){ var m=fmMissions(W,cid,now).filter(function(x){ return x.k===k; })[0]; if(!m) return {err:'오늘의 미션이 아닙니다'}; if(!m.done) return {err:'아직 달성하지 못했습니다'}; if(m.got) return {err:'이미 받았습니다'}; var p={led:{}, xp:+(W.clubs[cid].xp||0)+FMR.xp_ms}; p.led[m.tx]=m.r; return {patches:[{coll:'fm_club', id:cid, patch:p}], r:m.r}; }
 /* ───────── 이사회 목표: 선수단 전력 순위에 맞춘 시즌 목표. 달성하면 시즌이 끝날 때 보너스 ───────── */
 function fmStrength(W, cid, now){ var a=fmSquad(W,cid,now).map(function(p){ return p.ca; }).sort(function(x,y){ return y-x; }).slice(0,14); return a.reduce(function(s,v){ return s+v; },0)/(a.length||1); }
-function fmGoal(W, cid, now){ var ids=fmLg(W), st=ids.map(function(c){ return [c, fmStrength(W,c,now)]; }).sort(function(a,b){ return b[1]-a[1]; }), s=1, N=ids.length; st.forEach(function(x,i){ if(x[0]===cid) s=i+1; });
-  var tg=s<=2?2:(s<=4?4:(s<=Math.ceil(N/2)+1?Math.min(N-2, Math.ceil(N*2/3)):N-2)); return {s:s, rank:tg, t:tg<=2?'우승 경쟁':(tg<=4?'상위권 진입':(tg<N-2?'중위권 확보':'하위권 탈출')), bonus:tg<=2?FMR.goal_a:(tg<=4?FMR.goal_b:FMR.goal_c)}; }
+/* 이사회 목표 (v0.11.8): 시즌 중 선수를 사고팔아 목표가 오르내리지 않게, 그 시즌 처음 정한 목표(c.goal)를 쓴다. 정한 적이 없으면 지금 전력으로 계산 */
+function fmGoalOf(tg, s, N){ return {s:s, rank:tg, t:tg<=2?'우승 경쟁':(tg<=4?'상위권 진입':(tg<N-2?'중위권 확보':'하위권 탈출')), bonus:tg<=2?FMR.goal_a:(tg<=4?FMR.goal_b:FMR.goal_c)}; }
+function fmGoalCalc(W, cid, now){ var ids=fmLg(W), st=ids.map(function(c){ return [c, fmStrength(W,c,now)]; }).sort(function(a,b){ return b[1]-a[1]; }), s=1, N=ids.length; st.forEach(function(x,i){ if(x[0]===cid) s=i+1; });
+  var tg=s<=2?2:(s<=4?4:(s<=Math.ceil(N/2)+1?Math.min(N-2, Math.ceil(N*2/3)):N-2)); return fmGoalOf(tg, s, N); }
+function fmGoal(W, cid, now){ var c=W.clubs[cid], g=c&&c.goal; if(g && g.sn===W.world.sn && g.rank>0){ var o=fmGoalOf(g.rank, g.s||0, fmLg(W).length); o.lock=1; return o; } return fmGoalCalc(W, cid, now); }
+function fmGoalLock(W, me, now){ var c=me&&W.clubs[me]; if(!c || c.ai || (c.goal && c.goal.sn===W.world.sn)) return []; var g=fmGoalCalc(W, me, now), p={goal:{sn:W.world.sn, s:g.s, rank:g.rank, at:now}}; if(typeof fmWageNow==='function') p.wcl={sn:W.world.sn, base:fmWageNow(W, me, now)}; return [{coll:'fm_club', id:me, patch:p}]; }
 /* ───────── 리그 소식: 최근 결과에서 눈에 띄는 것만 (감독이 낀 경기 · 대승 · 컵) ───────── */
 function fmNews(W, me, now){ var RR=(W.res&&W.res.r)||{}, out=[], f; for(f in RR){ var x=RR[f]; if(!x || !x.at || now-x.at>3*86400000) continue; var h=W.clubs[x.h], a=W.clubs[x.a]; if(!h||!a) continue; var hum=!h.ai||!a.ai, big=Math.abs(x.hg-x.ag)>=4, eu=f.charAt(0)==='E', cup=f.charAt(0)==='C'||(eu && (hum || f.charAt(1)==='F')); if(!hum && !big && !cup) continue; if((x.h===me||x.a===me) && x.by===me) continue;
     var w=x.hg>x.ag?h:(x.hg<x.ag?a:(x.pk?(x.pk[0]>x.pk[1]?h:a):null)), l=w?(w===h?a:h):null, sc=x.hg+' : '+x.ag+(x.pk?' (PK '+x.pk[0]+'-'+x.pk[1]+')':''), nm=function(c){ return c.nm+(c.ai?'':' ('+c.mgr.n+')'); };
@@ -1257,7 +1283,7 @@ function fmAIRefresh(W, now){ var w=W.world, sn=w.sn, own=fmOwner(W), au={}, all
         var A=C.filter(function(x){ return x.age<=30 && x.ca>=T-5 && x.ca<=T+3; }).sort(function(a,b){ return (b.ca-a.ca)||(a.age-b.age); }); if(A.length) pick=A[0].id;
         if(!pick){ var B=C.filter(function(x){ return x.ca>=T-7; }).sort(function(a,b){ return Math.abs(a.ca-T)-Math.abs(b.ca-T) || (a.age-b.age); }); if(B.length) pick=B[0].id; }
         if(!pick){ var sl=P.indexOf(pos), id; for(var g=0;g<40;g++){ id='g'+(sn+1)+'_'+(100+no)+'_'+(sl+22*g); if(!own[id] && !taken[id]) break; } pick=id; }
-        taken[pick]=1; var dyn=fmNewDyn(pick, now), pb=fmBase(pick); dyn.ct=2; dyn.w=fmWage(fmPlayer(pick, dyn, now, sn+1)); o.pl[pick]=dyn; log['y'+(now+nSign).toString(36)+pick]={t:now+1, pid:pick, from:'', to:cid, amt:0, ai:1}; nSign++; o.n[1]++; room--; } });
+        taken[pick]=1; var dyn=fmFreeDyn(pick, now, sn+1), pb=fmBase(pick); dyn.ct=2; dyn.w=fmWage(fmPlayer(pick, dyn, now, sn+1)); o.pl[pick]=dyn; log['y'+(now+nSign).toString(36)+pick]={t:now+1, pid:pick, from:'', to:cid, amt:0, ai:1}; nSign++; o.n[1]++; room--; } });
     out[cid]=o; });
   return {clubs:out, log:log, rel:nRel, sign:nSign}; }
 /* 감독 랭킹: 시즌 기록 + 현재 순위 */
@@ -1272,8 +1298,16 @@ function fmFac(c, k){ return fmClamp((c && c.fac && +c.fac[k])||1, 1, 5); }
 function fmUpgrade(W, me, k){ var c=W.clubs[me], lv=fmFac(c,k); if(lv>=5) return {err:'이미 최고 단계입니다'}; var cost=FM_FAC_COST[lv+1]; if(fmBudget(c)-fmCommitted(W,me)<cost) return {err:'예산이 부족합니다 ('+fmMoney(cost)+' 필요)'}; var p={fac:{}, led:{}}; p.fac[k]=lv+1; p.led['fac|'+k+'|'+(lv+1)]=-cost; return {patches:[{coll:'fm_club', id:me, patch:p}]}; }
 /* 재계약: 선수가 바라는 급여(경기당) */
 function fmDemand(p){ return fmR2(fmWage(p)*(1.05+(p.mor<50?.15:0)+(p.age<=23&&p.pa-p.ca>4?.1:0))); }
-function fmRenew(W, me, pid, yrs, wage, rcK){ var c=W.clubs[me], d=c.pl[pid]; if(!d) return {err:'내 선수가 아닙니다'}; if(d.loan) return {err:'임대 선수는 재계약할 수 없습니다'}; var p=fmPlayer(pid, d, 0, W.world.sn), RC=FM_RC[rcK||0]||FM_RC[0], need=fmDemand(p)*(p.mor>=80?.92:(p.mor>=60?1:1.1))*RC[1]; yrs=fmClamp(Math.round(yrs),1,4);
-  var np={pl:{}}; if(!(wage>=need-1e-9)){ np.pl[pid]={m:Math.max(15,p.mor-2)}; return {err:p.n+' 선수가 제안을 거절했습니다', patches:[{coll:'fm_club', id:me, patch:np}]}; } np.pl[pid]={ct:yrs, w:fmR2(wage), m:Math.min(100,p.mor+4), rc:RC[0]?Math.ceil(fmValue(p)*RC[0]):0}; return {patches:[{coll:'fm_club', id:me, patch:np}]}; }
+/* 재계약 최저 급여 (v0.11.8): 계약이 1시즌보다 많이 남은 선수는 지금 급여보다 깎이는 재계약을 받지 않는다(급여 깎기용 재계약 막기). 마지막 시즌이면 지금 급여의 80%까지 */
+function fmRenewFloor(p){ return fmR2((p.w||0)*(p.ct>1?1:0.8)); }
+/* 재계약 요구 급여 (v0.12): 사기 · 바이아웃 조항 · 역할 약속(주전이면 더, 백업이면 덜) · 계약금(주면 덜) · 성격 */
+function fmRenewNeed(W, me, p, rcK, o){ o=o||{}; var RC=FM_RC[rcK||0]||FM_RC[0], sr=o.sr||fmSrOf(W,me,p,o.now||0), bk=FM_BONUS[o.bk||0]?o.bk||0:0; return fmR2(Math.max(fmDemand(p)*(p.mor>=80?.92:(p.mor>=60?1:1.1))*RC[1]*fmRenewMul(p, sr, bk), fmRenewFloor(p)*FM_BONUS[bk][1]*RC[1])); }      /* 바이아웃 조항 · 계약금을 주면 지금 급여보다 낮춰도 받아들인다 */
+function fmRenew(W, me, pid, yrs, wage, rcK, o){ o=o||{}; var c=W.clubs[me], d=c.pl[pid], now=o.now||0; if(!d) return {err:'내 선수가 아닙니다'}; if(d.loan) return {err:'임대 선수는 재계약할 수 없습니다'}; var p=fmPlayer(pid, d, now, W.world.sn), RC=FM_RC[rcK||0]||FM_RC[0], sr=FM_SR[o.sr]?o.sr:fmSrOf(W,me,p,now), bk=FM_BONUS[o.bk||0]?(o.bk||0):0, need=fmRenewNeed(W, me, p, rcK, {sr:sr, bk:bk, now:now}); yrs=fmClamp(Math.round(yrs),1,4);
+  if(sr==='yth' && p.age>21) return {err:'유망주 약속은 21세 이하만 할 수 있습니다'};
+  var np={pl:{}}; if(!(wage>=need-1e-9)){ np.pl[pid]={m:Math.max(15,p.mor-2)}; return {err:p.n+' 선수가 제안을 거절했습니다', patches:[{coll:'fm_club', id:me, patch:np}]}; }
+  var bonus=fmR1(FM_BONUS[bk][0]*wage); if(bonus>0 && fmBudget(c)-fmCommitted(W,me)<bonus) return {err:'예산이 부족합니다 (계약금 '+fmMoney(bonus)+')'}; if(wage>p.w+1e-9){ var we=fmWageErr(W, me, wage-p.w, now); if(we) return {err:we}; }
+  np.pl[pid]={ct:yrs, w:fmR2(wage), m:Math.min(100,p.mor+4), rc:RC[0]?Math.ceil(fmValue(p)*RC[0]):0, sr:sr}; if(sr==='key' || d.req){ np.pl[pid].cp=null; np.pl[pid].req=0; np.pl[pid].pt=0; np.pl[pid].prom=null; }
+  if(bonus>0){ np.led={}; np.led['bonus|'+pid+'|'+W.world.sn+'|'+(now||0).toString(36)]=-bonus; } return {patches:[{coll:'fm_club', id:me, patch:np}], bonus:bonus, sr:sr}; }
 /* 구단 인수 때: 계약 기간·급여를 정해 준다 */
 function fmContractsInit(W, cid, now){ var pl={}; fmSquad(W,cid,now).forEach(function(p){ pl[p.id]={ct:2+fmHash('ct|'+W.world.seed+'|'+p.id)%3, w:fmWage(p)}; }); return pl; }
 function fmAcadIds(W, cid){ var c=W.clubs[cid], lv=fmFac(c,'yt'), out=[]; for(var i=0;i<2+lv;i++) out.push('a'+W.world.sn+'_'+cid+'_'+lv+'_'+i); return out; }
@@ -1576,11 +1610,11 @@ function fmRqAccept(W, me, rqId, pitchId, insOpt, now){ var rq=fmRqOf(W,rqId,now
   if(!x) return {err:'제안이 사라졌습니다 (선수가 이미 다른 곳으로 갔을 수 있습니다)'}; var own=fmOwner(W)[x.pid]||''; if(own!==(x.cid||'')) return {err:'그 선수는 이미 다른 곳으로 갔습니다'};
   var c=W.clubs[me], ins=!!insOpt && (x.ai || x.ins), tot=(ins&&x.ai)?fmR1x(x.amt*(1+FM_INS_FEE)):x.amt, up=ins?fmR1x(tot*FM_INS[0]):tot;
   if(own && !fmWindow(W,now).open) return {err:'이적시장이 닫혀 있습니다 (자유계약 선수는 언제든 가능)'}; if(own && fmAuctionOf(W,x.pid)) return {err:'경매가 진행 중인 선수입니다'}; if(fmSquad(W,me,now).length>=FM_SQ_MAX) return {err:'선수단이 가득 찼습니다 ('+FM_SQ_MAX+'명)'};
-  if(own && fmSquad(W,own,now).length<=FM_SQ_MIN) return {err:'상대 구단의 선수가 부족합니다'}; if(fmBudget(c)-fmCommitted(W,me)<up) return {err:'예산이 부족합니다'+(ins?' (첫 납부 '+fmMoney(up)+')':'')};
+  if(own && fmSquad(W,own,now).length<=FM_SQ_MIN) return {err:'상대 구단의 선수가 부족합니다'}; if(typeof fmWageGate==='function'){ var wg=fmWageGate(W, me, x.pid, now); if(wg) return {err:wg}; } if(fmBudget(c)-fmCommitted(W,me)<up) return {err:'예산이 부족합니다'+(ins?' (첫 납부 '+fmMoney(up)+')':'')};
   var P=fmPatchMap(), tx='rq|'+x.pid+'|'+now.toString(36), nm=fmBase(x.pid).n, mk={rq:{}, log:{}};
   if(own){ fmSoPay(W,P,x.pid,own,x.amt,tx,now,me); var d=fmMovePl(W,P,x.pid,own,me,now); d.so=x.so?{cid:own, pct:x.so}:null; d.soA=0;
     var get=(ins && !x.ai)?fmR1x(x.amt*FM_INS[0]):x.amt; P.c(own).led['sell|'+tx]=get; if(!W.clubs[own].ai) P.c(own).inbox=Object.assign(P.c(own).inbox||{}, fmMsg(now,'transfer',nm+' 이적 — 구해요 제안이 받아들여졌습니다 ('+W.clubs[me].nm+', '+fmMoney(x.amt)+(ins?' · 분할':'')+(x.so?' · 셀온 '+x.so+'%':'')+')')); }
-  else { var d2=fmNewDyn(x.pid,now); d2.ct=3; d2.w=fmWage(fmPlayer(x.pid,d2,now,W.world.sn)); P.c(me).pl[x.pid]=d2; }
+  else { var d2=fmFreeDyn(x.pid,now,W.world.sn), ft=fmFreeTerms(fmPlayer(x.pid,d2,now,W.world.sn)); d2.ct=ft.ct; d2.w=ft.w; P.c(me).pl[x.pid]=d2; }      /* v0.12: 자유계약 노장 조건 */
   if(ins) fmInsAdd(P, me, x.ai?'':own, tot, tx, now, x.pid); P.c(me).led['buy|'+tx]=-up;
   P.c(me).inbox=Object.assign(P.c(me).inbox||{}, fmMsg(now,'transfer',nm+' 영입! 이적료 '+fmMoney(tot)+(ins?' (지금 '+fmMoney(up)+' · 나머지 7일 · 14일 뒤)':'')+(x.so?' · 셀온 '+x.so+'%':'')));
   mk.rq[rqId]={st:'done', pid:x.pid}; mk.log['q'+now.toString(36)+x.pid]={t:now, pid:x.pid, from:own, to:me, amt:x.amt};
@@ -2061,6 +2095,174 @@ function fmWinRecap(W, now){ for(var i=0;i<FM_WIN.length;i++){ var R=fmWinRange(
 /* 업적 */
 if(typeof FM_ACH!=='undefined' && !FM_ACH.some(function(a){ return a[0]==='moty'; })){ FM_ACH.push(['moty','올해의 감독','시즌 시상식 올해의 감독',function(c){ return fmCnt(c,'moty')>=1; },80,10]); FM_ACH.push(['wc1','챌린저','주간 챌린지 첫 달성',function(c){ return fmCnt(c,'wc')>=1; },20,2]); FM_ACH.push(['wc10','챌린지 마스터','주간 챌린지 10번 달성',function(c){ return fmCnt(c,'wc')>=10; },100,10]); }
 
+/* ───────── v0.12 큰 업데이트 (로직) ─────────
+   1 역할 추천 · 2 자유계약 노화(core.js) · 노장 요구 조건 · 3 급여 상한 · 5 성격 · 출전 시간 · 약속 · 6 유망주 임대 보내기 · 7 계약 협상(역할 약속 · 계약금)
+   8 스태프 · 9 경기 감각(core.js) · 부상 종류 · 재부상 · 10 슈퍼컵 · 11 라이벌 · 더비 · 12 주간 리그 신문 · 14 체크리스트 · 15 스쿼드 플래너
+   + 경기 전 예상 승률 · 경기 결과 해설(홀짝 같다는 의견) · 부상 복귀 안내.  모든 판정은 시드 고정 → 어느 기기가 계산해도 같다 */
+
+/* ── 공통 ── */
+function fm12Day(W){ return 86400000*((W.world.set&&W.world.set.days)||21)/21; }
+function fm12Ofc(kind){ return kind==='L'||kind==='C'||kind==='E'; }
+function fm12Msg(t, k, x, key){ var o={}; o['m'+(key||t.toString(36)+Math.floor(Math.random()*1e4).toString(36))]={t:t,k:k,x:x}; return o; }
+function fm12Fmt(t){ var x=new Date(t+9*3600000), wd='일월화수목금토'.charAt(x.getUTCDay()); return (x.getUTCMonth()+1)+'/'+x.getUTCDate()+'('+wd+') '+('0'+x.getUTCHours()).slice(-2)+':'+('0'+x.getUTCMinutes()).slice(-2); }
+function fm12Left(ms){ if(ms<=0) return '곧'; var h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), d=Math.floor(h/24); return d?d+'일 '+(h%24)+'시간':(h?h+'시간 '+m+'분':m+'분'); }
+
+/* ── 2. 자유계약 노장의 요구 조건: 이적료는 싸지만 급여는 많이, 계약은 짧게 ── */
+function fmFreeTerms(p){ var age=p.age||0, mul=age>=31?Math.min(1.9, 1+0.15*(age-30)):1; return {w:fmR2(Math.max(.01, fmWage(p)*mul)), ct:age>=33?1:(age>=31?2:3), mul:mul}; }
+
+/* ── 3. 급여 상한 (이사회): 기본 + 경기장 단계 + 지난 시즌 순위. 넘으면 급여가 늘어나는 영입 · 재계약이 막힌다 ── */
+function fmWageNow(W, cid, now){ var s=0; fmSquad(W,cid,now).forEach(function(p){ s+=p.w||0; }); return fmR2(s+fmStaffWage(W.clubs[cid])); }
+function fmWageCap(W, cid){ var c=W.clubs[cid]; if(!c || c.ai || !(FMR.wc_b>0)) return 0; var b=FMR.wc_b+FMR.wc_st*(fmFac(c,'st')-1), h=W.world.hist&&W.world.hist['s'+(W.world.sn-1)], rk=h&&h.table?h.table.indexOf(cid):-1;
+  if(rk>=0 && rk<3) b+=0.6; else if(rk>=3 && rk<6) b+=0.3; var L=c.wcl; if(L && L.sn===W.world.sn && L.base>0) b=Math.max(b, L.base+0.5); return fmR2(b); }      /* 시즌 처음 급여보다 0.5억은 늘 여유 (wcl: 목표와 함께 시즌 처음에 고정) */
+function fmWageErr(W, cid, add, now, drop){ var cap=fmWageCap(W,cid); if(!cap || !(add>0)) return ''; var cur=fmWageNow(W,cid,now)-(drop||0), nw=fmR2(cur+add); if(nw<=cap+1e-9) return '';
+  return '급여 예산을 넘습니다 — 지금 경기당 '+fmPay(cur)+', 이 계약 뒤 '+fmPay(nw)+' (이사회 상한 '+fmPay(cap)+')'; }
+function fmWageGate(W, me, pid, now){ var o=fmOwner(W)[pid], d=o?W.clubs[o].pl[pid]:null, p=fmPlayer(pid, d, now, W.world.sn); if(!p) return ''; return fmWageErr(W, me, o?fmWage(p):fmFreeTerms(p).w, now); }
+
+/* ── 5 · 7. 역할 약속(스쿼드 역할) · 성격 ── */
+var FM_SR={key:['주전',1.05,3], rot:['로테이션',1,5], back:['백업',.92,9], yth:['유망주',.9,7]};      /* [이름, 급여 요구 배수, 출전 없이 참는 공식 경기 수] */
+var FM_PERS=[['pro','프로페셔널','묵묵히 기다리고 기복이 적다',{pat:2, mor:.8}],['amb','야망가','더 뛰고 싶어 하고 이기면 크게 기뻐한다',{pat:-1, dem:1.05, win:2}],['loy','충성파','구단을 믿고 오래 기다린다. 재계약 요구가 적다',{pat:3, dem:.95}],['tmp','다혈질','기분이 크게 오르내린다',{pat:-1, mor:1.4}],['cal','침착','어떤 결과에도 흔들리지 않는다',{mor:.7}],['bal','무난','특별한 기질이 없다',{}]];
+function fmPers(id){ var h=fmHash('pers|'+id)%100; return FM_PERS[h<14?0:h<28?1:h<40?2:h<52?3:h<64?4:5]; }
+function fmSrDefault(W, cid, p, now){ if(p.age<=21) return 'yth'; var sq=fmSquad(W,cid,now).filter(function(x){ return x.pos[0]===p.pos[0] || (FM_ROLE_FAM[x.pos[0]]===FM_ROLE_FAM[p.pos[0]]); }).sort(function(a,b){ return b.ca-a.ca; }), i=sq.findIndex(function(x){ return x.id===p.id; }), n=Math.max(1, Math.round((FM_NEED[p.pos[0]]||2)/2));
+  return i<0?'rot':(i<n?'key':(i<n*2?'rot':'back')); }
+function fmSrOf(W, cid, p, now){ var k=p.d&&p.d.sr; return FM_SR[k]?k:fmSrDefault(W, cid, p, now); }
+function fmPatience(W, cid, p, now){ var pe=fmPers(p.id)[3]; return Math.max(2, FM_SR[fmSrOf(W,cid,p,now)][2]+(pe.pat||0)); }
+
+/* 7. 재계약 조건: 역할 약속 · 계약금 → 요구 급여 배수와 계약금 */
+var FM_BONUS=[[0,1,'없음'],[8,.95,'소액'],[16,.9,'큼']];      /* [경기당 급여의 몇 배를 한 번에, 급여 요구 배수, 이름] */
+function fmRenewMul(p, sr, bk){ var pe=fmPers(p.id)[3]; return (FM_SR[sr]?FM_SR[sr][1]:1)*(FM_BONUS[bk||0]||FM_BONUS[0])[1]*(pe.dem||1); }
+
+/* ── 5. 출전 시간 · 약속 대화 ── */
+function fmTalkOpts(p){ var d=p.d||{}; return {cp:!!d.cp, req:!!d.req, prom:d.prom||null}; }
+function fmTalk12(W, me, pid, act, now){ var c=W.clubs[me], d=c&&c.pl&&c.pl[pid]; if(!d || !fmPlOk(d)) return {err:'내 선수가 아닙니다'}; var p=fmPlayer(pid,d,now,W.world.sn), np={}, pe=fmPers(pid), day=fmDay(now), msg='';
+  if(!(d.cp||d.req) && act!=='sell') return {err:'지금은 불만이 없는 선수입니다'}; if(d.tkd===day && act==='wait') return {err:'오늘은 이미 이야기했습니다'};
+  if(act==='promise'){ if(d.prom) return {err:'이미 약속이 진행 중입니다'}; np.prom={need:2, left:4, got:0, at:now}; np.m=Math.min(100, p.mor+4); msg=p.n+' 선수에게 다음 공식 경기 4번 중 2번 이상 뛰게 하겠다고 약속했습니다'; }
+  else if(act==='wait'){ var r=fmRng('talk|'+pid+'|'+day)(), ok=r<0.35+(p.mor-50)/100+({pro:.15, loy:.2, amb:-.15, tmp:-.1}[pe[0]]||0); np.tkd=day; if(ok){ np.cp=null; np.pt=Math.floor((d.pt||0)/2); np.m=Math.min(100,p.mor+2); msg=p.n+' 선수가 조금 더 기다리기로 했습니다'; } else { np.m=Math.max(15,p.mor-5); msg=p.n+' 선수가 납득하지 못했습니다 (사기 하락)'; } }
+  else if(act==='sell'){ var v=fmValue(p); np.ask=v; np.askAt=now; np.req=1; np.m=Math.min(100,p.mor+3); msg=p.n+' 선수의 이적을 허락하고 판매 명단에 올렸습니다 ('+fmMoney(v)+')'; }
+  else return {err:'알 수 없는 대화입니다'};
+  var q={pl:{}}; q.pl[pid]=np; return {patches:[{coll:'fm_club', id:me, patch:q}], msg:msg}; }
+
+/* ── 8. 스태프: 수석코치(경기 전 조언 · 전술 이해도) · 피지오(부상 기간 · 재부상) · 스카우트(추천 선수) ── */
+var FM_STAFF={co:['수석코치','경기 전 조언(예상 승률 · 상대 분석 · 전술 제안)과 전술 이해도가 빨리 오름'], ph:['피지오','부상 기간 −8%/단계 · 복귀 직후 재부상 위험 기간이 짧아짐'], sc:['스카우트','매주 추천 선수(숨은 유망주 · 가성비 즉시 전력)와 정확한 잠재력']}, FM_STAFF_COST=[0,15,35,70], FM_STAFF_W=[0,.04,.08,.14];
+function fmStaffLv(c, k){ return fmClamp(+((c&&c.staff&&c.staff[k])||0), 0, 3); }
+function fmStaffWage(c){ var s=0; for(var k in FM_STAFF) s+=FM_STAFF_W[fmStaffLv(c,k)]; return s; }
+function fmStaffHire(W, me, k, now){ var c=W.clubs[me]; if(!c || c.ai || !FM_STAFF[k]) return {err:'고를 수 없습니다'}; var lv=fmStaffLv(c,k); if(lv>=3) return {err:'이미 최고 단계입니다'}; var cost=FM_STAFF_COST[lv+1];
+  if(fmBudget(c)-fmCommitted(W,me)<cost) return {err:'예산이 부족합니다 ('+fmMoney(cost)+' 필요)'}; var we=fmWageErr(W, me, FM_STAFF_W[lv+1]-FM_STAFF_W[lv], now); if(we) return {err:we};
+  var p={staff:{}, led:{}}; p.staff[k]=lv+1; p.led['stf|'+k+'|'+(lv+1)]=-cost; return {patches:[{coll:'fm_club', id:me, patch:p}]}; }
+
+/* ── 9. 부상 종류 · 복귀 안내 ── */
+var FM_INJ=[[30,'타박상'],[72,'근육 뭉침'],[150,'햄스트링 부상'],[260,'발목 인대 부상'],[1e9,'무릎 부상']];
+function fmInjType(h){ for(var i=0;i<FM_INJ.length;i++) if(h<FM_INJ[i][0]) return FM_INJ[i][1]; return '부상'; }
+function fmInjInfo(p, now){ if(!p || !p.inj) return null; var d=p.d||{}, end=p.inj; return {type:d.injT||fmInjType(d.injH||Math.max(1,(end-(d.injAt||now))/3600000)), end:end, left:end-now, at:d.injAt||0, txt:(d.injT||'부상')+' · '+fm12Fmt(end)+' 복귀 ('+fm12Left(end-now)+' 남음)'}; }
+
+/* ── 경기 뒤 (공식 경기): 출전 시간 · 약속 · 경기 감각 · 부상 종류 · 스태프 급여 · 더비 · 슈퍼컵 ── */
+function fmAfter12(W, c, si, sum, kind, patch, fid, now){ if(!c || c.ai || !now) return; var ofc=fm12Ofc(kind), sn=W.world.sn, cid=c.id||(si?sum.a:sum.h), opp=si?sum.h:sum.a, won=sum.win===si, draw=sum.win===-1, ph=fmStaffLv(c,'ph'), ib={};
+  fmSquad(W, cid, now).forEach(function(p){ var x=sum.pl[si][p.id], np=patch.pl[p.id]||(patch.pl[p.id]={}), d=p.d, pe=fmPers(p.id), played=!!(x && x.mn>=30);
+    if(np.m!=null && pe[3].mor) np.m=Math.round(fmClamp(p.mor+(np.m-p.mor)*pe[3].mor, 15, 100)); if(np.m!=null && won && pe[3].win) np.m=Math.min(100, np.m+pe[3].win);
+    if(x && x.mn>0){ var sp=fmSharp(d, now); np.sp=[Math.min(100, sp+(x.mn>=60?14:8)), now]; }
+    if(np.inj && np.inj>now){ var h=(np.inj-now)/3600000*(1-0.08*ph), rec=d.injE && now>=d.injE && now-d.injE<(72-16*ph)*3600000; if(rec) h*=1.3; h=Math.max(1, Math.round(h)); np.inj=now+h*3600000; np.injE=np.inj; np.injH=h; np.injAt=now; np.injT=fmInjType(h)+(rec?' (재발)':''); }
+    if(!ofc || p.inj || d.loan) return;
+    var pt=played?0:(d.pt||0)+1; np.pt=pt; var pat=fmPatience(W, cid, p, now), mor=np.m!=null?np.m:p.mor;
+    if(d.prom){ var pr={need:d.prom.need, left:d.prom.left-1, got:d.prom.got+(played?1:0), at:d.prom.at}; if(pr.got>=pr.need){ np.prom=null; np.cp=null; np.req=0; np.pt=0; mor=Math.min(100,mor+8); ib['mpk'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지켰습니다 — 사기가 올랐습니다'}; } else if(pr.left<=0){ np.prom=null; np.req=1; mor=Math.max(15,mor-15); ib['mpb'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지키지 못했습니다 — 이적을 요청했습니다'}; } else np.prom=pr; }
+    else if(!d.cp && !d.req && pt>=pat){ np.cp=[now,1]; mor=Math.max(15,mor-6); ib['mcp'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수가 출전 시간에 불만을 드러냈습니다 ('+FM_SR[fmSrOf(W,cid,p,now)][0]+' 약속 · 공식 경기 '+pt+'번 연속 못 뜀). 선수 상세에서 이야기해 보세요'}; }
+    else if(d.cp && !d.req && pt>=pat+3){ np.req=1; mor=Math.max(15,mor-10); ib['mrq'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수가 이적을 요청했습니다. AI 구단 제안이 자주 들어옵니다'}; }
+    else if(played && d.cp && !d.req){ np.cp=null; }
+    if(np.m!=null || mor!==p.mor) np.m=Math.round(mor); });
+  var sw=fmStaffWage(c); if(sw && ofc) patch.led['stf|'+kind+'|'+sn+'|'+fid]=-fmR1(sw);
+  if(ofc && fmStaffLv(c,'co')>=2 && patch.tf){ for(var fk in patch.tf) patch.tf[fk]=Math.min(FM_FAM_N*2+4, patch.tf[fk]+1); }
+  if(ofc && opp && W.clubs[opp] && !W.clubs[opp].ai && fmRival(W,cid)===opp){ var b=0; if(sum.h===cid) b+=((kind==='E'?FMR.gate_E:(kind==='C'?FMR.gate_C:FMR.gate_L))+FMR.gate_st*(fmFac(c,'st')-1))*0.5; if(won) b+=(kind==='L'?FMR.win_L:FMR.win_CE); if(b) patch.led['dby|'+kind+'|'+sn+'|'+fid]=fmR1(b);
+    var rec=Object.assign({w:0,d:0,l:0}, (c.dby||{})[opp]||{}); rec[won?'w':(draw?'d':'l')]++; patch.dby={}; patch.dby[opp]=rec; ib['mdb'+sn+fid]={t:now,k:'match',x:'라이벌전 '+(won?'승리! 더비 보너스 '+fmMoney(b):(draw?'무승부':'패배'))+' — '+clubNm12(W,opp)+'전 통산 '+rec.w+'승 '+rec.d+'무 '+rec.l+'패'}; }
+  if(fid==='S0' && won){ patch.led['scup|'+sn]=FMR.sc_w; ib['msc'+sn]={t:now,k:'season',x:'슈퍼컵 우승! 상금 '+fmMoney(FMR.sc_w)}; }
+  if(Object.keys(ib).length) patch.inbox=Object.assign(patch.inbox||{}, ib); }
+function clubNm12(W, cid){ var c=W.clubs[cid]; return c?c.nm:''; }
+(function(){ var prev=typeof fmAfterExtra==='function'?fmAfterExtra:null; fmAfterExtra=function(W, c, si, sum, kind, patch, fid, now){ if(prev) prev.apply(this, arguments); try{ fmAfter12(W, c, si, sum, kind, patch, fid, now); }catch(e){ if(typeof console!=='undefined') console.error(e); } }; })();
+
+/* ── 6. 유망주 임대 보내기: 23세 이하 내 선수를 AI 구단에 보내 뛰게 한다 (최대 3명 · 급여는 AI 구단) ── */
+var FM_LO_MAX=3, FM_LO_AGE=23;
+function fmLoOut(W, me){ var out=[]; for(var cid in W.clubs){ var c=W.clubs[cid]; if(!c || !c.ai || c.virt) continue; for(var id in (c.pl||{})){ var d=c.pl[id]; if(fmPlOk(d) && d.lo && d.lo.from===me) out.push({id:id, at:cid, d:d}); } } return out; }
+function fmLoTargets(W, me, pid, now){ var p=fmPlayer(pid, W.clubs[me].pl[pid], now, W.world.sn); return fmLg(W).filter(function(x){ var c=W.clubs[x]; return c && c.ai && !c.virt && fmSquad(W,x,now).length<FM_SQ_MAX; }).map(function(x){ var L=fmSquad(W,x,now).filter(function(q){ return q.pos[0]===p.pos[0]; }).sort(function(a,b){ return b.ca-a.ca; }), n=Math.max(1,Math.round((FM_NEED[p.pos[0]]||2)/2)), bar=L.length>=n?L[n-1].ca:0, share=p.ca>=bar-1?0.85:(p.ca>=bar-5?0.55:0.3);
+    return {cid:x, nm:W.clubs[x].nm, share:share, txt:share>=0.8?'주전급':(share>=0.5?'로테이션':'가끔 출전')}; }).sort(function(a,b){ return b.share-a.share || (a.cid<b.cid?-1:1); }); }
+function fmLoanOut(W, me, pid, to, now){ var c=W.clubs[me], d=c&&c.pl&&c.pl[pid]; if(!d || !fmPlOk(d)) return {err:'내 선수가 아닙니다'}; var p=fmPlayer(pid,d,now,W.world.sn);
+  if(p.age>FM_LO_AGE) return {err:FM_LO_AGE+'세 이하만 임대 보낼 수 있습니다'}; if(d.loan) return {err:'임대해 온 선수입니다'}; if(!fmWindow(W,now).open) return {err:'이적시장이 닫혀 있습니다'}; if(fmAuctionOf(W,pid)) return {err:'경매가 진행 중인 선수입니다'};
+  if(fmLoOut(W,me).length>=FM_LO_MAX) return {err:'임대는 '+FM_LO_MAX+'명까지 보낼 수 있습니다'}; if(fmSquad(W,me,now).length<=FM_SQ_MIN) return {err:'선수가 '+FM_SQ_MIN+'명 이하라 보낼 수 없습니다'};
+  var T=fmLoTargets(W,me,pid,now), t=to?T.filter(function(x){ return x.cid===to; })[0]:T[0]; if(!t) return {err:'받아 줄 AI 구단이 없습니다'};
+  var nd=JSON.parse(JSON.stringify(d)); nd.ask=0; nd.askAt=0; nd.lo={from:me, at:now, sn:W.world.sn, share:t.share}; var mine={pl:{}, xi:(c.xi||[]).map(function(x){ return x===pid?null:x; }), bn:(c.bn||[]).filter(function(x){ return x!==pid; })}, ai={pl:{}}, lg={}; mine.pl[pid]=null; ai.pl[pid]=nd;
+  mine.inbox=fm12Msg(now,'transfer',p.n+' 임대 — '+t.nm+'에서 시즌 끝까지 뜁니다 ('+t.txt+'). 급여는 그쪽이 냅니다'); lg['o'+now.toString(36)+pid]={t:now, pid:pid, from:me, to:t.cid, amt:0, lo:1};
+  return {patches:[{coll:'fm_club', id:me, patch:mine},{coll:'fm_club', id:t.cid, patch:ai},{coll:'fm_market', id:'main', patch:{log:lg}}], t:t}; }
+/* 임대 기간 동안의 성장: 그 구단이 치렀을 경기 수 × 출전 비중만큼 (시드 고정) */
+function fmLoGrow(W, pid, d, now){ var lo=d.lo, dm=fm12Day(W), end=Math.min(now, (W.world.sAt||0)+21*dm), days=Math.max(0, (lo.sn===W.world.sn?end:now)-lo.at)/dm, n=Math.min(30, Math.round(days*30/21)), r=fmRng('lo|'+pid+'|'+lo.at), p=fmPlayer(pid, d, now, W.world.sn), a=p.a.slice(), q=Object.assign({}, p);
+  for(var i=0;i<n;i++){ if(r()>lo.share) continue; q.a=a; q.ca=fmCA(q); var g=fmGrow(q, 85, 6.6+r()*0.6, r, 1); if(g) a=g; } return {a:a, n:n}; }
+function fmLoanBack(W, me, pid, now, force){ var x=fmLoOut(W,me).filter(function(y){ return y.id===pid; })[0]; if(!x) return {err:'임대 보낸 선수가 아닙니다'}; if(!force && !fmWindow(W,now).open) return {err:'이적시장이 열렸을 때만 불러올 수 있습니다 (시즌이 끝나면 자동으로 돌아옵니다)'};
+  if(fmSquad(W,me,now).length>=FM_SQ_MAX) return {err:'선수단이 가득 찼습니다'}; var g=fmLoGrow(W, pid, x.d, now), nd=JSON.parse(JSON.stringify(x.d)), p0=fmPlayer(pid,x.d,now,W.world.sn); nd.lo=null; nd.a=g.a; nd.c=[100,now]; var mine={pl:{}}, ai={pl:{}}, lg={}; mine.pl[pid]=nd; ai.pl[pid]=null;
+  var ca1=fmCA({a:g.a, pos:p0.pos}); mine.inbox=fm12Msg(now,'transfer',p0.n+' 임대 복귀 — '+W.clubs[x.at].nm+'에서 약 '+g.n+'경기 · 능력 '+Math.round(p0.ca)+' → '+Math.round(ca1), 'lob'+pid+(x.d.lo.at||0)); lg['b'+now.toString(36)+pid]={t:now, pid:pid, from:x.at, to:me, amt:0, lo:1};
+  return {patches:[{coll:'fm_club', id:me, patch:mine},{coll:'fm_club', id:x.at, patch:ai},{coll:'fm_market', id:'main', patch:{log:lg}}], ca0:p0.ca, ca1:ca1}; }
+/* 시즌이 바뀌면 내 기기가 열릴 때 자동 복귀 */
+function fmLoanAuto(W, me, now){ var out=[]; fmLoOut(W,me).forEach(function(x){ if(x.d.lo.sn<W.world.sn){ var r=fmLoanBack(W, me, x.id, now, true); if(!r.err) out=out.concat(r.patches); } }); return out; }
+
+/* ── 10. 슈퍼컵: 시즌 2부터, 지난 시즌 리그 우승 vs 컵 우승(같으면 리그 2위). 시즌 3일째까지 감독이 치르거나, 그 뒤 자동 ── */
+function fmSuper(W){ var w=W.world; if(!(w.sn>=2)) return null; var h=w.hist&&w.hist['s'+(w.sn-1)]; if(!h || !h.champ) return null; var a=h.cup&&h.cup!==h.champ?h.cup:(h.table&&h.table[1]); if(!a || !W.clubs[h.champ] || !W.clubs[a]) return null; return {fid:'S0', h:h.champ, a:a, res:fmRes(W,'S0'), due:(w.sAt||0)+3*fm12Day(W)}; }
+function fmSuperAuto(W, now){ var S=fmSuper(W); if(!S || S.res) return []; var hu=fmHuman(W,S.h)||fmHuman(W,S.a); if(hu && now<S.due) return []; var lv=W.res.live&&W.res.live.S0; if(lv && lv.by && now-lv.at<15*60000) return [];
+  var M=fmPlay(W,'S0',S.h,S.a,now,true); if(hu) return fmCommit(W,M,'C','S0','auto',now); var res={r:{}}; res.r.S0=fmResOf(M,'S0',now,'ai'); return [{coll:'fm_res', id:'s'+W.world.sn, patch:res}]; }
+
+/* ── 11. 라이벌: 직접 고른 감독 구단, 없으면 지난 시즌 순위가 가장 가까운 감독 구단 ── */
+function fmRival(W, cid){ var c=W.clubs[cid]; if(!c || c.ai) return ''; var hu=fmLg(W).filter(function(x){ return x!==cid && fmHuman(W,x); }); if(!hu.length) return ''; if(c.rival && hu.indexOf(c.rival)>=0) return c.rival;
+  var h=W.world.hist&&W.world.hist['s'+(W.world.sn-1)], T=h&&h.table, me=T?T.indexOf(cid):-1; if(me<0) T=fmTable(W).map(function(t){ return t.cid; }), me=T.indexOf(cid);
+  return hu.slice().sort(function(a,b){ var da=Math.abs(T.indexOf(a)-me), db=Math.abs(T.indexOf(b)-me); return da-db || (a<b?-1:1); })[0]; }
+function fmIsDerby(W, h, a){ return !!(fmHuman(W,h) && fmHuman(W,a) && (fmRival(W,h)===a || fmRival(W,a)===h)); }
+
+/* ── 경기 전 예상 승률 (홀짝 같다는 의견 → 결과가 어디서 왔는지 보이게) · 경기 해설 ── */
+function fmPredict(W, h, a, now, kind, n){ n=n||30; var w=0, d=0, l=0, xg=[0,0], o=fmMatchOpts(W, kind||'L', ''); for(var k=0;k<n;k++){ var M=fmMatchRun(fmMatchNew({home:fmSideOf(W,h,now,{auto:1}), away:fmSideOf(W,a,now,{auto:1}), seed:'pred|'+W.world.seed+'|'+h+'|'+a+'|'+k, kind:kind||'L', neutral:o.neutral})); var s=M.score; xg[0]+=M.st.xg[0]; xg[1]+=M.st.xg[1]; if(s[0]>s[1]) w++; else if(s[0]===s[1]) d++; else l++; }
+  return {w:Math.round(w/n*100), d:Math.round(d/n*100), l:Math.round(l/n*100), xg:[Math.round(xg[0]/n*10)/10, Math.round(xg[1]/n*10)/10]}; }
+function fmResNote(x, si){ if(!x || !x.st) return ''; var A=Array.isArray(x.st), xg=A?[x.st[5]/100, x.st[6]/100]:x.st.xg; if(!xg) return ''; var my=si?x.ag:x.hg, op=si?x.hg:x.ag, mx=xg[si]||0, ox=xg[1-si]||0, ps=A?(si?100-x.st[0]:x.st[0]):(x.st.pos?Math.round(x.st.pos[si]/Math.max(1,x.st.pos[0]+x.st.pos[1])*100):50), dx=mx-ox, win=my>op, lose=my<op, t;
+  if(win && dx>=0.6) t='내용과 결과 모두 앞선 완승입니다'; else if(win && dx<=-0.4) t='내용은 밀렸지만 결정력으로 따낸 승리 — 운도 따랐습니다'; else if(win) t='팽팽한 흐름에서 한 끗 차로 이겼습니다';
+  else if(lose && dx>=0.4) t='경기를 지배하고도 졌습니다 — 결정력 부족이나 상대 골키퍼 선방 탓, 다음엔 결과가 따라올 가능성이 큽니다'; else if(lose && dx<=-0.6) t='내용에서도 밀린 완패입니다 — 선발 · 전술을 다시 보세요'; else if(lose) t='비슷한 흐름에서 아깝게 졌습니다';
+  else t=dx>=0.5?'더 많은 기회를 만들었지만 비겼습니다':(dx<=-0.5?'밀리는 흐름에서 승점 1을 지켜 냈습니다':'팽팽하게 맞선 무승부입니다');
+  return '기대 득점(xG) '+mx.toFixed(1)+' : '+ox.toFixed(1)+' · 점유율 '+ps+'% — '+t; }
+
+/* ── 1. 역할 추천: 선수에게 맞는 역할(적합도) + 검증된 선호 순서 ── */
+var FM_ROLE_PREF={GK:['bpg','gk','nng'], CB:['bpd','cb','ocb'], FB:['awb','pwb','iwb','fb'], DM:['dlp','dm','pdm'], CM:['mpm','cm','b2b','pcm'], AM:['apm','am','ss'], W:['wf','if','w'], ST:['f9','cf','chf','tf']};
+function fmRoleSuggest(slots, players){ var out={}; for(var i=0;i<slots.length;i++){ var pos=slots[i][0], p=players[i]; if(!p){ out[i]=''; continue; } var L=fmRoleList(pos), fam=FM_ROLE_FAM[pos]||pos, pref=FM_ROLE_PREF[fam]||[], best='', bs=-9;
+    L.forEach(function(rl){ var k=pref.indexOf(rl.k), s=Math.min(1.1, fmRoleFit(p, rl))-0.05*(k<0?pref.length:k); if(s>bs){ bs=s; best=rl.k; } }); out[i]=best; } return out; }
+
+/* ── 12. 주간 리그 신문 ── */
+function fmTableAt(W, t){ var save=W.res.r, r={}; for(var k in save){ var x=save[k]; if(x && (x.at||0)<=t) r[k]=x; } W.res.r=r; var T; try{ T=fmTable(W); } finally { W.res.r=save; } return T; }
+function fmNews(W, now){ var from=now-7*86400000, rr=W.res.r||{}, out=[], nm=function(c){ return clubNm12(W,c)||c; }, wk=Object.keys(rr).map(function(f){ return {fid:f, x:rr[f]}; }).filter(function(o){ return o.x && (o.x.at||0)>=from && /^[LCES]/.test(o.fid); });
+  if(wk.length){ var big=wk.slice().sort(function(a,b){ return (Math.abs(b.x.hg-b.x.ag)*10+b.x.hg+b.x.ag)-(Math.abs(a.x.hg-a.x.ag)*10+a.x.hg+a.x.ag) || (a.fid<b.fid?-1:1); })[0].x; out.push({k:'big', h:'이번 주 최고의 경기', t:nm(big.h)+' '+big.hg+' : '+big.ag+' '+nm(big.a)+(big.mom&&fmBase(big.mom)?' — 최우수 선수 '+fmBase(big.mom).n:'')}); }
+  var T=fmTable(W), T0=fmTableAt(W, from), pos0={}; T0.forEach(function(t,i){ pos0[t.cid]=i; }); if(T.length) out.push({k:'top', h:'선두 경쟁', t:T.slice(0,3).map(function(t,i){ return (i+1)+'위 '+nm(t.cid)+' '+t.pts+'점'; }).join(' · ')});
+  var mv=T.map(function(t,i){ return {cid:t.cid, d:(pos0[t.cid]!=null?pos0[t.cid]:i)-i}; }).filter(function(m){ return m.d; }).sort(function(a,b){ return b.d-a.d; }); if(mv.length && mv[0].d>=2) out.push({k:'up', h:'이번 주 상승세', t:nm(mv[0].cid)+' — '+mv[0].d+'계단 올라 '+(T.findIndex(function(t){ return t.cid===mv[0].cid; })+1)+'위'});
+  var lg=Object.keys((W.market&&W.market.log)||{}).map(function(k){ return W.market.log[k]; }).filter(function(x){ return x && !x.ai && x.amt>0 && (x.t||0)>=from; }).sort(function(a,b){ return b.amt-a.amt; }).slice(0,3);
+  if(lg.length) out.push({k:'off', h:'오피셜', t:lg.map(function(x){ return (fmBase(x.pid)||{n:'?'}).n+' → '+nm(x.to)+' '+fmMoney(x.amt); }).join(' · ')});
+  var sc=fmScorers(W), tg=Object.keys(sc.g).sort(function(a,b){ return sc.g[b]-sc.g[a] || (a<b?-1:1); }).slice(0,3); if(tg.length) out.push({k:'gs', h:'득점왕 경쟁', t:tg.map(function(id){ return (fmBase(id)||{n:'?'}).n+' '+sc.g[id]+'골'; }).join(' · ')});
+  var inj=[]; fmLg(W).forEach(function(c){ if(!fmHuman(W,c)) return; fmSquad(W,c,now).filter(function(p){ return p.inj; }).sort(function(a,b){ return b.ca-a.ca; }).slice(0,2).forEach(function(p){ inj.push(p.n+'('+nm(c)+') '+fm12Fmt(p.inj)+' 복귀'); }); }); if(inj.length) out.push({k:'inj', h:'부상 소식', t:inj.slice(0,4).join(' · ')});
+  var S=fmSuper(W); if(S && S.res && (S.res.at||0)>=from) out.push({k:'sc', h:'슈퍼컵', t:nm(S.res.h)+' '+S.res.hg+' : '+S.res.ag+' '+nm(S.res.a)+' — '+nm(S.res.win===0?S.res.h:S.res.a)+' 우승'});
+  var mg=fmLg(W).filter(function(c){ return fmHuman(W,c); }).map(function(c){ var p=0; wk.forEach(function(o){ var x=o.x; if(o.fid.charAt(0)!=='L') return; if(x.h===c) p+=x.hg>x.ag?3:(x.hg===x.ag?1:0); if(x.a===c) p+=x.ag>x.hg?3:(x.hg===x.ag?1:0); }); return {c:c, p:p}; }).sort(function(a,b){ return b.p-a.p; })[0]; if(mg && mg.p>0) out.push({k:'mgr', h:'이번 주 감독', t:W.clubs[mg.c].mgr.n+' 감독('+nm(mg.c)+') — 리그 승점 '+mg.p});
+  return {title:'JEMIRO 리그 신문', date:fm12Fmt(now).slice(0,-6), sn:W.world.sn, items:out}; }
+
+/* ── 14. 첫 시즌 체크리스트 ── */
+function fmChecklist(W, me, now){ var c=W.clubs[me], t=c.tac||{}, rl=t.roles||{}, tk=t.tk||{}, sq=fmSquad(W,me,now), ct1=sq.filter(function(p){ return p.ct<=1 && !p.d.loan; }).length, cn=c.cnt||{};
+  return [['roles','선수 역할 정하기','전술 › 추천 역할 채우기 한 번이면 됩니다', Object.keys(rl).some(function(k){ return rl[k]; }), "go('tac')"],
+    ['kick','키커 · 주장 지정','전술 › 세트피스 키커 · 주장', !!(tk.pk && tk.fk && tk.ck && t.cap), "go('tac')"],
+    ['trn','훈련 한 번 돌리기','선수단 › 훈련', (cn.trn||0)>0, "U.sqMode='trn';go('squad')"],
+    ['prep','경기 준비(상대 분석) 해 보기','다음 경기 › 경기 준비', (cn.prep||0)>0 || !!(c.prep&&c.prep.opp), "go('home')"],
+    ['ct','계약 끝나는 선수 정리','선수 상세 › 재계약 (남은 계약 1시즌 '+ct1+'명)', ct1===0, "U.sqSort='ct';go('squad')"],
+    ['wage','급여 예산 확인','구단 › 재정 — 이사회 급여 상한', !!(c.seen&&c.seen.wage), "U.clTab='fin';go('club')"],
+    ['staff','스태프 한 명 고용','구단 › 스태프 (수석코치 · 피지오 · 스카우트)', !!c.staff && Object.keys(c.staff).some(function(k){ return c.staff[k]>0; }), "U.clTab='staff';go('club')"]].map(function(x){ return {k:x[0], t:x[1], d:x[2], ok:!!x[3], go:x[4]}; }); }
+
+/* ── 15. 스쿼드 플래너: 자리 묶음별 인원 · 나이 · 계약 (다음 시즌 보기: 한 살 더, 계약 끝나는 선수 빠짐) ── */
+var FM_PLAN=[['GK','골키퍼',['GK']],['CB','센터백',['CB']],['FB','풀백',['LB','RB']],['MF','중앙 미드필더',['DM','CM']],['AW','공격형 · 윙',['AM','LW','RW']],['ST','스트라이커',['ST']]];
+function fmPlan(W, me, now, next){ var sq=fmSquad(W,me,now), lo=fmLoOut(W,me).map(function(x){ var p=fmPlayer(x.id,x.d,now,W.world.sn); p.lo=1; return p; }); return FM_PLAN.map(function(g){ var need=g[2].reduce(function(s,k){ return s+(FM_NEED[k]||0); },0);
+  var L=sq.concat(next?lo:[]).filter(function(p){ return g[2].indexOf(p.pos[0])>=0 && (!next || (p.ct>1 && !p.d.loan)); }).map(function(p){ return {id:p.id, n:p.n, pos:p.pos[0], age:p.age+(next?1:0), ca:p.ca, pa:p.pa, ct:p.ct-(next?1:0), sr:fmSrOf(W,me,p,now), lo:!!p.lo, inj:!!p.inj, loan:!!p.d.loan}; }).sort(function(a,b){ return b.ca-a.ca; });
+  return {k:g[0], n:g[1], need:need, list:L, short:Math.max(0, need-L.length), old:L.filter(function(x){ return x.age>=32; }).length}; }); }
+
+/* ── 스카우트 추천 (8) ── */
+function fmScoutRec(W, me, now){ var lv=fmStaffLv(W.clubs[me],'sc'); if(!lv) return []; var own=fmOwner(W), wk=Math.floor(now/(7*86400000)), mine=fmSquad(W,me,now), bud=fmBudget(W.clubs[me])-fmCommitted(W,me), str=fmStrength(W,me,now), cand=[];
+  fmFreeIds(W).concat(Object.keys(own).filter(function(id){ var o=own[id]; return o!==me && W.clubs[o].ai && !W.clubs[o].virt && !(W.clubs[o].pl[id]||{}).lo; })).forEach(function(id){ if(/^a\d/.test(id)) return; var o=own[id], p=fmPlayer(id, o?W.clubs[o].pl[id]:null, now, W.world.sn); if(!p) return; var pr=fmMinBid(W,id,now); if(!(pr>0) || pr>bud) return; cand.push({id:id, p:p, o:o||'', pr:pr}); });
+  var gem=cand.filter(function(x){ return x.p.age<=21 && x.p.pa>=str+2; }).sort(function(a,b){ return (b.p.pa-b.pr/40)-(a.p.pa-a.pr/40); }), now2=cand.filter(function(x){ var g=mine.filter(function(q){ return q.pos[0]===x.p.pos[0]; }).sort(function(a,b){ return b.ca-a.ca; }); return x.p.ca>=(g[1]?g[1].ca:0)+0.5; }).sort(function(a,b){ return (a.pr/Math.max(1,a.p.ca-70))-(b.pr/Math.max(1,b.p.ca-70)); });
+  var n=1+lv, rot=function(L){ if(L.length<=n) return L; var s=wk%Math.max(1,Math.min(L.length-n+1, 3)); return L.slice(s, s+n); };
+  return rot(gem).map(function(x){ return Object.assign({k:'gem', t:'숨은 유망주'}, x); }).concat(rot(now2).map(function(x){ return Object.assign({k:'now', t:'가성비 즉시 전력'}, x); })); }
+
+/* ── 서버 정산(16)과 기기 모두가 쓰는 '때 되면 하는 일' 묶음 ── */
+function fmTick12(W, now){ var out=[]; try{ out=out.concat(fmSuperAuto(W, now)); }catch(e){} return out; }
+
 /* ───────── 저장: Supabase(kt_docs) 또는 로컬 ───────── */
 var FMS={cfg:{url:'',key:'',team:'',names:[]}, local:true, W:null, busy:0, COLLS:['fm_world','fm_res','fm_club','fm_market','fm_fr']};
 FMS.init=function(){
@@ -2074,8 +2276,11 @@ FMS.init=function(){
 };
 FMS.call=function(method, path, body, extra){
   var h={'apikey':FMS.cfg.key,'Authorization':'Bearer '+FMS.cfg.key,'Content-Type':'application/json'}; for(var k in (extra||{})) h[k]=extra[k];
-  return fetch(String(FMS.cfg.url).replace(/\/+$/,'')+'/rest/v1'+path, {method:method, headers:h, body:body===undefined?undefined:JSON.stringify(body)}).then(function(res){ return res.text().then(function(t){ if(!res.ok) throw new Error('저장소 오류 '+res.status+' '+t.slice(0,120)); try{ return t?JSON.parse(t):null; }catch(e){ return null; } }); });
+  var t0=Date.now(); return fetch(String(FMS.cfg.url).replace(/\/+$/,'')+'/rest/v1'+path, {method:method, headers:h, body:body===undefined?undefined:JSON.stringify(body)}).then(function(res){ try{ var dh=res.headers&&res.headers.get&&res.headers.get('Date'); if(dh) FMS.clk(Date.parse(dh)+500-(t0+Date.now())/2); }catch(e){} return res.text().then(function(t){ if(!res.ok) throw new Error('저장소 오류 '+res.status+' '+t.slice(0,120)); try{ return t?JSON.parse(t):null; }catch(e){ return null; } }); });
 };
+/* 서버 시각 맞추기 (v0.11.8): 휴대폰 시계가 틀려도 경매 마감 · AI 구매 · 자동 진행이 같은 시각으로 돌게, 응답의 Date 머리글로 차이를 잰다.
+   최근 7번의 가운데 값을 쓰고, 20초 안쪽 차이는 무시(초 단위 머리글 · 통신 지연), 3일이 넘는 값은 믿지 않는다. NOW() 가 이 값을 더한다 */
+FMS.off=0; FMS.clk=function(s){ if(!isFinite(s)) return; var a=FMS.clkS=(FMS.clkS||[]); a.push(s); if(a.length>7) a.shift(); var m=a.slice().sort(function(x,y){ return x-y; })[a.length>>1]; FMS.off=(Math.abs(m)>20000 && Math.abs(m)<3*86400000)?Math.round(m):0; };
 FMS.ldb=function(){ try{ return JSON.parse(localStorage.getItem('fm_local_db')||'{}'); }catch(e){ return {}; } };
 FMS.lsave=function(db){ try{ localStorage.setItem('fm_local_db', JSON.stringify(db)); }catch(e){} };
 /* ── 데이터 아끼기 (v0.10.2) ──
@@ -2143,8 +2348,9 @@ FMS.nulls=function(o){ var n=0; (function f(x){ if(x===null||typeof x!=='object'
       드래프트 보상 기록(drc)은 방이 정리된 뒤(FM_DR_KEEP)에는 필요 없어 뺀다 */
 FMS.ledAge=function(k){ var p=String(k).split('|'), c=p[0], i, d, t;
   if(p[p.length-1]==='~' || c==='ach' || c==='ins' || c==='fine' || c==='trd' || c==='fac') return null;
-  if(c==='w'||c==='g'||c==='b') return (p.length>=4 && /^\d+$/.test(p[2]))?{sn:+p[2]}:null;
-  if(c==='prize'||c==='goal'||c==='cl'||c==='aw') return /^\d+$/.test(p[1])?{sn:+p[1]}:null;
+  if(c==='w'||c==='g'||c==='b'||c==='stf'||c==='dby') return (p.length>=4 && /^\d+$/.test(p[2]))?{sn:+p[2]}:null;      /* v0.12: 스태프 급여 · 더비 보너스도 경기 줄 */
+  if(c==='bonus') return (p.length>=4 && /^\d+$/.test(p[2]))?{sn:+p[2]}:null;
+  if(c==='prize'||c==='goal'||c==='cl'||c==='aw'||c==='scup') return /^\d+$/.test(p[1])?{sn:+p[1]}:null;
   if(c==='loan' || p[1]==='lo') return /^\d+$/.test(p[p.length-1])?{sn:+p[p.length-1]}:null;
   for(i=1;i<p.length;i++){ if(/^\d{13}$/.test(p[i])) return {t:+p[i]}; d=/^(20\d{2})-?(\d{2})-?(\d{2})(?!\d)/.exec(p[i]); if(d) return {t:Date.UTC(+d[1],+d[2]-1,+d[3])-9*3600000}; }
   if(c==='ld') t=parseInt(p[1],36); else if(c==='sc') t=parseInt(p[p.length-1],36); else if((p[1]==='rq'||p[1]==='rc') && p.length>=4) t=parseInt(p[3],36);
@@ -2423,7 +2629,7 @@ var U={tab:'home', me:null, sub:'fx', sq:'ALL', sqSort:'pos', mk:{pos:'ALL', src
 function E(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function WW(){ return FMS.W; }
 function ME(){ return WW().clubs[U.me]; }
-function NOW(){ return Date.now()+(window.FM_TIME_SHIFT||0); }
+function NOW(){ return Date.now()+((typeof FMS!=='undefined' && FMS.off)||0)+(window.FM_TIME_SHIFT||0); }      /* 서버 시각 보정(FMS.off) 포함 */
 function toast(t){ var el=document.getElementById('toast'); if(!el) return; el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(function(){ el.classList.remove('on'); }, 2600); }
 /* 구단 표시: 엠블럼이 있으면 엠블럼, 없으면 구단 색 + 첫 글자(밝은 색이면 글자를 어둡게) */
 function crest(c, cls){ c=c||{}; var bs=ktBadgeSrc(c.uniform && c.uniform.badge); if(bs) return '<span class="cr '+(cls||'')+'" style="background:transparent;box-shadow:none"><img src="'+bs+'" alt="" style="width:100%;height:100%;object-fit:contain"></span>';
@@ -2676,7 +2882,7 @@ function vSquad(){ if(U.sqMode==='trn') return vTrain(); var W=WW(), sq=fmSquad(
   var wage=fmSquad(W,U.me,NOW()).reduce(function(a,p){ return a+p.w; },0);
   return sqTabs()+'<div class="chips">'+[['ALL','전체'],['GK','골키퍼'],['DF','수비'],['MF','미드필더'],['FW','공격']].map(function(x){ return '<button class="chip '+(f===x[0]?'on':'')+'" onclick="U.sq=\''+x[0]+'\';R()">'+x[1]+'</button>'; }).join('')+'<span style="flex:1"></span>'+[['pos','포지션'],['ca','능력'],['cond','컨디션'],['age','나이'],['ct','계약']].map(function(x){ return '<button class="chip '+(U.sqSort===x[0]?'on':'')+'" onclick="U.sqSort=\''+x[0]+'\';R()">'+x[1]+'순</button>'; }).join('')+'</div>'
     + '<div class="seg" style="margin-bottom:10px;max-width:220px">'+[['card','카드'],['list','표']].map(function(x){ return '<button class="'+((U.sqView||'card')===x[0]?'on':'')+'" onclick="U.sqView=\''+x[0]+'\';R()">'+x[1]+'</button>'; }).join('')+'</div>'
-    + ((U.sqView||'card')==='card' ? '<div class="pcg">'+sq.map(function(p){ var st=p.inj?'부상':(p.sus?'징계':''); return cardHtml(p,{size:'md', col:ME().col, uniform:ME().uniform, onclick:'playerOv(\''+p.id+'\')', badge:(p.d.loan?'임대':(xi.indexOf(p.id)>=0?'선발':'')), cls:(st?'out':''), sub:(st?'<b class="r">'+st+'</b>':'<span class="cb"><i style="width:'+Math.round(p.cond)+'%;background:'+(p.cond>=75?'#46c882':(p.cond>=55?'#e8bd50':'#ff5a78'))+'"></i></span>'+Math.round(p.cond)+'%')+(p.ct<=1&&!p.d.loan?' · <b class="r">계약 '+p.ct+'</b>':'')}); }).join('')+'</div>' : '')
+    + ((U.sqView||'card')==='card' ? '<div class="pcg">'+sq.map(function(p){ var st=p.inj?('부상 ~'+(typeof v12Short==='function'?v12Short(p.inj):'')):(p.sus?'징계':''); return cardHtml(p,{size:'md', col:ME().col, uniform:ME().uniform, onclick:'playerOv(\''+p.id+'\')', badge:(p.d.loan?'임대':(xi.indexOf(p.id)>=0?'선발':'')), cls:(st?'out':''), sub:(st?'<b class="r">'+st+'</b>':'<span class="cb"><i style="width:'+Math.round(p.cond)+'%;background:'+(p.cond>=75?'#46c882':(p.cond>=55?'#e8bd50':'#ff5a78'))+'"></i></span>'+Math.round(p.cond)+'%')+(p.ct<=1&&!p.d.loan?' · <b class="r">계약 '+p.ct+'</b>':'')}); }).join('')+'</div>' : '')
     + ((U.sqView||'card')==='card' ? '<div style="display:none">' : '<div class="card" style="padding:6px 14px">')+'<div class="tw"><table class="t"><tr><th>포지션</th><th>선수</th><th class="c">능력</th><th>컨디션</th><th class="c">사기</th><th class="c">경기</th><th class="c">골</th><th class="c">도움</th><th class="c">평점</th><th class="c">계약</th><th class="r">가치</th></tr>'
     + sq.map(function(p){ var s=p.st; return '<tr class="tap" onclick="playerOv(\''+p.id+'\')"><td>'+posTag(p.pos[0])+'</td><td><span class="nm">'+(xi.indexOf(p.id)>=0?'<span style="color:var(--gold)">● </span>':'')+E(p.n)+' '+pState(p)+'<small>'+p.age+'세 · '+E(FM_NAT[p.nat]||p.nat)+(p.pos.length>1?' · '+p.pos.slice(1).join('/'):'')+'</small></span></td><td class="c n">'+Math.round(p.ca)+'</td><td>'+condBar(p.cond)+' <span style="font-size:11px;color:var(--sub)">'+Math.round(p.cond)+'</span></td><td class="c">'+(p.mor>=80?'<span class="tag ok">좋음</span>':p.mor>=55?'<span class="tag">보통</span>':'<span class="tag r">나쁨</span>')+'</td><td class="c">'+(s.ap||0)+'</td><td class="c">'+(s.g||0)+'</td><td class="c">'+(s.as||0)+'</td><td class="c">'+(s.ap?(s.rs/s.ap).toFixed(2):'-')+'</td><td class="c">'+(p.ct<=1?'<span class="tag r">'+p.ct+'시즌</span>':p.ct+'시즌')+'</td><td class="r">'+fmMoney(fmValue(p))+'</td></tr>'; }).join('')+'</table></div></div>'
     + '<p class="note">선수 '+fmSquad(W,U.me,NOW()).length+'명 (최대 '+FM_SQ_MAX+') · 경기당 급여 '+fmMoney(wage)+' · ● 선발 · 컨디션은 시간당 약 '+FM_REC+'%씩 회복됩니다.</p>'; }
@@ -2719,7 +2925,7 @@ function tradeSend(){ var T=U.td; dealRun(function(){ return fmTradeNew(WW(),U.m
 function tradeAct(id, act){ if(act==='ok' && !confirm('이 트레이드를 수락할까요? 바로 성사됩니다.')) return; dealRun(function(){ return fmTradeAct(WW(),U.me,id,act,NOW()); }, function(){ return act==='ok'?'트레이드 성사!':(act==='no'?'제안을 거절했습니다':'제안을 취소했습니다'); }); }
 function doScout(pid){ var r=fmScout(WW(),U.me,pid,NOW()); if(r.err) return toast(r.err); save(r.patches).then(function(){ toast('스카우트를 보냈습니다 — 약 '+Math.round(r.mins/60)+'시간 뒤 보고서가 옵니다'); R(); }); }
 function toggleSl(pid){ var on=!!((ME().sl||{})[pid]), q={sl:{}}; q.sl[pid]=on?null:1; save(myPatch(q)).then(function(){ toast(on?'관심 선수에서 뺐습니다':'관심 선수에 담았습니다'); R(); }); }
-function renewOv(pid){ var f=findPlayer(pid), p=f.p, dm=fmDemand(p); U.rn={y:Math.max(2,Math.min(4,p.ct+1)), w:Math.max(dm, 0.01), rc:0}; U.ov=function(){ var p2=findPlayer(pid).p; return sheet('<div class="h">재계약 — '+E(p2.n)+'</div><p class="note" style="margin:0 0 10px">현재 '+p2.ct+'시즌 · 급여 '+fmPay(p2.w)+'. 선수가 바라는 급여는 약 '+fmPay(dm)+'이며, 사기가 높으면 조금 낮아도 받아들이고 낮으면 더 요구합니다. 거절당하면 사기가 떨어집니다.</p><div class="tac-row"><span>계약 기간</span><div class="seg">'+[1,2,3,4].map(function(y){ return '<button class="'+(U.rn.y===y?'on':'')+'" onclick="U.rn.y='+y+';R()">'+y+'시즌</button>'; }).join('')+'</div></div><div class="tac-row"><span>바이아웃 조항</span><div class="seg lk">'+FM_RC.map(function(x,i){ return '<button class="'+(U.rn.rc===i?'on':'')+'" onclick="U.rn.rc='+i+';R()">'+x[2]+'</button>'; }).join('')+'</div></div><p class="note tip" style="margin-left:0">조항을 넣으면 선수가 급여를 덜 요구합니다(지금 선택: 요구 급여 ×'+FM_RC[U.rn.rc][1]+' ≈ '+fmPay(dm*FM_RC[U.rn.rc][1])+'). 대신 다른 감독이 그 금액('+(FM_RC[U.rn.rc][0]?fmMoney(Math.ceil(fmValue(p2)*FM_RC[U.rn.rc][0])):'없음')+')을 내면 막을 수 없습니다.</p><label class="fld"><span>경기당 급여 (만 원)</span><input id="rnW" type="number" step="100" min="100" value="'+Math.round(U.rn.w*10000)+'" oninput="U.rn.w=(+this.value||0)/10000"></label><button class="btn pri w" onclick="doRenew(\''+pid+'\')">제안하기</button>'); }; R(); }
+function renewOv(pid){ var f=findPlayer(pid), p=f.p, dm=Math.max(fmDemand(p), fmRenewFloor(p)); U.rn={y:Math.max(2,Math.min(4,p.ct+1)), w:Math.max(dm, 0.01), rc:0}; U.ov=function(){ var p2=findPlayer(pid).p; return sheet('<div class="h">재계약 — '+E(p2.n)+'</div><p class="note" style="margin:0 0 10px">현재 '+p2.ct+'시즌 · 급여 '+fmPay(p2.w)+'. 선수가 바라는 급여는 약 '+fmPay(dm)+'이며, 사기가 높으면 조금 낮아도 받아들이고 낮으면 더 요구합니다. 거절당하면 사기가 떨어집니다.</p><div class="tac-row"><span>계약 기간</span><div class="seg">'+[1,2,3,4].map(function(y){ return '<button class="'+(U.rn.y===y?'on':'')+'" onclick="U.rn.y='+y+';R()">'+y+'시즌</button>'; }).join('')+'</div></div><div class="tac-row"><span>바이아웃 조항</span><div class="seg lk">'+FM_RC.map(function(x,i){ return '<button class="'+(U.rn.rc===i?'on':'')+'" onclick="U.rn.rc='+i+';R()">'+x[2]+'</button>'; }).join('')+'</div></div><p class="note tip" style="margin-left:0">조항을 넣으면 선수가 급여를 덜 요구합니다(지금 선택: 요구 급여 ×'+FM_RC[U.rn.rc][1]+' ≈ '+fmPay(dm*FM_RC[U.rn.rc][1])+'). 대신 다른 감독이 그 금액('+(FM_RC[U.rn.rc][0]?fmMoney(Math.ceil(fmValue(p2)*FM_RC[U.rn.rc][0])):'없음')+')을 내면 막을 수 없습니다.</p><label class="fld"><span>경기당 급여 (만 원)</span><input id="rnW" type="number" step="100" min="100" value="'+Math.round(U.rn.w*10000)+'" oninput="U.rn.w=(+this.value||0)/10000"></label><button class="btn pri w" onclick="doRenew(\''+pid+'\')">제안하기</button>'); }; R(); }
 function doRenew(pid){ var r=fmRenew(WW(), U.me, pid, U.rn.y, U.rn.w, U.rn.rc); save(r.patches||[]).then(function(){ if(r.err){ toast(r.err); R(); } else { toast('재계약 완료 — '+U.rn.y+'시즌'); playerOv(pid); } }); }
 function doPromote(pid){ var r=fmPromote(WW(), U.me, pid, NOW()); if(r.err) return toast(r.err); save(r.patches).then(function(){ toast('1군으로 올렸습니다'); cardReveal(pid, '1군 승격'); }); }
 function setFocus(pid,k){ var p={pl:{}}; p.pl[pid]={tr:k}; save(myPatch(p)).then(R); }
@@ -2811,12 +3017,15 @@ function startMatch(kind, fid, opp, quick){ U.ov=null; if(!quick){ try{ sndCtx()
     var seed=fmSeed(W,fid)+'|'+now.toString(36), fr=!ofc, mi=I.h===U.me?0:1, cmap=tc?fmTourCmap(tc):null, tl=tc&&typeof luCtx==='function'?luCtx('tour'):null, sides=[I.h,I.a].map(function(cid,i){ return fmSideOf(W,cid,now,{auto:i!==mi||!!quick, fresh:fr, cmap:(i===mi?cmap:null), xi:(i===mi&&tl)?tl.L.xi:null, bn:(i===mi&&tl)?tl.L.bn:null}); }), mo=kind==='T'?{cup:true, neutral:true}:fmMatchOpts(W,kind,fid), M=fmMatchNew({home:sides[0], away:sides[1], seed:seed, cup:!!mo.cup, agg:mo.agg, neutral:mo.neutral, kind:kind, an:1}), pre=[];
     if(ofc){ var lp={live:{}}; lp.live[fid]={by:U.me, at:now}; pre=[{coll:'fm_club', id:U.me, patch:{pend:{fid:fid, seed:seed, at:now, kind:kind, h:I.h, a:I.a}, tk:fmTkUse(W,U.me,now)}}, {coll:'fm_res', id:'s'+W.world.sn, patch:lp}]; }
     return save(pre).then(function(){ U.live={M:M, kind:kind, fid:fid, my:mi, speed:1, paused:false, tab:'feed', coach:true, ball:[.5,.5], to:[.5,.5], shown:0, saved:false, base:Object.assign({}, M.T[mi].tac)}; M.T[mi].auto=true; if(!quick){ hlInit(); try{ sndAmb(0.06); sndWhistle(1); }catch(e){} } if(quick){ fmMatchRun(M); U.live.shown=M.ev.length; return finishLive(); } R(); tick(); }); }); }
-function finishLive(){ var Lv=U.live, M=Lv.M, W=WW(), now=NOW(), ps; if(Lv.saved) return Promise.resolve(); Lv.saved=true; try{ sndAmb(0.02); setTimeout(function(){ sndAmb(0); }, 4000); }catch(e){}
+function finishLive(){ var Lv=U.live, M=Lv.M, now=NOW(); if(Lv.saved) return Promise.resolve(); Lv.saved=true; try{ sndAmb(0.02); setTimeout(function(){ sndAmb(0); }, 4000); }catch(e){}
+  var mkPs=function(W){ var ps;      /* 경기가 끝난 때의 리그 상태로 만든다 (v0.11.8): 경기 도중 경매 · AI 구매로 팔린 선수에게 결과가 붙어 '유령 선수'가 생기지 않게 */
   if(Lv.kind==='F'){ var lg={}, s=fmSummary(M), o=s.h===U.me?s.a:s.h, my=s.h===U.me?s.hg:s.ag, op=s.h===U.me?s.ag:s.hg; lg[Lv.fid]={t:now,h:s.h,a:s.a,hg:s.hg,ag:s.ag}; ps=[{coll:'fm_fr', id:'main', patch:{log:lg}}]; if(!W.clubs[o].ai) ps.push({coll:'fm_club', id:o, patch:{inbox:fmMsg(now,'friendly',ME().mgr.n+' 감독이 친선전을 걸어왔습니다 — '+op+' : '+my+(op>my?' 승리':(op<my?' 패배':' 무승부')))}}); }
   else if(Lv.kind==='D'||Lv.kind==='T'){ ps=chalFinish(Lv, W, now); }
   else { ps=fmCommit(W, M, Lv.kind, Lv.fid, U.me, now); var ap=(typeof FMA!=='undefined')?FMA.patch(W.world.sn, Lv.fid, M):null; if(ap){ ps.push(ap); FMA.c[ap.id]=ap.patch; } }
   if(Lv.kind!=='F' && typeof wcAttach==='function' && ps && ps.length) ps=wcAttach(ps, Lv, W, now);      /* 래더 · 원정 결과가 거절되면(오류) 챌린지도 세지 않는다 */
-  return run(FMS.rows().then(function(rows){ var fresh=FMS.build(rows); if((Lv.kind==='L'||Lv.kind==='C'||Lv.kind==='E') && fresh.world && fresh.res.r[Lv.fid]){ toast('상대가 먼저 이 경기를 끝냈습니다. 저장된 결과를 따릅니다'); return FMS.commit(myPatch({pend:{fid:'',seed:'',at:0}})); } return FMS.commit(ps); })).then(function(){ return FMS.load().then(housekeep); }).then(R, R); }
+  return ps; };
+  return run(FMS.rows().then(function(rows){ var fresh=FMS.build(rows); if((Lv.kind==='L'||Lv.kind==='C'||Lv.kind==='E') && fresh.world && fresh.res.r[Lv.fid]){ toast('상대가 먼저 이 경기를 끝냈습니다. 저장된 결과를 따릅니다'); return FMS.commit(myPatch({pend:{fid:'',seed:'',at:0}})); }
+    var W=(fresh && fresh.world && fresh.clubs[U.me])?fresh:WW(); try{ if(typeof fmRwApply==='function') fmRwApply(W); }catch(e){} return FMS.commit(mkPs(W)); })).then(function(){ return FMS.load().then(housekeep); }).then(R, R); }
 var SPD={1:620,2:300,4:130};
 function tick(){ var Lv=U.live; if(!Lv) return; clearTimeout(Lv.t); if(Lv.paused||Lv.M.done) return; var M=Lv.M, ev=fmMatchStep(M), hl=0; if(!Lv.coach) M.T[Lv.my].auto=false; else M.T[Lv.my].auto=true;
   try{ sndEvents(ev, Lv.my, Lv.speed); if(ev.some(function(e){ return e.hl; })) sndAmb(0.09); else if(SND.lvl>0.06) sndAmb(0.06); }catch(e){}
@@ -2933,14 +3142,18 @@ function housekeep(){ var W=WW(), now=NOW(); if(!W||!W.world) return Promise.res
   if(U.me && !W.world.adm && FMS.cfg.role==='admin' && !FMS.local) steps.push(function(){ if(WW().world.adm) return; toast('이 리그의 관리자로 지정되었습니다'); return FMS.commit([{coll:'fm_world', id:'main', patch:{adm:U.me}}]); });      /* 예전 리그: 팀 앱 관리자로 처음 들어온 감독이 관리자 */
   if(c && c.pend && c.pend.fid && !U.live){ var pd=c.pend; if(fmRes(W,pd.fid)) steps.push(function(){ return FMS.commit(myPatch({pend:{fid:'',seed:'',at:0}})); }); else if(pd.h && pd.a && W.clubs[pd.h] && W.clubs[pd.a]) steps.push(function(){ var mo=fmMatchOpts(WW(),pd.kind,pd.fid), M=fmMatchRun(fmMatchNew({home:fmSideOf(WW(),pd.h,now,{auto:1}), away:fmSideOf(WW(),pd.a,now,{auto:1}), seed:pd.seed, cup:!!mo.cup, agg:mo.agg, neutral:mo.neutral, kind:pd.kind})); toast('중단했던 경기는 코치가 마무리했습니다'); return FMS.commit(fmCommit(WW(),M,pd.kind,pd.fid,U.me,now)); }); }
   if(W.world.cl0==null) steps.push(function(){ var w=WW().world; if(w.cl0!=null) return; return FMS.commit([{coll:'fm_world', id:'main', patch:{cl0:(now-(w.sAt||0)<2*86400000)?w.sn:w.sn+1}}]); });      /* 챔피언스리그: 시즌 초반이면 이번 시즌부터, 아니면 다음 시즌부터 */
+  steps.push(function(){ if(U.me && typeof fmPlFix==='function') return FMS.commit(fmPlFix(WW(), U.me)); });      /* 선수 기록 조각 정리 (v0.11.8) */
   steps.push(function(){ return FMS.commit(fmSettle(WW(), now)); });
   steps.push(function(){ if(U.me && typeof fmAibStamp==='function') return FMS.commit(fmAibStamp(WW(), U.me, now)); });
-  steps.push(function(){ if(typeof fmAiBuys==='function') return FMS.commit(fmAiBuys(WW(), now)); });      /* 판매 등록 → AI 구단 구매 (v0.11.6) */
+  steps.push(function(){ if(typeof fmAiBuys==='function') return FMS.commit(fmAiBuys(WW(), now)); });
+  steps.push(function(){ if(U.me && typeof fmLoanAuto==='function') return FMS.commit(fmLoanAuto(WW(), U.me, now)); });      /* 임대 보낸 선수 시즌 끝 복귀 (v0.12) */
+  steps.push(function(){ if(typeof fmTick12==='function') return FMS.commit(fmTick12(WW(), now)); });      /* 슈퍼컵 자동 진행 (v0.12) */      /* 판매 등록 → AI 구단 구매 (v0.11.6) */
   steps.push(function(){ if(typeof fmInsDue==='function') return FMS.commit(fmInsDue(WW(), now)); });
   var acadStep=function(){ var W2=WW(), c2=U.me&&W2.clubs[U.me]; if(c2 && !c2.ai && (!c2.acad || c2.acad.sn!==W2.world.sn)) return FMS.commit(myPatch({acad:{sn:W2.world.sn, ids:fmAcadIds(W2,U.me)}, inbox:fmMsg(now,'youth','유스 아카데미에 새 유망주 '+fmAcadIds(W2,U.me).length+'명이 들어왔습니다. 구단 탭에서 확인하세요.')})); }; steps.push(acadStep);
   for(var i=0;i<8;i++) steps.push(function(){ return FMS.commit(fmAutoSim(WW(), now, 50)); });
   steps.push(function(){ if(!fmSeasonDone(WW())) return; return FMS.rows().then(function(rows){ var f=FMS.build(rows); if(f.world.sn!==WW().world.sn) return; return FMS.commit(fmRollover(WW(), now)).then(function(){ toast('새 시즌이 시작됐습니다!'); }); }); });
   steps.push(acadStep);
+  steps.push(function(){ if(U.me && typeof fmGoalLock==='function') return FMS.commit(fmGoalLock(WW(), U.me, NOW())); });      /* 이사회 목표 고정 (v0.11.8) */
   steps.push(function(){ var p=fmLdWeekly(WW(), NOW()); if(p.length) return FMS.commit(p); });
   steps.push(function(){ if(typeof awardsAuto==='function') setTimeout(function(){ try{ awardsAuto(); }catch(e){} }, 400); });
   var achStep=function(){ if(!U.me) return; var a=fmAchNew(WW(), U.me, NOW()); if(a){ toast('업적 달성 — '+a.list.map(function(x){ return x[1]; }).join(', ')); return FMS.commit(a.patches); } }; steps.push(function(){ var c3=U.me&&WW().clubs[U.me], ib=(c3&&c3.inbox)||{}, ks=Object.keys(ib).filter(function(k){ return ib[k]; }); if(ks.length<=60) return; ks.sort(function(x,y){ return (ib[y].t||0)-(ib[x].t||0); }); var q={inbox:{}}; ks.slice(40).forEach(function(k){ q.inbox[k]=null; }); return FMS.commit(myPatch(q)); });
@@ -3007,11 +3220,11 @@ var GD_KEY={
   draft:function(c){ return ['방에 모여 '+FM_DR_PACK+'명 꾸러미에서 '+gdB('동시에')+' 한 명씩 뽑고 옆으로 넘깁니다.', '스쿼드가 차면 전술을 고르고, 결과는 라운드마다 공개.', '리그 선수 소유와 무관 — 상금 · 경험치 · 업적만 리그에 반영.']; },
   level:function(c){ return ['경기 · 래더 · 원정 · 훈련 · 미션 · 업적으로 감독 경험치가 쌓입니다.', '레벨이 오르면 훈련 슬롯 · 칭호 같은 보상.', '업적 '+FM_ACH.length+'개 — 달성하면 경험치와 상금 한 번.']; },
   player:function(c){ return ['카드 색 = 능력 등급(브론즈 ~ 레전드), 세부 능력치 33가지(1~20).', gdB('컨디션')+'은 뛰면 줄고 시간이 지나면 회복, '+gdB('사기')+'는 결과 · 평점 · 말에 따라.', '30세 미만 · 잠재력 여유가 있으면 경기와 훈련으로 성장합니다.']; },
-  contract:function(c){ return ['급여는 '+gdB('공식 경기마다')+' 선수단 전체에서 나갑니다.', '재계약은 선수 요구액 이상이면 수락. 바이아웃 조항을 넣을 수 있습니다.', '계약이 끝난 선수는 시즌이 끝날 때 떠납니다. 선수단 '+FM_SQ_MIN+'~'+FM_SQ_MAX+'명.']; },
+  contract:function(c){ return ['급여는 '+gdB('공식 경기마다')+' 선수단 전체에서 나갑니다.', '재계약은 선수 요구액 이상이면 수락. 계약이 1시즌보다 많이 남은 선수는 지금 급여보다 적게는 받지 않습니다(마지막 시즌이면 80%까지). 바이아웃 조항을 넣을 수 있습니다.', '계약이 끝난 선수는 시즌이 끝날 때 떠납니다. 선수단 '+FM_SQ_MIN+'~'+FM_SQ_MAX+'명.']; },
   market:function(c){ return [gdB('선수는 리그에 한 명뿐')+' — 다른 구단에서 데려와야 합니다. 카드 뽑기 없음.', '자유계약 선수 경매는 언제든, 구단 소속 선수는 '+gdB('이적시장 기간')+'에만.', '경매 · 바이아웃 · 임대 · 트레이드 · 구해요 · 셀온 · 분할 지급.']; },
   money:function(c){ return ['시작 자금 '+gdMoney(FM_BUD0)+' + 수입 − 지출 = 이적 예산.', '수입: 관중 · 승리 수당 · 시즌 상금 · 챔스 · 미션 · 도전 · 시상 · 선수 판매.', '지출: 급여(공식 경기마다) · 이적료 · 시설 · 스카우트 · 임대.']; },
   fac:function(c){ return ['유니폼 · 엠블럼은 무료로 꾸밉니다(저장해야 반영).', '시설 4가지를 1~5단계로 — 올린 단계는 내려가지 않습니다.', '유스 아카데미 유망주는 그 시즌 안에 1군으로 올려야 남습니다.']; },
-  goal:function(c){ return [gdB('오늘의 미션')+' 3개 — 자정 전에 홈에서 받기.', gdB('이사회 목표')+' — 전력 순위로 정해지고, 달성하면 시즌 끝 보너스.', '득점 · 감독 랭킹 · 역대 시즌 · 상대 전적 · 시상 기록.']; },
+  goal:function(c){ return [gdB('오늘의 미션')+' 3개 — 자정 전에 홈에서 받기.', gdB('이사회 목표')+' — 시즌에 처음 들어왔을 때의 전력 순위로 정해지고(시즌 중 선수를 사고팔아도 그대로), 달성하면 시즌 끝 보너스.', '득점 · 감독 랭킹 · 역대 시즌 · 상대 전적 · 시상 기록.']; },
   league:function(c){ return ['AI 구단이 다 차면 새 구단 창단(최대 '+FM_CLUB_MAX+'구단).', '시즌 도중 창단하면 일정에 경기가 덧붙고, 컵 · 챔스는 다음 시즌부터.', '리그 초기화는 관리자만, 되돌릴 수 없습니다.']; },
   words:function(c){ return ['게임에 나오는 말을 한 줄씩 풀었습니다.', '말을 누르면 자세한 항목으로 갑니다.', '가이드 첫 화면의 검색으로도 찾을 수 있습니다.']; },
   faq:function(c){ return ['선수는 리그에 한 명뿐, 카드 뽑기는 없습니다.', '접속하지 않아도 저장해 둔 선발 · 전술로 뜁니다.', '「새 버전이 나왔습니다」가 뜨면 새로 고침하세요.']; }};
@@ -3256,7 +3469,7 @@ GD.player=function(c){ return gdH('선수 카드')
 
 GD.contract=function(c){ return gdTb(['항목','내용'],[[gdB('계약 기간'),'남은 시즌 수. 처음 인수한 구단 선수 2~4시즌, 영입 · 유스 승격 3시즌, 임대 선수는 그 시즌까지'],[gdB('급여'),'선수마다 고정. 공식 경기를 치를 때마다(코치가 대신 치른 경기 포함) 선수단 전체 급여가 나감. 친선전은 없음'],[gdB('선수단 인원'),FM_SQ_MIN+'~'+FM_SQ_MAX+'명']])
   + gdH('재계약')
-  + gdUL(['선수 상세 › 재계약에서 1~4시즌과 급여를 제안합니다. 선수 요구액 이상이면 수락(사기 상승), 낮으면 거절(사기 하락)합니다.',
+  + gdUL(['선수 상세 › 재계약에서 1~4시즌과 급여를 제안합니다. 선수 요구액 이상이면 수락(사기 상승), 낮으면 거절(사기 하락)합니다.', '계약이 1시즌보다 많이 남은 선수는 지금 급여보다 깎인 재계약을 받지 않습니다. 마지막 시즌이면 지금 급여의 80%까지 받아들입니다.',
     '요구액은 능력에 따른 기본 급여에서 출발해 23세 이하 유망주 · 사기가 낮은 선수는 더 요구하고, 사기가 높은 선수(80 이상)는 덜 요구합니다.',
     gdB('바이아웃 조항')+' — 없음 · 가치의 3배(급여 요구 −5%) · 2.2배(−10%) · 1.6배(−18%). 조항을 넣으면 다른 감독이 이적시장 기간에 그 금액을 내고 경매 없이 바로 데려갈 수 있습니다.',
     '임대 선수는 재계약할 수 없습니다.'])
@@ -3347,7 +3560,7 @@ GD.goal=function(c){ var ms=Object.keys(FM_MS).map(function(k){ return [FM_MS[k]
   + gdP('매일 3개(한국 시간 자정에 바뀜). 달성하면 홈의 「보상 받기」로 받습니다. 받지 않고 자정이 지나면 사라집니다.')
   + gdMore('미션 '+ms.length+'가지 · 보상 펼치기', gdTb(['미션','보상'], ms))
   + gdH('이사회 목표')
-  + gdP('선수단 전력(상위 14명 평균 능력)이 리그에서 몇 번째인지에 맞춰 시즌 목표 순위가 정해집니다(우승 경쟁 · 상위권 진입 · 중위권 확보 · 하위권 탈출). 시즌이 끝날 때 목표 순위 안에 들면 보너스가 들어옵니다. 전력이 바뀌면 목표도 바뀝니다.')
+  + gdP('선수단 전력(상위 14명 평균 능력)이 리그에서 몇 번째인지에 맞춰 시즌 목표 순위가 정해집니다(우승 경쟁 · 상위권 진입 · 중위권 확보 · 하위권 탈출). 시즌이 끝날 때 목표 순위 안에 들면 보너스가 들어옵니다. 목표는 그 시즌 처음 앱을 열 때 정해지고, 시즌 중에 선수를 사고팔아도 바뀌지 않습니다.')
   + gdH('기록')
   + gdTb(['어디','무엇'],[['경기 › 기록','득점 순위, 감독 랭킹(우승 · 컵 · 최고 순위 · 통산 승점), 시즌 시상'],['구단 탭 › 역대 시즌','시즌별 리그 · 컵 우승과 득점왕'],['경기 › 친선전','감독 사이의 상대 전적'],['도전 탭','래더 순위, 주간 챌린지 달성 순서, 업적']]); };
 
@@ -3362,7 +3575,7 @@ GD.league=function(c){ return gdH('참가 인원')
     '하루 공식 경기 수 · 경기 후 회복 설정과 선수 사진은 이어집니다.']); };
 
 /* 용어 사전: [말, 뜻, 항목] */
-var GD_WORDS=[['휴대폰 알림','구단 › 휴대폰 알림에서 켜면 내 구단 소식(래더 도전 · 경기권 · 이적시장 등)이 휴대폰 위쪽에 뜸. 아이폰은 홈 화면 앱에서만','push'],['구단 보기','다른 구단의 선수단 · 성적 · 전적 · 분석 보고서. 구단 이름을 누르면 열림. 예산은 보이지 않음','scout'],['예상 선발','상대 감독 구단이 지난 공식 경기에 내보낸 선발. 지금 저장해 둔 선발은 보이지 않음','scout'],['경기권','공식 경기(리그 · 컵 · 챔스)를 직접 시작할 때 쓰는 표. 시간마다 충전','match'],['공식 경기','리그 · 컵 · 챔피언스리그. 급여 · 수입 · 성장 · 부상이 반영','season'],['친선전','언제든, 결과는 상대 전적만 남고 다른 영향 없음','season'],['도전 래더','다른 구단과 언제든 붙는 순위전. 경기권 없음','chal'],['원정 투어','가상 해외 구단 8단계 연전. 하루 도전 횟수 제한','chal'],['주간 챌린지','매주 바뀌는 목표 2개. 달성하면 바로 상금','event'],['컵 추첨','앞 라운드가 다 끝나면 다음 대진을 뽑는 것','event'],['데드라인 데이','이적시장 마지막 24시간. 경매가 짧고 제안이 많음','event'],['시즌 시상식','시즌이 끝나면 선수 · 감독 상을 줌','event'],['셔플 드래프트','모두 동시에 선수를 뽑아 겨루는 리그 밖 이벤트','draft'],['전술 이해도','같은 포메이션으로 뛸수록 오르는 숙련도','tac'],['전술 효과','이해도 · 능력 · 동의 · 정보를 합친 0~100','prep'],['상대별 지시','특정 상대 선수에게 거는 마크 · 압박 · 거친 수비','prep'],['컨디션','체력. 뛰면 줄고 시간이 지나면 회복','player'],['사기','기분. 결과 · 평점 · 말 · 재계약에 따라 오르내림','player'],['잠재력','선수가 오를 수 있는 최고 능력','player'],['특성','훈련 · 경기 경험치로 배우는 장점(능력치 +1 두 개)','train'],['바이아웃','정해진 금액을 내면 경매 없이 바로 영입','market'],['셀온','판 선수가 다음에 팔리면 이적료 일부를 받는 조항','market'],['분할 지급','이적료를 40 · 30 · 30%로 나눠 내는 것','market'],['구해요','원하는 선수 조건을 올리고 제안을 받는 게시판','market'],['판매 등록','내 선수에 가격을 정해 내놓는 것. 다른 감독은 입찰, 가치의 1.1배 이하이고 그 선수가 필요한 AI 구단이 있으면 AI도 그 가격에 사 감','market'],['임대','AI 구단 선수를 수수료를 내고 시즌 끝까지 빌림','market'],['이사회 목표','전력 순위로 정해지는 시즌 목표. 달성하면 보너스','goal'],['오늘의 미션','매일 3개, 자정 전에 받기','goal'],['감독 레벨','경험치로 오르는 레벨. 훈련 슬롯 · 칭호','level'],['업적','한 번 달성하면 경험치 · 상금','level'],['하루 상한','도전 · 훈련에서 얻는 돈과 성장의 하루 한도','chal'],['새 구단 창단','빈 AI 구단이 없을 때 리그에 구단을 하나 더 만듦','league'],['관리자','감독 승인 · 설정 · 초기화를 맡는 감독','start']];
+var GD_WORDS=[['휴대폰 알림','구단 › 휴대폰 알림에서 켜면 내 구단 소식(래더 도전 · 경기권 · 이적시장 등)이 휴대폰 위쪽에 뜸. 아이폰은 홈 화면 앱에서만','push'],['구단 보기','다른 구단의 선수단 · 성적 · 전적 · 분석 보고서. 구단 이름을 누르면 열림. 예산은 보이지 않음','scout'],['예상 선발','상대 감독 구단이 지난 공식 경기에 내보낸 선발. 지금 저장해 둔 선발은 보이지 않음','scout'],['경기권','공식 경기(리그 · 컵 · 챔스)를 직접 시작할 때 쓰는 표. 시간마다 충전','match'],['공식 경기','리그 · 컵 · 챔피언스리그. 급여 · 수입 · 성장 · 부상이 반영','season'],['친선전','언제든, 결과는 상대 전적만 남고 다른 영향 없음','season'],['도전 래더','다른 구단과 언제든 붙는 순위전. 경기권 없음','chal'],['원정 투어','가상 해외 구단 8단계 연전. 하루 도전 횟수 제한','chal'],['주간 챌린지','매주 바뀌는 목표 2개. 달성하면 바로 상금','event'],['컵 추첨','앞 라운드가 다 끝나면 다음 대진을 뽑는 것','event'],['데드라인 데이','이적시장 마지막 24시간. 경매가 짧고 제안이 많음','event'],['시즌 시상식','시즌이 끝나면 선수 · 감독 상을 줌','event'],['셔플 드래프트','모두 동시에 선수를 뽑아 겨루는 리그 밖 이벤트','draft'],['전술 이해도','같은 포메이션으로 뛸수록 오르는 숙련도','tac'],['전술 효과','이해도 · 능력 · 동의 · 정보를 합친 0~100','prep'],['상대별 지시','특정 상대 선수에게 거는 마크 · 압박 · 거친 수비','prep'],['컨디션','체력. 뛰면 줄고 시간이 지나면 회복','player'],['사기','기분. 결과 · 평점 · 말 · 재계약에 따라 오르내림','player'],['잠재력','선수가 오를 수 있는 최고 능력','player'],['특성','훈련 · 경기 경험치로 배우는 장점(능력치 +1 두 개)','train'],['바이아웃','정해진 금액을 내면 경매 없이 바로 영입','market'],['셀온','판 선수가 다음에 팔리면 이적료 일부를 받는 조항','market'],['분할 지급','이적료를 40 · 30 · 30%로 나눠 내는 것','market'],['구해요','원하는 선수 조건을 올리고 제안을 받는 게시판','market'],['판매 등록','내 선수에 가격을 정해 내놓는 것. 다른 감독은 입찰, 가치의 1.1배 이하이고 그 선수가 필요한 AI 구단이 있으면 AI도 그 가격에 사 감','market'],['임대','AI 구단 선수를 수수료를 내고 시즌 끝까지 빌림','market'],['이사회 목표','시즌 처음의 전력 순위로 정해지는 시즌 목표(시즌 중엔 고정). 달성하면 보너스','goal'],['오늘의 미션','매일 3개, 자정 전에 받기','goal'],['감독 레벨','경험치로 오르는 레벨. 훈련 슬롯 · 칭호','level'],['업적','한 번 달성하면 경험치 · 상금','level'],['하루 상한','도전 · 훈련에서 얻는 돈과 성장의 하루 한도','chal'],['새 구단 창단','빈 AI 구단이 없을 때 리그에 구단을 하나 더 만듦','league'],['관리자','감독 승인 · 설정 · 초기화를 맡는 감독','start']];
 GD.words=function(c){ return '<div class="gd-words">'+GD_WORDS.map(function(w){ return '<button onclick="guideGo(\''+w[2]+'\')"><b>'+w[0]+'</b><i>'+w[1]+'</i><em>'+gdTitle(w[2])+' ›</em></button>'; }).join('')+'</div>'; };
 
 GD.faq=function(c){ var q=function(a,b){ return '<details class="gdq"><summary>'+a+'</summary><p>'+b+'</p></details>'; };
@@ -4352,6 +4565,167 @@ function mkfPanel(n){ var F=U.mk, fl=F.fl||{}, W=WW(), now=NOW(), own=fmOwner(W)
       +'<select onchange="mkfSet(\'tr\',this.value)" aria-label="특성"><option value="">모든 특성</option>'+Object.keys(FM_TR_KR).map(function(k){ return '<option value="'+k+'" '+(F.tr===k?'selected':'')+'>'+E(FM_TR_KR[k])+'</option>'; }).join('')+'</select></div></div></div>'
     + '<div class="mkf-r"><span class="l">상태</span><div class="c"><div class="mkf-pre">'+MKF_FL.map(function(x){ return '<button class="'+(fl[x[0]]?'on':'')+'" onclick="mkfFl(\''+x[0]+'\')">'+(fl[x[0]]?'✓ ':'')+x[1]+'</button>'; }).join('')+'</div><i class="h">가격은 목록의 최소 입찰 기준 · 가격 조건을 넣으면 비매물은 빠집니다</i></div></div>'
     + '<div class="mkf-ft"><button class="btn ghost" onclick="mkfReset()" '+(mkfActive().length?'':'disabled')+'>조건 초기화</button><button class="btn gold" onclick="U.mkfOpen=false;R()">'+n+'명 보기</button></div></div>'; }
+
+/* ───────── v0.12 화면 ─────────
+   추천 역할 · 부상 복귀 안내 · 선수 관리(성격 · 역할 약속 · 경기 감각 · 출전 불만 · 약속 대화) · 임대 보내기 · 선수 비교 · 스쿼드 플래너
+   재계약(역할 약속 · 계약금) · 급여 예산 · 스태프 · 라이벌 · 슈퍼컵 · 예상 승률 · 경기 해설 · 주간 리그 신문(이미지 공유) · 관전 · 체크리스트 */
+function v12Short(t){ var x=new Date(t+9*3600000); return (x.getUTCMonth()+1)+'/'+x.getUTCDate()+' '+x.getUTCHours()+'시'; }
+function v12Bar(v, col){ v=Math.max(0,Math.min(100,v)); return '<span class="v12bar"><i style="width:'+Math.round(v)+'%;background:'+(col||(v>=75?'#46c882':(v>=50?'#e8bd50':'#ff5a78')))+'"></i></span>'; }
+
+if(typeof LED_KR!=='undefined') Object.assign(LED_KR, {stf:'스태프', dby:'더비 보너스', scup:'슈퍼컵 상금', bonus:'계약금', cup:'컵 상금'});
+/* ── 1. 추천 역할 ── */
+function tacSuggest(){ var L=lineup(), ps=L.xi.map(function(id){ return id?L.by[id]:null; }), r=fmRoleSuggest(L.slots, ps); L.tac.roles=r; saveLineup(L).then(function(){ toast('선수에게 맞는 역할로 채웠습니다'); }); }
+var _vTac12=vTac; vTac=function(){ var h=_vTac12(), rl=(ME().tac||{}).roles||{}, set=Object.keys(rl).some(function(k){ return rl[k]; });
+  var card='<div class="card v12-tip"><div class="h">역할 <small>ROLES</small></div><p class="note" style="margin:0 0 8px">'+(set?'지금 역할이 정해져 있습니다. 선수를 바꿨다면 다시 채워 보세요.':'역할이 비어 있습니다 — 선수마다 맞는 역할을 정하면 경기력이 오릅니다.')+' 자리를 눌러 하나씩 바꿀 수도 있습니다.</p><button class="btn '+(set?'':'pri ')+'w" onclick="tacSuggest()">추천 역할 채우기</button></div>';
+  return card+h; };
+
+/* ── 부상 복귀 안내 · 상태 태그 ── */
+var _pState12=pState; pState=function(p){ var t=''; if(p.inj){ var I=fmInjInfo(p, NOW()); t='<span class="tag r" title="'+E(I.txt)+'">부상 ~'+v12Short(p.inj)+'</span>'; return (p.d&&p.d.loan?'<span class="tag b">임대</span> ':'')+t; }
+  var d=p.d||{}; if(d.req) t+=' <span class="tag r">이적 요청</span>'; else if(d.cp) t+=' <span class="tag y">출전 불만</span>'; if(d.prom) t+=' <span class="tag b">약속 '+d.prom.got+'/'+d.prom.need+'</span>'; return _pState12(p)+t; };
+function injCard(sq, title){ var now=NOW(), L=sq.filter(function(p){ return p.inj; }).sort(function(a,b){ return a.inj-b.inj; }); if(!L.length) return '';
+  return '<div class="card v12-inj"><div class="h">'+(title||'부상자')+' <small>'+L.length+'명</small></div><div class="list">'+L.map(function(p){ var I=fmInjInfo(p, now); return '<button onclick="playerOv(\''+p.id+'\')">'+posTag(p.pos[0])+'<span class="g"><b>'+E(p.n)+' <span class="tag r">'+E(I.type)+'</span></b><i>'+fm12Fmt(I.end)+' 복귀 · '+fm12Left(I.left)+' 남음</i></span></button>'; }).join('')+'</div><p class="note" style="margin:6px 0 0">복귀 시각이 지나면 바로 뛸 수 있습니다. 복귀 직후 3일은 다시 다치기 쉬우니 교체로 시간을 조절해 주세요. 피지오를 고용하면 부상 기간이 줄어듭니다.</p></div>'; }
+
+/* ── 15. 스쿼드 플래너 ── */
+var _sqTabs12=sqTabs; sqTabs=function(){ return '<div class="tabs">'+[['list','선수단'],['trn','훈련'],['plan','스쿼드 플래너']].map(function(x){ return '<button class="'+((U.sqMode||'list')===x[0]?'on':'')+'" onclick="U.sqMode=\''+x[0]+'\';R()">'+x[1]+(x[0]==='trn'?trnBadge():'')+'</button>'; }).join('')+'</div>'; };
+var _vSquad12=vSquad; vSquad=function(){ if(U.sqMode==='plan') return sqTabs()+vPlan(); var h=_vSquad12(); if(U.sqMode==='trn') return h; var W=WW(), sq=fmSquad(W,U.me,NOW()), cap=fmWageCap(W,U.me), wn=fmWageNow(W,U.me,NOW()), ic=injCard(sq), k=h.indexOf('<div class="chips">');
+  h=k>0?h.slice(0,k)+ic+h.slice(k):ic+h; if(cap) h=h.replace('<p class="note">선수 ', '<p class="note">급여 예산 '+fmPay(wn)+' / '+fmPay(cap)+' (이사회 상한) · 선수 '); return h; };
+function vPlan(){ var W=WW(), nx=!!U.plNx, G=fmPlan(W,U.me,NOW(),nx), los=fmLoOut(W,U.me);
+  return '<div class="seg" style="margin-bottom:10px;max-width:300px"><button class="'+(nx?'':'on')+'" onclick="U.plNx=0;R()">이번 시즌</button><button class="'+(nx?'on':'')+'" onclick="U.plNx=1;R()">다음 시즌</button></div>'
+    + '<p class="note" style="margin:0 0 10px">'+(nx?'다음 시즌: 모두 한 살 더 · 계약이 이번 시즌에 끝나는 선수와 임대해 온 선수는 빠지고 · 임대 보낸 선수는 돌아옵니다.':'자리 묶음마다 필요한 인원(포메이션 기준)과 지금 선수. 빨간 숫자는 모자란 인원입니다.')+'</p><div class="grid g2">'
+    + G.map(function(g){ return '<div class="card v12-plan"><div class="h">'+g.n+' <small>'+g.list.length+' / '+g.need+(g.short?' <b style="color:#ff8fa1">−'+g.short+'</b>':'')+(g.old?' · 32세+ '+g.old:'')+'</small></div>'+(g.list.length?'<div class="list">'+g.list.map(function(x){ return '<button onclick="playerOv(\''+x.id+'\')">'+posTag(x.pos)+'<span class="g"><b>'+E(x.n)+(x.lo?' <span class="tag b">임대 중</span>':'')+(x.loan?' <span class="tag b">임대</span>':'')+(x.inj?' <span class="tag r">부상</span>':'')+'</b><i>'+x.age+'세 · '+FM_SR[x.sr][0]+' · 계약 '+x.ct+'시즌'+(x.ct<=1?' ⚠':'')+'</i></span><span class="n" style="font-family:var(--disp)">'+Math.round(x.ca)+'</span> '+stars(x.pa)+'</button>'; }).join('')+'</div>':'<div class="empty">없음</div>')+'</div>'; }).join('')+'</div>'
+    + (los.length?'<p class="note">임대 보낸 선수: '+los.map(function(x){ return E(fmBase(x.id).n)+'('+E(clubNm(x.at))+')'; }).join(', ')+'</p>':''); }
+
+/* ── 선수 상세: 부상 배너 · 선수 관리 · 임대 · 비교 · 자유계약 조건 ── */
+var _playerOv12=playerOv; playerOv=function(pid){ _playerOv12(pid); var f=U.ov; if(typeof f!=='function') return; U.ov=function(){ var h=f(); try{ return v12Player(h, pid); }catch(e){ return h; } }; R(); };
+function v12Player(h, pid){ var W=WW(), now=NOW(), o=fmOwner(W)[pid], d=o?W.clubs[o].pl[pid]:null, p=fmPlayer(pid, d, now, W.world.sn); if(!p) return h; var mine=o===U.me, top='', add='', pe=fmPers(pid);
+  if(p.inj){ var I=fmInjInfo(p, now); top='<div class="v12-banner"><b>'+E(I.type)+'</b> — '+fm12Fmt(I.end)+' 복귀 예정 · '+fm12Left(I.left)+' 남음<br><span>복귀 직후 3일은 다시 다치기 쉽습니다.</span></div>'; }
+  else if(p.rec) top='<div class="v12-banner y">부상에서 막 돌아왔습니다 — '+fm12Left(p.d.injE+72*3600000-now)+' 동안 재부상 위험이 높습니다.</div>';
+  var lo=d&&d.lo; if(lo && lo.from===U.me){ add+='<div class="card v12-pm"><div class="h">임대 중</div><p class="note" style="margin:0 0 8px">'+E(clubNm(o))+'에서 뛰고 있습니다 ('+(lo.share>=0.8?'주전급':(lo.share>=0.5?'로테이션':'가끔 출전'))+'). 시즌이 끝나면 돌아오며, 이적시장 기간에는 바로 불러올 수 있습니다.</p><button class="btn w" onclick="v12LoBack(\''+pid+'\')">지금 불러오기</button></div>'; }
+  if(mine){ var sr=fmSrOf(W,U.me,p,now), pat=fmPatience(W,U.me,p,now), pt=(p.d.pt||0), dd=p.d||{};
+    add+='<div class="card v12-pm"><div class="h">선수 관리</div><div class="kv v12kv"><div><b>'+pe[1]+'</b><i>성격</i></div><div><b>'+FM_SR[sr][0]+'</b><i>역할 약속</i></div><div><b>'+p.sp+'</b><i>경기 감각</i></div></div>'
+      + '<p class="note" style="margin:6px 0">'+E(pe[2])+'. 경기 감각 '+v12Bar(p.sp)+' — 공식 경기에 뛰면 오르고 하루에 4씩 떨어집니다(낮으면 경기력이 조금 떨어짐).</p>'
+      + '<p class="note" style="margin:0 0 8px">출전: 공식 경기 '+pt+'번 연속 못 뜀 · '+FM_SR[sr][0]+' 약속이라 '+pat+'번이 넘으면 불만을 드러냅니다. 역할 약속은 재계약에서 바꿉니다.</p>';
+    if(dd.prom) add+='<div class="v12-banner b">약속 진행 중 — 남은 공식 경기 '+dd.prom.left+'번 중 '+Math.max(0,dd.prom.need-dd.prom.got)+'번 더 뛰게 해야 합니다 (30분 이상)</div>';
+    if(dd.cp || dd.req) add+='<div class="v12-banner'+(dd.req?'':' y')+'">'+(dd.req?'이적을 요청했습니다. AI 구단 제안이 자주 들어옵니다.':'출전 시간에 불만이 있습니다.')+'</div><div class="deal">'+(dd.prom?'':'<button class="btn" onclick="v12Talk(\''+pid+'\',\'promise\')"><b>출전 약속</b><i>다음 4경기 중 2경기 이상</i></button>')+'<button class="btn" onclick="v12Talk(\''+pid+'\',\'wait\')"><b>기다려 달라고 설득</b><i>성격 · 사기에 따라 (하루 한 번)</i></button><button class="btn" onclick="v12Talk(\''+pid+'\',\'sell\')"><b>이적 허락</b><i>가치에 판매 등록</i></button></div>';
+    if(p.age<=FM_LO_AGE && !dd.loan) add+='<button class="btn w" style="margin-top:8px" onclick="v12LoOv(\''+pid+'\')">임대 보내기 — AI 구단에서 뛰며 성장</button>';
+    add+='</div>'; }
+  else if(!o && !/^a\d/.test(pid)){ var ft=fmFreeTerms(p), cap=fmWageCap(W,U.me); add+='<div class="card v12-pm"><div class="h">자유계약 조건</div><p class="note" style="margin:0">영입하면 경기당 급여 '+fmPay(ft.w)+(ft.mul>1?' (노장이라 기본의 '+ft.mul.toFixed(2)+'배)':'')+' · 계약 '+ft.ct+'시즌. 소속이 없어도 31세부터 해마다 신체 능력이 떨어집니다.'+(cap?'<br>내 급여 예산: 지금 '+fmPay(fmWageNow(W,U.me,now))+' / 상한 '+fmPay(cap):'')+'</p></div>'; }
+  if(!mine) add+='<p class="note">성격: '+pe[1]+' — '+E(pe[2])+'</p>';
+  add+='<div class="deal" style="margin-top:6px">'+(U.cmpA && U.cmpA!==pid?'<button class="btn gold" onclick="cmpOv(\''+U.cmpA+'\',\''+pid+'\')"><b>'+E((fmBase(U.cmpA)||{n:''}).n)+'와 비교</b><i>능력치 나란히</i></button>':'')+'<button class="btn" onclick="U.cmpA=\''+pid+'\';toast(\'비교할 다른 선수를 열고 「비교」를 누르세요\');R()"><b>'+(U.cmpA===pid?'비교 대기 중':'비교할 선수로 담기')+'</b><i>다른 선수 정보에서 나란히 보기</i></button></div>';
+  var k=h.indexOf('✕</button>'); if(k>0 && top) h=h.slice(0,k+10)+top+h.slice(k+10); var e=h.lastIndexOf('</div></div>'); return e>0?h.slice(0,e)+add+h.slice(e):h+add; }
+function v12Talk(pid, act){ var r=fmTalk12(WW(), U.me, pid, act, NOW()); if(r.err){ toast(r.err); return; } save(r.patches).then(function(){ toast(r.msg); R(); }); }
+function v12LoOv(pid){ var W=WW(), T=fmLoTargets(W,U.me,pid,NOW()).slice(0,6); U.ov=function(){ return sheet('<div class="h">임대 보내기 — '+E(fmBase(pid).n)+'</div><p class="note">시즌이 끝날 때까지 AI 구단에서 뜁니다. 급여는 그 구단이 내고, 돌아올 때 뛴 경기만큼 성장합니다(이적시장 기간에는 언제든 불러오기). 최대 '+FM_LO_MAX+'명.</p><div class="list">'+T.map(function(t){ return '<button onclick="v12LoGo(\''+pid+'\',\''+t.cid+'\')"><span class="g"><b>'+E(t.nm)+'</b><i>예상 출전: '+t.txt+'</i></span><span class="tag '+(t.share>=0.8?'ok':'')+'">'+t.txt+'</span></button>'; }).join('')+'</div>'); }; R(); }
+function v12LoGo(pid, to){ dealRun(function(){ return fmLoanOut(WW(), U.me, pid, to, NOW()); }, function(r){ return '임대 보냈습니다 — '+r.t.nm; }); }
+function v12LoBack(pid){ dealRun(function(){ return fmLoanBack(WW(), U.me, pid, NOW()); }, function(r){ return '돌아왔습니다 — 능력 '+Math.round(r.ca0)+' → '+Math.round(r.ca1); }); }
+
+/* 선수 비교 */
+function cmpOv(a, b){ var W=WW(), own=fmOwner(W), now=NOW(), P=[a,b].map(function(id){ var o=own[id]; return fmPlayer(id, o?W.clubs[o].pl[id]:null, now, W.world.sn); }), kn=[a,b].map(function(id){ var o=own[id]; return o===U.me || fmKnown(W,U.me,id,o,now); });
+  var val=function(i,j){ if(kn[i]) return Math.round(P[i].a[j]); var f=fmFog(U.me,P[i]); return f.a[j]; }, row=function(lab, x, y, fmt){ var bx=x>y, by=y>x; return '<tr><td class="'+(bx?'v12w':'')+'">'+(fmt?fmt(x):x)+'</td><th>'+lab+'</th><td class="'+(by?'v12w':'')+'">'+(fmt?fmt(y):y)+'</td></tr>'; };
+  var grp=function(t, idx){ return '<tr class="v12g"><td></td><th>'+t+'</th><td></td></tr>'+idx.map(function(j){ return row(FM_AT_KR[FM_AT[j]], val(0,j), val(1,j)); }).join(''); }, gk=P[0].pos[0]==='GK'||P[1].pos[0]==='GK';
+  U.ov=function(){ return sheet('<div class="h">선수 비교</div><div class="tw"><table class="t v12cmp"><tr><td><b>'+E(P[0].n)+'</b><br><small>'+P[0].pos.join('/')+' · '+P[0].age+'세</small></td><th></th><td><b>'+E(P[1].n)+'</b><br><small>'+P[1].pos.join('/')+' · '+P[1].age+'세</small></td></tr>'
+    + row('능력', Math.round(P[0].ca), Math.round(P[1].ca)) + row('가치', fmValue(P[0]), fmValue(P[1]), fmMoney) + row('급여', P[0].w, P[1].w, fmPay) + row('경기 감각', P[0].sp, P[1].sp)
+    + grp('기술', FM_GRP.tech) + grp('정신', FM_GRP.ment) + grp('신체', FM_GRP.phys) + (gk?grp('골키퍼', FM_GRP.gk):'') + '</table></div><p class="note">스카우트 보고서가 없는 남의 선수는 대략값입니다.</p><button class="btn w" onclick="U.cmpA=null;closeOv()">비교 끝내기</button>'); }; R(); }
+
+/* ── 7. 재계약: 역할 약속 · 계약금 ── */
+renewOv=function(pid){ var f=findPlayer(pid), p=f.p, W=WW(), now=NOW(); U.rn={y:Math.max(2,Math.min(4,p.ct+1)), rc:0, sr:fmSrOf(W,U.me,p,now), bk:0}; U.rn.w=fmRenewNeed(W,U.me,p,0,{sr:U.rn.sr,bk:0,now:now});
+  U.ov=function(){ var W2=WW(), p2=findPlayer(pid).p, need=fmRenewNeed(W2,U.me,p2,U.rn.rc,{sr:U.rn.sr,bk:U.rn.bk,now:NOW()}), bonus=Math.round(FM_BONUS[U.rn.bk][0]*U.rn.w*10)/10, cap=fmWageCap(W2,U.me), wn=fmWageNow(W2,U.me,NOW()), pe=fmPers(pid);
+    return sheet('<div class="h">재계약 — '+E(p2.n)+'</div><p class="note" style="margin:0 0 10px">현재 '+p2.ct+'시즌 · 급여 '+fmPay(p2.w)+' · 성격 '+pe[1]+'. 지금 조건이면 선수가 바라는 급여는 약 <b>'+fmPay(need)+'</b>입니다. 계약이 1시즌보다 많이 남았으면 지금 급여보다 깎이지 않습니다(조항 · 계약금을 주면 예외).</p>'
+      + '<div class="tac-row"><span>계약 기간</span><div class="seg">'+[1,2,3,4].map(function(y){ return '<button class="'+(U.rn.y===y?'on':'')+'" onclick="U.rn.y='+y+';R()">'+y+'시즌</button>'; }).join('')+'</div></div>'
+      + '<div class="tac-row"><span>역할 약속</span><div class="seg">'+Object.keys(FM_SR).filter(function(k){ return k!=='yth' || p2.age<=21; }).map(function(k){ return '<button class="'+(U.rn.sr===k?'on':'')+'" onclick="U.rn.sr=\''+k+'\';R()">'+FM_SR[k][0]+'</button>'; }).join('')+'</div></div><p class="note tip" style="margin-left:0">주전 약속은 급여를 더 요구하지만 불만이 사라지고, 백업은 덜 요구하는 대신 오래 못 뛰어도 참습니다. 약속한 만큼 못 뛰면 불만 → 이적 요청으로 이어집니다.</p>'
+      + '<div class="tac-row"><span>계약금</span><div class="seg">'+FM_BONUS.map(function(x,i){ return '<button class="'+(U.rn.bk===i?'on':'')+'" onclick="U.rn.bk='+i+';R()">'+x[2]+'</button>'; }).join('')+'</div></div><p class="note tip" style="margin-left:0">계약금(에이전트 몫 포함)을 한 번에 주면 경기당 급여 요구가 줄어듭니다'+(bonus?' — 지금 '+fmMoney(bonus)+' 한 번 지급':'')+'.</p>'
+      + '<div class="tac-row"><span>바이아웃 조항</span><div class="seg lk">'+FM_RC.map(function(x,i){ return '<button class="'+(U.rn.rc===i?'on':'')+'" onclick="U.rn.rc='+i+';R()">'+x[2]+'</button>'; }).join('')+'</div></div>'
+      + '<label class="fld"><span>경기당 급여 (만 원)</span><input id="rnW" type="number" step="100" min="100" value="'+Math.round(U.rn.w*10000)+'" oninput="U.rn.w=(+this.value||0)/10000"></label><button class="btn sm" style="margin:-4px 0 8px" onclick="U.rn.w='+need+';R()">요구액('+fmPay(need)+')으로 맞추기</button>'
+      + (cap?'<p class="note">급여 예산: 지금 '+fmPay(wn)+' / 상한 '+fmPay(cap)+' — 급여를 올리는 재계약은 상한을 넘을 수 없습니다.</p>':'')
+      + '<button class="btn pri w" onclick="doRenew(\''+pid+'\')">제안하기</button>'); }; R(); };
+doRenew=function(pid){ var r=fmRenew(WW(), U.me, pid, U.rn.y, U.rn.w, U.rn.rc, {sr:U.rn.sr, bk:U.rn.bk, now:NOW()}); save(r.patches||[]).then(function(){ if(r.err){ toast(r.err); R(); } else { toast('재계약 완료 — '+U.rn.y+'시즌 · '+FM_SR[r.sr][0]+(r.bonus?' · 계약금 '+fmMoney(r.bonus):'')); playerOv(pid); } }); };
+
+/* ── 구단: 급여 예산 · 라이벌 · 스태프 ── */
+var _vClub12=vClub; vClub=function(){ if(U.clTab==='staff'){ var t=_vClub12.call(this); var k=t.indexOf('</div>'); return t.slice(0, k).replace(/class="on"/g,'')+v12TabBtn()+'</div>'+vStaff(); }
+  var h=_vClub12(); h=h.replace('유스 아카데미</button>', '유스 아카데미</button>'+v12TabBtn());
+  if((U.clTab||'fin')==='fin'){ var W=WW(), c=ME(), cap=fmWageCap(W,U.me), wn=fmWageNow(W,U.me,NOW()); if(!(c.seen&&c.seen.wage)) setTimeout(function(){ FMS.commit(myPatch({seen:{wage:1}})).catch(function(){}); }, 50);
+    var wc='<div class="card"><div class="h">급여 예산 <small>이사회</small></div>'+(cap?'<div class="kv"><div><b>'+fmPay(wn)+'</b><i>지금 경기당 급여</i></div><div><b>'+fmPay(cap)+'</b><i>상한</i></div><div><b>'+fmPay(Math.max(0,cap-wn))+'</b><i>여유</i></div></div>'+v12Bar(wn/cap*100, wn>cap?'#ff5a78':(wn>cap*.9?'#e8bd50':'#46c882'))+'<p class="note" style="margin:6px 0 0">선수 급여 + 스태프 급여. 상한 = 기본 '+fmPay(FMR.wc_b)+' + 경기장 단계마다 '+fmPay(FMR.wc_st)+' + 지난 시즌 1~3위 0.6억 · 4~6위 0.3억 (시즌 처음 급여보다 0.5억은 늘 여유). 넘으면 급여가 늘어나는 영입 · 재계약을 할 수 없습니다.</p>':'<p class="note">이 리그는 급여 상한이 꺼져 있습니다.</p>')+'</div>';
+    var hu=fmLg(W).filter(function(x){ return x!==U.me && fmHuman(W,x); }), rv=fmRival(W,U.me), rec=(c.dby||{})[rv]||{w:0,d:0,l:0};
+    var rc='<div class="card"><div class="h">라이벌 <small>DERBY</small></div>'+(hu.length?'<p class="note" style="margin:0 0 8px">라이벌과의 공식 경기는 더비 — 홈 관중 수입 +50%, 이기면 승리 수당이 한 번 더. 고르지 않으면 지난 시즌 순위가 가장 가까운 감독 구단입니다.</p><div class="chips">'+hu.map(function(x){ return '<button class="chip '+(rv===x?'on':'')+'" onclick="save(myPatch({rival:\''+x+'\'})).then(R)">'+E(clubNm(x))+'</button>'; }).join('')+'</div>'+(rv?'<p class="note" style="margin:6px 0 0">'+E(clubNm(rv))+'전 더비 전적: '+rec.w+'승 '+rec.d+'무 '+rec.l+'패</p>':''):'<p class="note">다른 감독이 들어오면 라이벌을 정할 수 있습니다.</p>')+'</div>';
+    var k2=h.indexOf('<div class="card"><div class="h">구단 설정</div>'); h=k2>0?h.slice(0,k2)+wc+rc+h.slice(k2):h+wc+rc; }
+  return h; };
+function v12TabBtn(){ return '<button class="'+(U.clTab==='staff'?'on':'')+'" onclick="U.clTab=\'staff\';R()">스태프</button>'; }
+function vStaff(){ var W=WW(), c=ME(); return '<div class="card"><div class="h">스태프 <small>STAFF</small></div><p class="note" style="margin:0 0 8px">고용비는 한 번, 급여는 공식 경기마다(급여 예산에 포함). 단계를 올리면 효과가 커집니다.</p><div class="list">'+Object.keys(FM_STAFF).map(function(k){ var lv=fmStaffLv(c,k), s=FM_STAFF[k], nx=lv<3?FM_STAFF_COST[lv+1]:0;
+    return '<div><span class="g"><b>'+s[0]+' <span class="tag'+(lv?' ok':'')+'">'+(lv?lv+'단계':'없음')+'</span></b><i>'+E(s[1])+(lv?' · 급여 '+fmPay(FM_STAFF_W[lv])+'/경기':'')+'</i></span>'+(lv<3?'<button class="btn sm '+(lv?'':'gold')+'" onclick="v12Hire(\''+k+'\')">'+(lv?'올리기':'고용')+' '+fmMoney(nx)+'</button>':'<span class="tag ok">최고</span>')+'</div>'; }).join('')+'</div></div>'
+  + (fmStaffLv(c,'sc')?'<div class="card"><div class="h">이번 주 스카우트 추천</div>'+v12RecList()+'</div>':''); }
+function v12Hire(k){ dealRun(function(){ return fmStaffHire(WW(), U.me, k, NOW()); }, function(){ return FM_STAFF[k][0]+' — '+fmStaffLv(ME(),k)+'단계'; }); }
+function v12RecList(){ var W=WW(), L=fmScoutRec(W,U.me,NOW()); if(!L.length) return '<div class="empty">예산 안에서 추천할 선수가 없습니다</div>'; return '<div class="list">'+L.map(function(x){ return '<button onclick="playerOv(\''+x.id+'\')">'+posTag(x.p.pos[0])+'<span class="g"><b>'+E(x.p.n)+' <span class="tag '+(x.k==='gem'?'b':'ok')+'">'+x.t+'</span></b><i>'+x.p.age+'세 · 능력 '+Math.round(x.p.ca)+' · 잠재력 '+x.p.pa+' · '+(x.o?E(clubNm(x.o)):'자유계약')+'</i></span><b class="n">'+fmMoney(x.pr)+'</b></button>'; }).join('')+'</div>'; }
+var _vMarket12=vMarket; vMarket=function(){ var h=_vMarket12(); if(U.mkTab!=='sc') return h; var c=ME(), add='<div class="card"><div class="h">스카우트 추천 <small>매주 바뀜</small></div>'+(fmStaffLv(c,'sc')?v12RecList():'<p class="note" style="margin:0">구단 › 스태프에서 스카우트를 고용하면 매주 숨은 유망주 · 가성비 즉시 전력을 추천받고, 추천 선수의 잠재력을 정확히 볼 수 있습니다.</p>')+'</div>'; var k=h.indexOf('<div class="card">'); return k>=0?h.slice(0,k)+add+h.slice(k):h+add; };
+
+/* ── 10. 슈퍼컵 · 경기 정보 ── */
+var _fxInfo12=fxInfo; fxInfo=function(kind, fid, opp){ if(kind==='C' && fid==='S0'){ var S=fmSuper(WW()); return S?{h:S.h, a:S.a, t:'슈퍼컵'}:null; } return _fxInfo12(kind, fid, opp); };
+function scCard(home){ var W=WW(), S=fmSuper(W); if(!S) return ''; var me=U.me, inv=S.h===me||S.a===me, r=S.res; if(home && (!inv || r)) return '';
+  return '<div class="card v12-sc"><div class="h">슈퍼컵 <small>SEASON '+W.world.sn+' 개막전</small></div><div class="list"><div><span class="g"><b>'+E(clubNm(S.h))+(r?' '+r.hg+' : '+r.ag+' ':' vs ')+E(clubNm(S.a))+'</b><i>'+(r?(r.pk?'승부차기 '+r.pk[0]+':'+r.pk[1]+' · ':'')+E(clubNm(r.win===0?r.h:r.a))+' 우승':'지난 시즌 리그 우승 vs 컵 우승 · 우승 상금 '+fmMoney(FMR.sc_w)+' · '+fm12Fmt(S.due)+'까지 치르지 않으면 코치가 치릅니다')+'</i></span>'+(!r&&inv?'<button class="btn sm gold" onclick="preMatch(\'C\',\'S0\')">경기 준비</button>':(r?'<button class="btn sm" onclick="resOv(\'S0\')">기록</button>':''))+'</div></div></div>'; }
+var _vMatch12=vMatch; vMatch=function(){ var h=_vMatch12(); if(U.sub!=='cup') return h; var sc=scCard(false); if(!sc) return h; var k=h.indexOf('<div class="card">'); return k>=0?h.slice(0,k)+sc+h.slice(k):h+sc; };
+
+/* ── 예상 승률 · 코치 조언 · 더비 (경기 준비 창) ── */
+var V12P={};
+function v12Pred(h, a, kind){ var key=h+'|'+a+'|'+kind+'|'+Math.floor(NOW()/600000); if(!V12P[key]){ try{ V12P[key]=fmPredict(WWfresh12(), h, a, NOW(), kind, 30); }catch(e){ V12P[key]={err:1}; } } return V12P[key]; }
+function WWfresh12(){ return WW(); }
+var _preMatch12=preMatch; preMatch=function(kind, fid, opp){ _preMatch12(kind, fid, opp); var f=U.ov; if(typeof f!=='function') return; var I=fxInfo(kind, fid, opp); if(!I) return; U.ov=function(){ var h=f(); try{ var W=WW(), me=U.me, si=I.h===me?0:1, P=v12Pred(I.h, I.a, kind), co=fmStaffLv(ME(),'co'), dby=fmIsDerby(W, I.h, I.a), add='';
+    if(P && !P.err){ var w=si?P.l:P.w, l=si?P.w:P.l; add+='<div class="v12-pred"><div class="v12-pb"><i class="w" style="width:'+w+'%"></i><i class="d" style="width:'+P.d+'%"></i><i class="l" style="width:'+l+'%"></i></div><p class="note" style="margin:4px 0 0">예상 승률(지금 선발 · 컨디션으로 30번 미리 돌려 봄): <b>승 '+w+'%</b> · 무 '+P.d+'% · 패 '+l+'%'+(co?' · 기대 득점 '+P.xg[si]+' : '+P.xg[1-si]:'')+'. 축구라 이변은 있지만, 능력 · 컨디션 · 전술이 좋을수록 확률이 올라갑니다.</p></div>'; }
+    if(dby) add+='<div class="v12-banner b">라이벌 더비 — 이기면 승리 수당이 한 번 더, 홈이면 관중 수입 +50%</div>';
+    if(co){ var o=W.clubs[I.h===me?I.a:I.h], os=fmSquad(W,o.id,NOW()).sort(function(a,b){ return b.ca-a.ca; }), mys=fmStrength(W,me,NOW()), ops=fmStrength(W,o.id,NOW()), rl=(ME().tac||{}).roles||{}, tips=[];
+      tips.push(ops>mys+1?'상대가 더 강합니다 — 수비적 멘탈리티 · 낮은 라인으로 역습을 노려 보세요':(mys>ops+1?'우리가 더 강합니다 — 공격적으로 밀어붙여도 좋습니다':'전력이 비슷합니다 — 컨디션이 좋은 선수로 선발을 채우세요'));
+      if(!Object.keys(rl).some(function(k){ return rl[k]; })) tips.push('역할이 비어 있습니다 — 전술 › 추천 역할 채우기');
+      if(co>=2 && os[0]) tips.push('경계 대상: '+os[0].n+'('+os[0].pos[0]+' · 능력 '+Math.round(os[0].ca)+') — 상대별 지시로 마크를 붙여 보세요');
+      if(co>=3){ var tired=lineup().xi.map(function(id){ return lineup().by[id]; }).filter(function(p){ return p && p.cond<70; }); if(tired.length) tips.push('지친 선발 '+tired.length+'명: '+tired.slice(0,3).map(function(p){ return p.n; }).join(', ')); }
+      add+='<div class="card v12-co"><div class="h">수석코치 조언 <small>'+co+'단계</small></div><ul>'+tips.map(function(t){ return '<li>'+E(t)+'</li>'; }).join('')+'</ul></div>'; }
+    var k=h.indexOf('<p class="note">상대 '); return k>0?h.slice(0,k)+add+h.slice(k):h; }catch(e){ return h; } }; R(); };
+
+/* ── 경기 해설 (결과 창) ── */
+var _resOv12=resOv; resOv=function(fid){ _resOv12(fid); var f=U.ov; if(typeof f!=='function') return; U.ov=function(){ var h=f(); try{ var x=fmRes(WW(),fid); if(!x) return h; var si=x.a===U.me?1:0, n=fmResNote(x, si); if(!n) return h; var add='<div class="v12-banner b">'+E(n)+'</div>'; var k2=h.indexOf('<div class="sbar">'); return k2>0?h.slice(0,k2)+add+h.slice(k2):h; }catch(e){ return h; } }; R(); };
+
+/* ── 12. 주간 리그 신문 · 이미지 공유 ── */
+function newsOv(){ var N=fmNews(WW(), NOW()); U.ov=function(){ return sheet('<div class="h">'+E(N.title)+' <small>시즌 '+N.sn+' · '+E(N.date)+'</small></div>'+(N.items.length?N.items.map(function(x){ return '<div class="v12-news"><em>'+E(x.h)+'</em><p>'+E(x.t)+'</p></div>'; }).join(''):'<div class="empty">이번 주 소식이 아직 없습니다</div>')+'<button class="btn pri w" style="margin-top:10px" onclick="newsShare()">이미지로 공유 (카톡 등)</button><p class="note">최근 7일의 공식 경기 · 이적 · 기록으로 만듭니다.</p>'); }; R(); }
+function newsCanvas(N){ var cv=document.createElement('canvas'), w=1080, h=1350, x=cv.getContext('2d'); cv.width=w; cv.height=h; x.fillStyle='#0B0C10'; x.fillRect(0,0,w,h); x.fillStyle='#C8A24A'; x.fillRect(0,0,w,14);
+  x.fillStyle='#F4F1E8'; x.font='bold 64px Pretendard, sans-serif'; x.fillText(N.title, 64, 130); x.font='32px Pretendard, sans-serif'; x.fillStyle='#9aa0ad'; x.fillText('시즌 '+N.sn+' · '+N.date, 64, 182);
+  var y=260, wrap=function(t, size, col, maxW){ x.font=size; x.fillStyle=col; var line='', out=[]; t.split('').forEach(function(ch){ var test=line+ch; if(x.measureText(test).width>maxW && line){ out.push(line); line=ch; } else line=test; }); if(line) out.push(line); return out; };
+  N.items.slice(0,7).forEach(function(it){ if(y>h-120) return; x.fillStyle='#C8A24A'; x.font='bold 34px Pretendard, sans-serif'; x.fillText(it.h, 64, y); y+=52; wrap(it.t, '34px Pretendard, sans-serif', '#F4F1E8', w-128).slice(0,3).forEach(function(l){ x.fillStyle='#F4F1E8'; x.font='34px Pretendard, sans-serif'; x.fillText(l, 64, y); y+=48; }); y+=30; });
+  x.fillStyle='#5b6070'; x.font='28px Pretendard, sans-serif'; x.fillText('JEMIRO MANAGER', 64, h-60); return cv; }
+function newsShare(){ var N=fmNews(WW(), NOW()), cv=newsCanvas(N); cv.toBlob(function(b){ if(!b){ toast('이미지를 만들지 못했습니다'); return; } var file=new File([b], 'jemiro-news.png', {type:'image/png'});
+  if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], title:N.title}).catch(function(){}); return; } var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='jemiro-news.png'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('이미지를 저장했습니다'); }, 'image/png'); }
+
+/* ── 13. 관전: 경기 중인 감독이 15초마다 상황을 올리고(fm_live/구단), 다른 감독은 보고 응원을 남긴다 ── */
+var LV12={t:0, rx:{}, list:[], lt:0};
+function liveSnap(){ var Lv=U.live, M=Lv.M; return {fid:Lv.fid, kind:Lv.kind, h:M.T[0].cid||'', a:M.T[1].cid||'', hn:M.T[0].name, an:M.T[1].name, by:U.me, mgr:(ME().mgr||{}).n||'', min:M.min, sc:M.score.slice(), done:!!M.done, at:Date.now(), ev:M.ev.filter(function(e){ return /goal|rc|yc|inj|save|post|ht|ko|et|pen/.test(e.t); }).slice(-10).map(function(e){ return {m:e.m, t:e.t, s:e.s, x:String(e.txt||'').slice(0,90)}; })}; }
+function liveCast(force){ var Lv=U.live; if(!Lv || !U.me || FMS.local) return; var now=Date.now(); if(!force && now-LV12.t<15000 && !Lv.M.done) return; if(Lv.M.done && Lv.castDone) return; LV12.t=now; if(Lv.M.done) Lv.castDone=1;
+  var snap=liveSnap(); if(!Lv.castInit){ Lv.castInit=1; snap.rx={}; FMS.call('POST','/kt_docs',[{coll:'fm_live', id:U.me, data:snap}], {'Prefer':'resolution=merge-duplicates,return=minimal'}).catch(function(){}); return; }
+  FMS.call('POST','/rpc/kt_merge',{_coll:'fm_live', _id:U.me, _patch:snap}).catch(function(){});
+  FMS.call('GET','/kt_docs?select=data&coll=eq.fm_live&id=eq.'+encodeURIComponent(U.me)).then(function(r){ var rx=(r&&r[0]&&r[0].data&&r[0].data.rx)||{}; Object.keys(rx).forEach(function(k){ if(LV12.rx[k] || !rx[k] || rx[k].t<(Lv.castAt||0)) return; LV12.rx[k]=1; toast(rx[k].n+' 감독: '+rx[k].e); }); }).catch(function(){}); }
+var _tick12=tick; tick=function(){ _tick12(); try{ if(U.live){ if(!U.live.castAt) U.live.castAt=Date.now(); liveCast(); } }catch(e){} };
+var _finishLive12=finishLive; finishLive=function(){ try{ if(U.live && U.live.castInit){ liveCast(true); } }catch(e){} return _finishLive12(); };      /* 빠른 진행(바로 결과)은 올리지 않는다 */
+function liveList(){ if(FMS.local || !FMS.cfg || !FMS.cfg.url) return Promise.resolve([]); var since=new Date(Date.now()-12*60000).toISOString(); return FMS.call('GET','/kt_docs?select=id,data,updated_at&coll=eq.fm_live&updated_at=gte.'+encodeURIComponent(since)).then(function(r){ LV12.list=(r||[]).map(function(x){ return x.data; }).filter(function(d){ return d && !d.done && d.by!==U.me; }); LV12.lt=Date.now(); return LV12.list; }).catch(function(){ return []; }); }
+function liveCard(){ if(Date.now()-LV12.lt>60000 && !LV12.busy){ LV12.busy=1; liveList().then(function(L){ LV12.busy=0; if(L.length && U.tab==='home' && !U.ov) R(); }); } var L=LV12.list; if(!L.length) return '';
+  return '<div class="card v12-live"><div class="h">지금 경기 중 <small>LIVE</small></div><div class="list">'+L.map(function(d){ return '<button onclick="watchOv(\''+d.by+'\')"><span class="g"><b>'+E(d.hn)+' '+d.sc[0]+' : '+d.sc[1]+' '+E(d.an)+'</b><i>'+E(d.mgr)+' 감독 · '+d.min+'분</i></span><span class="tag ok">관전</span></button>'; }).join('')+'</div></div>'; }
+var WT12={id:'', d:null, t:null};
+function watchOv(by){ WT12.id=by; WT12.d=null; var poll=function(){ if(WT12.id!==by) return; FMS.call('GET','/kt_docs?select=data&coll=eq.fm_live&id=eq.'+encodeURIComponent(by)).then(function(r){ WT12.d=r&&r[0]&&r[0].data||null; if(U.ov && U.ov.watch) R(); }).catch(function(){}); clearTimeout(WT12.t); if(!(WT12.d&&WT12.d.done)) WT12.t=setTimeout(poll, 4000); };
+  var f=function(){ var d=WT12.d; if(!d) return sheet('<div class="h">관전</div><div class="empty">불러오는 중…</div>');
+    return sheet('<div class="h">관전 <small>'+(d.done?'경기 끝':'LIVE · 15초마다 갱신')+'</small></div><div class="vs"><div class="tm"><b>'+E(d.hn)+'</b></div><div class="mid" style="font-size:30px">'+d.sc[0]+' : '+d.sc[1]+'</div><div class="tm"><b>'+E(d.an)+'</b></div></div><p class="note" style="text-align:center">'+d.min+'분 · '+E(d.mgr)+' 감독이 지휘 중</p>'
+      + '<div class="list">'+(d.ev||[]).slice().reverse().map(function(e){ return '<div><span class="g"><b>'+e.m+'\'</b><i>'+E(e.x)+'</i></span></div>'; }).join('')+'</div>'
+      + '<div class="chips" style="margin-top:10px">'+['👏','🔥','😱','😂','💪'].map(function(e){ return '<button class="chip" onclick="watchRx(\''+by+'\',\''+e+'\')" style="font-size:22px">'+e+'</button>'; }).join('')+'</div><p class="note">응원을 누르면 경기 중인 감독 화면에 뜹니다.</p>'); };
+  f.watch=1; U.ov=f; R(); poll(); }
+function watchRx(by, e){ var k='r'+Date.now().toString(36)+(U.me||''), p={rx:{}}; p.rx[k]={n:(ME()&&ME().mgr&&ME().mgr.n)||'관중', e:e, t:Date.now()}; FMS.call('POST','/rpc/kt_merge',{_coll:'fm_live', _id:by, _patch:p}).then(function(){ toast('응원을 보냈습니다 '+e); }).catch(function(){ toast('보내지 못했습니다'); }); }
+var _closeOv12=closeOv; closeOv=function(){ WT12.id=''; clearTimeout(WT12.t); return _closeOv12(); };
+
+/* ── 14. 체크리스트 · 홈 카드 ── */
+function ckCard(){ var W=WW(); if(!U.me) return ''; var k='fm_ck_'+U.me+'_'+W.world.seed, off=0; try{ off=+localStorage.getItem(k)||0; }catch(e){} if(off) return ''; var L=fmChecklist(W,U.me,NOW()), n=L.filter(function(x){ return x.ok; }).length; if(n===L.length) return '';
+  return '<div class="card v12-ck"><div class="h">감독 체크리스트 <small>'+n+' / '+L.length+'</small></div><div class="list">'+L.map(function(x){ return '<button onclick="'+x.go+'"><span class="v12c '+(x.ok?'ok':'')+'">'+(x.ok?'✓':'')+'</span><span class="g"><b>'+E(x.t)+'</b><i>'+E(x.d)+'</i></span></button>'; }).join('')+'</div><button class="btn sm" style="margin-top:6px" onclick="try{localStorage.setItem(\''+k+'\',\'1\')}catch(e){};R()">숨기기</button></div>'; }
+function newsLine(){ return '<div class="card v12-nl"><button class="btn w" onclick="newsOv()">이번 주 리그 신문 보기</button></div>'; }
+var _vHome12=vHome; vHome=function(){ var h=_vHome12(); if(!U.me) return h; var add=''; try{ add=ckCard()+scCard(true)+liveCard()+injCard(fmSquad(WW(),U.me,NOW()), '부상자 · 복귀 예정')+newsLine(); }catch(e){} if(!add) return h; var k=h.indexOf('<div class="kv"'); return k>0?h.slice(0,k)+add+h.slice(k):add+h; };
+
+/* ── 가이드: 0.12 새 기능 ── */
+(function(){ if(typeof GD_GROUPS==='undefined') return; GD_GROUPS.splice(1,0,['new','새 기능','home',[['v12','0.12 업데이트']]]); GD_SECS.length=0; GD_GROUPS.forEach(function(g){ g[3].forEach(function(s){ GD_SECS.push([s[0], s[1], g[0]]); }); });
+  GD_KEY.v12=function(c){ return ['경기 결과가 능력 · 컨디션 · 전술을 더 잘 따릅니다 — 경기 준비 창의 '+gdB('예상 승률')+'과 결과 창의 '+gdB('경기 해설')+'(기대 득점)로 이유가 보입니다.', '선수마다 '+gdB('성격 · 역할 약속 · 경기 감각')+'이 있고, 못 뛰면 불만 → 약속 대화 → 이적 요청으로 이어집니다.', gdB('급여 상한 · 스태프 · 슈퍼컵 · 라이벌 더비 · 리그 신문 · 관전')+'이 생겼습니다.']; };
+  GD.v12=function(c){ return gdH('경기와 전술')+gdUL(['능력 차이가 결과에 더 크게 반영됩니다(같은 팀에서 능력 7 차이: 강팀 승률 58% → 76%). 슈팅은 조금 늘고 슈팅마다의 득점 확률은 낮아져 이변이 줄었습니다.', '경기 준비 창: '+gdB('예상 승률')+'(지금 선발 · 컨디션으로 30번 미리 돌린 결과). 결과 창: '+gdB('경기 해설')+' — 기대 득점(xG) · 점유율로 실력이었는지 운이었는지 알려 줍니다.', '역할 효과를 줄였습니다(예전엔 역할만으로 30경기 승점 +10). 전술 › '+gdB('추천 역할 채우기')+' 한 번이면 선수에게 맞는 역할이 들어갑니다.'])
+    + gdH('선수')+gdUL([gdB('성격')+' — '+FM_PERS.map(function(x){ return x[1]; }).join(' · ')+'. 출전을 얼마나 참는지 · 사기가 얼마나 흔들리는지 · 재계약 요구가 달라집니다.', gdB('역할 약속')+' — 주전 · 로테이션 · 백업 · 유망주. 주전은 공식 경기 3번, 로테이션 5번, 백업 9번, 유망주 7번 연속 못 뛰면 불만(성격에 따라 ±). 불만이 이어지면 이적 요청.', '불만이 있으면 선수 상세에서 '+gdB('출전 약속')+'(다음 4경기 중 2경기) · '+gdB('설득')+' · '+gdB('이적 허락')+' 중 고릅니다. 약속을 지키면 사기 +8, 어기면 사기 −15와 이적 요청.', gdB('경기 감각')+' 0~100 — 공식 경기에 뛰면 오르고(60분 이상 +14), 하루에 4씩 떨어집니다. 낮으면 경기력이 조금(최대 −3%) 떨어집니다.', gdB('부상')+' — 종류(타박상 · 근육 뭉침 · 햄스트링 · 발목 인대 · 무릎)와 복귀 일시가 선수단 · 홈 · 선수 상세에 나옵니다. 복귀 직후 3일은 다시 다치기 쉽고, 그때 다치면 더 오래 쉽니다(재발).', gdB('임대 보내기')+' — '+FM_LO_AGE+'세 이하를 AI 구단에 보내 시즌 끝까지(최대 '+FM_LO_MAX+'명). 급여는 그쪽이 내고, 돌아올 때 뛴 만큼 성장합니다. 이적시장 기간엔 언제든 불러오기.', gdB('선수 비교')+' — 선수 정보에서 「비교할 선수로 담기」 → 다른 선수 정보에서 「비교」.', gdB('스쿼드 플래너')+' — 선수단 › 스쿼드 플래너: 자리별 인원 · 나이 · 계약, 다음 시즌 보기.'])
+    + gdH('계약 · 돈')+gdUL([gdB('자유계약 선수도 나이를 먹습니다')+' — 31세부터 해마다 신체, 34세부터 기술이 떨어집니다. 노장 자유계약은 이적료가 싼 대신 급여를 많이(31세 1.15배 ~ 36세 이상 1.9배), 계약은 짧게(31~32세 2시즌 · 33세 이상 1시즌) 요구합니다.', gdB('급여 상한')+' — 이사회가 정한 경기당 급여 한도(기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+' + 지난 시즌 상위권 보너스, 시즌 처음 급여보다 0.5억은 여유). 넘으면 급여가 늘어나는 영입 · 재계약 · 트레이드 · 스태프 고용을 할 수 없습니다.', gdB('재계약')+'에서 역할 약속과 계약금(소액 · 큼)을 고릅니다. 계약금을 주면 경기당 급여 요구가 5~10% 줄어듭니다.', gdB('스태프')+' — 구단 › 스태프: 수석코치(경기 전 조언 · 2단계부터 전술 이해도 +1), 피지오(부상 기간 −8%/단계 · 재발 위험 기간 단축), 스카우트(매주 추천 선수). 고용비 '+FM_STAFF_COST.slice(1).map(fmMoney).join(' · ')+', 급여는 공식 경기마다.'])
+    + gdH('리그')+gdUL([gdB('슈퍼컵')+' — 시즌 2부터 개막전: 지난 시즌 리그 우승 vs 컵 우승(같으면 리그 2위). 시즌 3일째까지 감독이 치르고, 지나면 코치가 치릅니다. 우승 상금 '+fmMoney(FMR.sc_w)+'.', gdB('라이벌 더비')+' — 구단 › 재정에서 라이벌 감독 구단을 고릅니다(안 고르면 지난 시즌 순위가 가장 가까운 감독). 더비에서 홈 관중 수입 +50%, 이기면 승리 수당 한 번 더.', gdB('주간 리그 신문')+' — 홈 › 이번 주 리그 신문: 최고의 경기 · 순위 · 오피셜 · 득점 · 부상 소식. 이미지로 카톡에 공유.', gdB('관전')+' — 다른 감독이 경기 중이면 홈에 「지금 경기 중」이 뜹니다. 눌러서 점수 · 주요 장면을 보고 응원을 보내면 상대 화면에 뜹니다.', gdB('감독 체크리스트')+' — 홈에서 놓치기 쉬운 할 일(역할 · 키커 · 훈련 · 재계약 · 급여 예산 · 스태프)을 알려 줍니다.']); };
+  if(typeof GD_WORDS!=='undefined') GD_WORDS.push(['예상 승률','경기 준비 창. 지금 선발 · 컨디션으로 30번 미리 돌린 승 · 무 · 패 확률','v12'],['경기 해설','결과 창. 기대 득점(xG) · 점유율로 이긴 · 진 이유를 한 줄로','v12'],['경기 감각','공식 경기에 뛰면 오르고 하루 4씩 떨어지는 0~100. 낮으면 경기력 조금 하락','v12'],['역할 약속','주전 · 로테이션 · 백업 · 유망주. 못 뛰고 참는 경기 수와 급여 요구가 다름','v12'],['성격','선수 기질. 출전을 참는 정도 · 사기 흔들림 · 재계약 요구가 달라짐','v12'],['급여 상한','이사회가 정한 경기당 급여 한도. 넘는 영입 · 재계약 불가','v12'],['임대 보내기','23세 이하를 AI 구단에 보내 뛰며 성장시키기','v12'],['스태프','수석코치 · 피지오 · 스카우트. 고용비와 경기당 급여','v12'],['슈퍼컵','시즌 개막전. 리그 우승 vs 컵 우승','v12'],['더비','라이벌 감독 구단과의 공식 경기. 관중 수입 · 승리 수당 보너스','v12'],['리그 신문','최근 7일 소식 모음. 이미지 공유','v12'],['관전','다른 감독의 경기를 보며 응원 보내기','v12']); })();
 
 </script>
 </body>
