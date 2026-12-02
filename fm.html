@@ -438,14 +438,15 @@ html{scroll-padding-top:calc(var(--toph) + 8px)}.fe-card{scroll-margin-top:calc(
 .pu-sw:checked{background:var(--grn)}.pu-sw:checked::after{transform:translateX(18px)}
 .pu-hint{display:flex;align-items:center;gap:10px;border-color:rgba(232,189,80,.4)}.pu-hint>div:first-child{flex:1;min-width:0}.pu-hint b{font-size:14px}.pu-hint p{margin:3px 0 0;font-size:12px;color:var(--sub)}
 @media(max-width:400px){.pu-hint{flex-direction:column;align-items:stretch}}
+.ntc-tx{width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:13px;resize:vertical}
 
 </style>
 </head>
 <body>
 <div id="app"></div><div id="toast"></div>
-<script src="fm-players.js?v=0.11.0"></script>
+<script src="fm-players.js?v=0.11.1"></script>
 <script>
-var FM_VER='0.11.0', FM_KITS_V='ca1c811d';
+var FM_VER='0.11.1', FM_KITS_V='ca1c811d';
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -830,7 +831,13 @@ function fmJoinAct(W, me, rid, act, cid, now){ if(fmAdmin(W)!==me) return {err:'
   cid=cid||r.cid; if(fmNameUsed(W,r.n)) return {err:'같은 이름의 감독이 이미 있습니다'};
   if(cid==='new'){ if(!fmCanExpand(W)) return {err:'리그가 최대 '+FM_CLUB_MAX+'구단으로 가득 찼습니다'}; var ex=fmExpand(W, r.n, r.pin, r.nm, now, me); q[rid]=null; ex.patches[1].patch.req=q; return {cid:ex.cid, expand:1, patches:ex.patches}; }
   var c=W.clubs[cid]; if(!c || !c.ai || c.virt) return {err:'그 구단은 이미 감독이 있습니다. 다른 구단을 골라 주세요'};
-  var jp=fmJoinPatch(W,cid,r.n,r.pin,r.nm,now); jp.patch.mgr.by=me; q[rid]=null; return {cid:cid, patches:[jp, {coll:'fm_world', id:'main', patch:{req:q}}]}; }
+  var jp=fmJoinPatch(W,cid,r.n,r.pin,r.nm,now); jp.patch.mgr.by=me; q[rid]=null; return {cid:cid, patches:[jp, {coll:'fm_world', id:'main', patch:{req:q}}].concat(fmJoinNews(W, cid, r.n, r.nm||c.nm, now))}; }
+/* 관리자 전체 공지 (v0.11.1) — 모든 감독 구단 받은편지함에 같은 키로 넣는다(휴대폰 알림 '리그 공지'로도 간다) */
+var FM_NTC_MAX=200;
+function fmNotice(W, me, text, now){ if(fmAdmin(W)!==me) return {err:'관리자만 보낼 수 있습니다'}; text=String(text||'').replace(/\s+/g,' ').trim(); if(text.length<2) return {err:'공지 내용을 적어 주세요'}; if(text.length>FM_NTC_MAX) return {err:'공지는 '+FM_NTC_MAX+'자까지입니다'};
+  var k='mntc'+now.toString(36), out=[]; fmLg(W).forEach(function(cid){ if(!fmHuman(W,cid)) return; var ib={}; ib[k]={t:now, k:'notice', x:text, by:me}; out.push({coll:'fm_club', id:cid, patch:{inbox:ib}}); }); return {patches:out, n:out.length}; }
+/* 새 감독 합류 소식 — 다른 감독 구단 받은편지함(휴대폰 알림 '리그 일정'으로도 간다) */
+function fmJoinNews(W, cid, name, nm, now){ var out=[], k='mjoin'+cid+now.toString(36); fmLg(W).forEach(function(o){ if(o===cid || !fmHuman(W,o)) return; var ib={}; ib[k]={t:now, k:'league', x:fmJosa('새 감독 합류 — '+name+' 감독이 '+nm+'을(를) 맡았습니다.')}; out.push({coll:'fm_club', id:o, patch:{inbox:ib}}); }); return out; }
 function fmReqCancel(W, rid, ph){ var r=(W.world.req||{})[rid], q={}; if(!r || r.pin!==ph) return {patches:[]}; q[rid]=null; return {patches:[{coll:'fm_world', id:'main', patch:{req:q}}]}; }
 /* ── 리그 확장 (v0.8): 빈 구단이 없어도 새 구단을 창단해 바로 참가. 이번 시즌 일정에는 새 구단과의 홈·원정 경기만 덧붙는다 ── */
 var FM_CLUB_MAX=30;
@@ -848,7 +855,7 @@ function fmExpand(W, name, ph, nm, now, by){ var w=W.world, lg=fmLg(W), no=lg.le
   var W2={world:w, clubs:Object.assign({}, W.clubs)}; W2.clubs[cid]=club; var ct=fmContractsInit(W2, cid, now); for(k in ct) Object.assign(club.pl[k], ct[k]);
   club.inbox=fmMsg(now,'hello',name+' 감독님, '+club.nm+' 창단을 환영합니다. 리그의 모든 구단과 홈·원정 경기가 일정에 들어갔습니다. 전술 탭에서 선발을 확인하고 첫 경기를 시작해 보세요.');
   var out=[{coll:'fm_club', id:cid, patch:club}, {coll:'fm_world', id:'main', patch:{xclubs:(w.xclubs||[]).concat([cid])}}];
-  lg.forEach(function(c){ if(fmHuman(W,c)) out.push({coll:'fm_club', id:c, patch:{inbox:fmMsg(now+1,'match','새 구단 '+club.nm+'('+name+' 감독)이 리그에 합류했습니다. 홈·원정 2경기가 내 일정에 추가됩니다.')}}); });
+  lg.forEach(function(c){ if(fmHuman(W,c)) out.push({coll:'fm_club', id:c, patch:{inbox:fmMsg(now+1,'league','새 구단 '+club.nm+'('+name+' 감독)이 리그에 합류했습니다. 홈·원정 2경기가 내 일정에 추가됩니다.')}}); });
   return {cid:cid, patches:out}; }
 /* 관리자: 승인 해제 — 구단은 AI 가 맡고 선수단은 그대로 남는다 */
 function fmKick(W, me, cid, now){ if(fmAdmin(W)!==me) return {err:'관리자만 할 수 있습니다'}; if(cid===me) return {err:'관리자 본인은 해제할 수 없습니다'}; var c=W.clubs[cid]; if(!c || c.ai) return {err:'감독이 없는 구단입니다'};
@@ -917,6 +924,11 @@ function fmCup(W){ var w=W.world, o=w.cup||[], cur=[], i, rounds=[], r=0, draw=!
     else for(i=0;i<next.length;i+=2) cur.push([next[i],next[i+1]]);
     r++; if(draw) rounds[r-1].next=!!(next.every(function(x){ return !!x; })); }
   rounds.forEach(function(rd,k){ if(k>0 && draw) rd.drawn=!!rounds[k-1].next; }); return rounds; }
+/* 컵 다음 라운드 추첨이 나오면 그 라운드에 오른 감독 구단에 한 번 알린다 (v0.11.1). 받은편지함 키가 시즌 · 라운드로 정해져 있어 여러 기기가 동시에 알려도 한 번만 들어간다 */
+function fmCupAnnounce(W, now){ var w=W.world; if(!w || !w.cupDraw) return null; var cup=fmCup(W), r=-1; cup.forEach(function(rd,i){ if(rd.length && rd.every(function(t){ return t.h!==undefined && t.a!==undefined; })) r=i; });
+  if(r<1) return null; var key=(+w.sn||1)*100+r; if((+w.cupAnn||0)>=key) return null; var nm=fmCupName(cup,r), out=[{coll:'fm_world', id:'main', patch:{cupAnn:key}}];
+  cup[r].forEach(function(t){ [[t.h,t.a,'홈'],[t.a,t.h,'원정']].forEach(function(x){ var me=x[0], op=x[1]; if(!me || !fmHuman(W,me)) return; var ib={}; ib['mcup'+(+w.sn||1)+'_'+r]={t:now, k:'cup', x:fmJosa('컵 '+nm+' 추첨 — '+(op&&W.clubs[op]?W.clubs[op].nm+'과(와) '+x[2]+' 경기':'부전승으로 다음 라운드'))}; out.push({coll:'fm_club', id:me, patch:{inbox:ib}}); }); });
+  return out; }
 function fmCupName(rounds, r){ var left=rounds.length-r; return left===1?'결승':left===2?'준결승':left===3?'8강':left===4?'16강':'32강'; }
 function fmScorers(W){ var g={}, a={}, rr=(W.res&&W.res.r)||{}; for(var fid in rr){ var x=rr[fid]; if(!x||!x.sc) continue; x.sc.forEach(function(s){ g[s[2]]=(g[s[2]]||0)+1; if(s[3]) a[s[3]]=(a[s[3]]||0)+1; }); } return {g:g, a:a}; }
 function fmSeed(W, fid){ return 'm|'+W.world.seed+'|'+W.world.sn+'|'+fid; }
@@ -2233,7 +2245,7 @@ function admOv(){ U.ov=function(){ var W=WW(); if(!isAdm()) return sheet('<div c
     + '<div class="h" style="font-size:13px;margin-top:18px">승인된 감독 <small>'+hu.length+'</small></div><div class="list adm-l">'+huH+'</div>'
     + '<div class="h" style="font-size:13px;margin-top:18px">올린 선수 사진 <small>'+Object.keys(FMF.idx).length+'장</small></div><button class="btn w" onclick="admPhOv()">모아 보기 · 삭제</button>'
     + '<div class="h" style="font-size:13px;margin-top:18px">경기권 <small>리그 · 컵 · 챔스 공식 경기</small></div><div class="kt-lab">최대 보유</div><div class="seg">'+[4,5,6,8].map(function(n){ return '<button class="'+((W.world.set.perDay||4)===n?'on':'')+'" onclick="admPerDay('+n+')">'+n+'장</button>'; }).join('')+'</div><div class="kt-lab" style="margin-top:8px">충전 간격</div><div class="seg">'+FM_TK_H.map(function(h){ return '<button class="'+(fmTkH(W)===h?'on':'')+'" onclick="admTkH('+h+')">'+h+'시간</button>'; }).join('')+'</div><p class="note">공식 경기를 시작할 때 1장씩 씁니다(친선전 · 래더 · 원정 투어는 쓰지 않음). '+fmTkH(W)+'시간마다 1장씩 최대 '+(W.world.set.perDay||4)+'장까지 쌓입니다. 선수 컨디션은 시간당 약 '+FM_REC+'%씩 회복되므로 몰아서 치르면 뒤쪽 경기일수록 불리합니다.</p>'
-    + '<div class="h" style="font-size:13px;margin-top:18px">경기 후 회복 <small>연속 경기 부담</small></div><div class="seg">'+[[0,'기본'],[.4,'보통'],[.6,'빠름']].map(function(x){ return '<button class="'+(fmRecK(W)===x[0]?'on':'')+'" onclick="admRec('+x[0]+')">'+x[1]+'</button>'; }).join('')+'</div><p class="note">「기본」은 경기에서 잃은 컨디션이 시간으로만 회복됩니다. 「보통」·「빠름」은 경기가 끝나자마자 잃은 컨디션의 40% · 60%를 바로 되찾아, 여러 경기를 이어서 해도 덜 불리합니다. 바꾼 뒤 치르는 경기부터 적용됩니다.</p>'); }; R(); }
+    + '<div class="h" style="font-size:13px;margin-top:18px">경기 후 회복 <small>연속 경기 부담</small></div><div class="seg">'+[[0,'기본'],[.4,'보통'],[.6,'빠름']].map(function(x){ return '<button class="'+(fmRecK(W)===x[0]?'on':'')+'" onclick="admRec('+x[0]+')">'+x[1]+'</button>'; }).join('')+'</div><p class="note">「기본」은 경기에서 잃은 컨디션이 시간으로만 회복됩니다. 「보통」·「빠름」은 경기가 끝나자마자 잃은 컨디션의 40% · 60%를 바로 되찾아, 여러 경기를 이어서 해도 덜 불리합니다. 바꾼 뒤 치르는 경기부터 적용됩니다.</p>'+(typeof admNoticeHtml==='function'?admNoticeHtml():'')); }; R(); }
 function admRec(v){ admRun(function(W){ return fmSetRec(W, U.me, v); }, '경기 후 회복을 바꿨습니다'); }
 function admPerDay(n){ admRun(function(W){ return fmSetPerDay(W, U.me, n); }, '경기권 최대 보유를 '+n+'장으로 바꿨습니다'); }
 function admTkH(h){ admRun(function(W){ return fmSetTkH(W, U.me, h); }, '경기권 충전 간격을 '+h+'시간으로 바꿨습니다'); }
@@ -2264,8 +2276,8 @@ function vHome(){ var W=WW(), c=ME(), nx=fmNextFx(W,U.me), T=fmTable(W), my=T.fi
   var nw=fmNews(W,U.me,NOW()), nwC=nw.length?'<div class="card"><div class="h">리그 소식 <small>최근 3일</small></div>'+nw.map(function(m){ return '<div class="msg"><b'+(m.me?' style="color:var(--gold)"':'')+'>'+E(m.x)+'</b><time>'+ago(m.t)+'</time></div>'; }).join('')+'</div>':'';
   var tb='<div class="card"><div class="h">리그 순위 <span class="sp"></span><button onclick="U.sub=\'tb\';go(\'match\')">전체 보기 ›</button></div>'+tableHtml(T, Math.max(0,Math.min(my-2,T.length-5)), 5)+'</div>';
   var ib=Object.keys(c.inbox||{}).map(function(k){ return c.inbox[k]; }).filter(Boolean).sort(function(a,b){ return b.t-a.t; }).slice(0,8);
-  var MK={adm:['승인','admOv()'], contract:['계약','U.sqSort=\'ct\';go(\'squad\')'], transfer:['이적','U.mkTab=\'au\';go(\'market\')'], youth:['유스','U.clTab=\'acad\';go(\'club\')'], friendly:['친선전','U.sub=\'fr\';go(\'match\')'], season:['시즌','U.sub=\'tb\';go(\'match\')'], match:['경기','U.sub=\'fx\';go(\'match\')']};
-  var news='<div class="card"><div class="h">소식 <small>누르면 바로 이동</small></div>'+(ib.length?ib.map(function(m){ var k=MK[m.k]; return '<div class="msg k-'+E(m.k||'')+'"'+(k?' onclick="'+k[1]+'" style="cursor:pointer"':'')+'>'+(k?'<em>'+k[0]+'</em>':'')+'<b>'+E(m.x)+'</b><time>'+ago(m.t)+(k?' · 보기 ›':'')+'</time></div>'; }).join(''):'<div class="empty">아직 소식이 없습니다</div>')+'</div>';
+  var MK={adm:['승인','admOv()'], contract:['계약','U.sqSort=\'ct\';go(\'squad\')'], transfer:['이적','U.mkTab=\'au\';go(\'market\')'], youth:['유스','U.clTab=\'acad\';go(\'club\')'], friendly:['친선전','U.sub=\'fr\';go(\'match\')'], season:['시즌','U.sub=\'tb\';go(\'match\')'], match:['경기','U.sub=\'fx\';go(\'match\')'], cup:['컵','U.sub=\'cup\';go(\'match\')'], league:['리그','U.sub=\'tb\';go(\'match\')'], notice:['공지','']};
+  var news='<div class="card"><div class="h">소식 <small>누르면 바로 이동</small></div>'+(ib.length?ib.map(function(m){ var k=MK[m.k]; return '<div class="msg k-'+E(m.k||'')+'"'+(k&&k[1]?' onclick="'+k[1]+'" style="cursor:pointer"':'')+'>'+(k?'<em>'+k[0]+'</em>':'')+'<b>'+E(m.x)+'</b><time>'+ago(m.t)+(k&&k[1]?' · 보기 ›':'')+'</time></div>'; }).join(''):'<div class="empty">아직 소식이 없습니다</div>')+'</div>';
   var au=fmAuctions(W,true).filter(function(a){ return a.b[U.me]; }), aux=au.length?'<div class="card"><div class="h">내 입찰 <span class="sp"></span><button onclick="U.mkTab=\'au\';go(\'market\')">경매 보기 ›</button></div><div class="list">'+au.map(function(a){ var lead=a.top&&a.top.cid===U.me; return '<div><span class="g"><b>'+E(fmBase(a.pid).n)+'</b><i>'+left(a.end)+' · 최고 '+fmMoney(a.top.amt)+'</i></span><span class="tag '+(lead?'ok':'r')+'">'+(lead?'최고가':'밀림')+'</span></div>'; }).join('')+'</div></div>':'';
   return '<div class="grid g2"><div>'+hero+kv+todayCard()+msC+aux+tb+'</div><div>'+news+nwC+'<div class="card"><div class="h">바로 가기</div><div class="chips" style="margin:0"><button class="chip" onclick="guideOv()">게임 가이드</button><button class="chip" onclick="U.sub=\'cup\';go(\'match\')">컵 대회</button><button class="chip" onclick="U.sub=\'fr\';go(\'match\')">친선전 도전</button><button class="chip" onclick="U.sub=\'rk\';go(\'match\')">득점 · 감독 랭킹</button><button class="chip" onclick="chalGo(\'ld\')">도전 래더</button><button class="chip" onclick="chalGo(\'tour\')">원정 투어</button></div></div></div></div>'; }
 function claimMs(k){ var r=fmMissionClaim(WW(),U.me,k,NOW()); if(r.err) return toast(r.err); save(r.patches).then(function(){ toast('미션 보상 '+fmMoney(r.r)+'을 받았습니다'); try{ [659,784,1047].forEach(function(f,i){ sndTone(f,i*0.09,0.35,0.05,'triangle'); }); }catch(e){} R(); }); }
@@ -2666,6 +2678,7 @@ function housekeep(){ var W=WW(), now=NOW(); if(!W||!W.world) return Promise.res
   var achStep=function(){ if(!U.me) return; var a=fmAchNew(WW(), U.me, NOW()); if(a){ toast('업적 달성 — '+a.list.map(function(x){ return x[1]; }).join(', ')); return FMS.commit(a.patches); } }; steps.push(function(){ var c3=U.me&&WW().clubs[U.me], ib=(c3&&c3.inbox)||{}, ks=Object.keys(ib).filter(function(k){ return ib[k]; }); if(ks.length<=60) return; ks.sort(function(x,y){ return (ib[y].t||0)-(ib[x].t||0); }); var q={inbox:{}}; ks.slice(40).forEach(function(k){ q.inbox[k]=null; }); return FMS.commit(myPatch(q)); });
   steps.push(function(){ if(!U.me || !FMS.nulls) return; var k='fm_cpt|'+U.me, last=0; try{ last=+localStorage.getItem(k)||0; }catch(e){} if(NOW()-last<86400000) return; var W5=WW(), jobs=[], cx={sn:W5.world.sn, sAt:W5.world.sAt||0, now:NOW()}, rb=W5.resDocs&&W5.resDocs['s'+W5.world.sn]; if(FMS.nulls(W5.clubs[U.me])>=40 || FMS.foldable(W5.clubs[U.me],cx)>=20) jobs.push(FMS.compact('fm_club',U.me,40,cx)); if(FMS.nulls(W5.market)>=150) jobs.push(FMS.compact('fm_market','main',150)); if(rb && FMS.nulls(rb)>=60) jobs.push(FMS.compact('fm_res','s'+W5.world.sn,60)); try{ localStorage.setItem(k,String(NOW())); }catch(e){} return Promise.all(jobs).catch(function(){}); });      /* 지운 항목 정리 · 지난 시즌 장부 접기 (하루 한 번) */
   steps.push(function(){ if(!U.me || typeof fmAchTopUp!=='function') return; var t=fmAchTopUp(WW(), U.me, NOW()); if(t){ toast('업적 상금 상향 — 차액 '+fmMoney(t.add)+' 지급'); return FMS.commit(t.patches); } }); steps.push(achStep); steps.push(achStep);
+  steps.push(function(){ var ca=fmCupAnnounce(WW(), NOW()); if(ca) return FMS.commit(ca).catch(function(){}); });      /* 컵 추첨 소식 (v0.11.1) */
   return steps.reduce(function(p,f){ return p.then(f); }, Promise.resolve()); }
 var _view=view; view=function(){ return U.live?vLive():_view(); };
 function boot(){ var pack=window.FM_PACK; FM_REAL=!!(pack&&pack.length); if(!FM_REAL) pack=fmFakePack(520); fmLoadPack(pack);
@@ -3012,7 +3025,7 @@ GD.market=function(c){ var W0=FM_WIN[0], W1=FM_WIN[1];
 
 GD.push=function(c){ return gdP('구단 탭 › '+gdB('휴대폰 알림')+'에서 「알림 켜기」를 누르고 허용하면, 이 기기로 접속한 구단의 소식이 휴대폰 위쪽에 뜹니다. 다른 감독에게는 내 구단 소식이 가지 않고, 기기마다 따로 켜고 끕니다. 알림을 누르면 그 화면(래더 · 이적시장 · 훈련 등)으로 바로 갑니다.')
   + gdTb(['알림','언제'], PUSH_CATS.map(function(x){ return [gdB(x[1]), x[2]]; }))
-  + gdUL([gdB('밤에는 조용히')+' — 켜 두면 한국 시간 0시 ~ 8시에는 보내지 않습니다(기본으로 켜짐).', '한꺼번에 소식이 3건 이상 오면 한 알림으로 묶어 보냅니다. 경기권 알림은 새것이 오면 앞의 것을 바꿉니다.', '이 기기에서 나가면 그 기기 알림도 꺼집니다.'])
+  + gdUL([gdB('모두에게 가는 소식')+' — 리그 공지 · 셔플 드래프트 방 열림 · 이적시장 열림 · 데드라인 데이 · 리그 마감 하루 전 · 매일 아침 8시 오늘 할 일(월요일엔 새 주간 챌린지)은 알림을 켠 모든 감독에게 갑니다. 나머지는 내 구단 소식만.', '관리자는 감독 승인 · 관리 › '+gdB('전체 공지')+'로 모든 감독에게 공지를 보낼 수 있습니다(홈 › 소식에도 올라갑니다).', gdB('밤에는 조용히')+' — 켜 두면 한국 시간 0시 ~ 8시에는 보내지 않고, 그사이 생긴 모두에게 가는 소식은 아침 8시에 보냅니다(기본으로 켜짐).', '한꺼번에 소식이 3건 이상 오면 한 알림으로 묶어 보냅니다. 경기권 알림은 새것이 오면 앞의 것을 바꿉니다.', '이 기기에서 나가면 그 기기 알림도 꺼집니다.'])
   + gdH('아이폰')
   + gdUL(['iOS 16.4 이상, '+gdB('홈 화면에 추가')+'한 앱에서만 받을 수 있습니다: Safari 공유 버튼 → 홈 화면에 추가 → 홈 화면의 FC JEMIRO 아이콘으로 열기 → 매니저 모드 › 구단 › 휴대폰 알림.', '알림이 오지 않으면 아이폰 설정 › 알림 › FC JEMIRO 에서 허용돼 있는지, 집중 모드가 켜져 있지 않은지 확인하세요.'])
   + gdH('안드로이드')
@@ -3886,12 +3899,14 @@ function cvLink(cid, html){ return '<span class="cv-lk" onclick="event.stopPropa
    카카오톡처럼 휴대폰 위쪽에 뜨는 알림. 이 기기에서 접속한 구단(U.me)의 소식만 온다 — 다른 감독에게는 가지 않는다.
    서버: Supabase Edge Function kt-fm-push (기기 등록 · 보내기) + kt_docs 트리거(새 소식) + 5분 크론(경기권 · 훈련)
    아이폰은 홈 화면에 추가한 앱에서만 받을 수 있다(iOS 16.4 이상). 끄기 · 이 기기에서 나가기 · PIN 변경 시 그 기기 알림도 멈춘다. */
-var PUSH_CATS=[['ld','도전 래더','누가 나에게 래더 도전을 하면 결과'],['fr','친선전','누가 나에게 친선전을 걸면 결과'],['match','공식 경기','상대 감독이 나와의 리그 · 컵 · 챔스 경기를 치르면 결과'],['tk','경기권','경기권이 새로 생기면 (가득 차면 따로 알려 줌)'],['trn','훈련 완료','선수 훈련이 끝나 받을 수 있을 때'],['mk','이적시장 새 매물','새 경매가 열리거나 다른 감독이 선수를 판매 목록에 올리면'],['deal','내 거래','입찰이 밀렸을 때 · 내 선수에 입찰 · 트레이드 · 영입 확정'],['club','구단 소식','시즌 · 시상식 · 계약 · 유스 · 가입 신청']];
-var PUSH_ALL=PUSH_CATS.map(function(x){ return x[0]; });
+var PUSH_CATS=[['ntc','리그 공지','관리자가 모든 감독에게 보내는 공지'],['day','오늘 할 일 · 주간 챌린지','매일 아침 8시 새 미션 · 훈련 · 경기권, 월요일엔 새 주간 챌린지 · 달성 · 주간 래더 순위'],['lg','리그 일정','이적시장 열림 · 데드라인 데이 · 리그 마감 하루 전 · 컵 추첨 · 새 감독 합류'],['dr','셔플 드래프트','누가 드래프트 방을 열면 (모두에게) · 내가 들어간 방이 시작되거나 경기가 끝나면'],['ld','도전 래더','누가 나에게 래더 도전을 하면 결과'],['fr','친선전','누가 나에게 친선전을 걸면 결과'],['match','공식 경기','상대 감독이 나와의 리그 · 컵 · 챔스 경기를 치르면 결과'],['tk','경기권','경기권이 새로 생기면 (가득 차면 따로 알려 줌)'],['trn','훈련 완료','선수 훈련이 끝나 받을 수 있을 때'],['mk','이적시장 새 매물','새 경매가 열리거나 다른 감독이 선수를 판매 목록에 올리면'],['deal','내 거래','입찰이 밀렸을 때 · 내 선수에 입찰 · 트레이드 · 영입 확정'],['club','구단 소식','시즌 · 시상식 · 계약 · 유스 · 가입 신청']];
+var PUSH_ALL=PUSH_CATS.map(function(x){ return x[0]; }), PUSH_CV=2;      /* 알림 종류가 늘면 PUSH_CV 를 올린다 — 예전에 켠 기기에도 새 종류를 켜 준다 */
 function pushFn(){ return String(FMS.cfg.url||'').replace(/\/$/,'')+'/functions/v1/kt-fm-push'; }
 function pushCall(b){ return fetch(pushFn(), {method:'POST', headers:{'Content-Type':'application/json', apikey:FMS.cfg.key||'', Authorization:'Bearer '+(FMS.cfg.key||'')}, body:JSON.stringify(b)})
   .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ j=j||{}; j._st=r.status; return j; }); }); }
-function pushSt(){ var s=null; try{ s=JSON.parse(localStorage.getItem('fm_push')||'null'); }catch(e){} s=s||{}; if(!Array.isArray(s.cats)) s.cats=PUSH_ALL.slice(); if(s.quiet==null) s.quiet=true; return s; }
+function pushSt(){ var s=null; try{ s=JSON.parse(localStorage.getItem('fm_push')||'null'); }catch(e){} s=s||{}; if(!Array.isArray(s.cats)) s.cats=PUSH_ALL.slice(); if(s.quiet==null) s.quiet=true;
+  if((+s.cv||1)<PUSH_CV){ ['ntc','day','lg','dr'].forEach(function(k){ if(s.cats.indexOf(k)<0) s.cats.push(k); }); s.cv=PUSH_CV; s.at=0; }      /* v0.11.1 에 생긴 종류는 켜 두고, 서버에도 다시 알린다 */
+  return s; }
 function pushSave(s){ try{ localStorage.setItem('fm_push', JSON.stringify(s)); }catch(e){} }
 function pushPin(){ try{ var s=JSON.parse(localStorage.getItem('fm_me')||'null'); return s&&s.cid===U.me?s.pin:''; }catch(e){ return ''; } }
 function pushEnv(){ var ua=navigator.userAgent||'', ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua) && (navigator.maxTouchPoints||0)>1), sa=!!((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true);
@@ -3907,7 +3922,7 @@ function pushSubscribe(){ var st=pushSt(), me=U.me, pin=pushPin(); if(!me || !pi
       .then(function(sub){ return sub || reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:pushU8(key)}); })
       .then(function(sub){ var j=sub.toJSON?sub.toJSON():sub; return pushCall({act:'sub', cid:me, pin:pin, sub:{endpoint:j.endpoint, keys:j.keys}, cats:st.cats, quiet:st.quiet, ua:navigator.userAgent}).then(function(r){
         if(!r.ok) throw new Error(r._st===403?'PIN 확인에 실패했습니다 — 다시 접속해 주세요':(r._st===404?'서버에 알림 기능이 아직 설치되지 않았습니다':'알림 등록에 실패했습니다'));
-        st.on=1; st.ep=j.endpoint; st.key=key; st.cid=me; st.pin=pin; st.at=Date.now(); pushSave(st); return true; }); }); }); }); }
+        st.on=1; st.ep=j.endpoint; st.key=key; st.cid=me; st.pin=pin; st.cv=PUSH_CV; st.at=Date.now(); pushSave(st); return true; }); }); }); }); }
 /* 켜기 (버튼에서 — 아이폰은 사용자가 누른 순간에만 권한을 물을 수 있다) */
 function pushOn(){ var E0=pushEnv(); if(E0.local) return toast('연습(로컬) 리그에서는 알림을 쓸 수 없습니다'); if(!E0.ok) return toast(E0.ios?'홈 화면에 추가한 앱에서 열어 주세요':'이 브라우저는 알림을 지원하지 않습니다');
   var p; try{ p=Notification.requestPermission(); }catch(e){ p=null; } U.pushBusy=1; R();
@@ -3929,7 +3944,7 @@ function pushSync(){ var st=pushSt(), E0=pushEnv(); if(!st.on || E0.local || !E0
 var _setMePu=setMe; setMe=function(cid, pin){ _setMePu(cid, pin); setTimeout(function(){ try{ pushSync(); }catch(e){} }, 0); };      /* 다른 구단으로 접속 · PIN 변경 → 이 기기 등록도 맞춘다 */
 /* 알림을 눌러 들어왔을 때 그 화면으로 */
 function pushGo(k){ if(!U.me || !k) return; U.ov=null;
-  if(k==='ld') return chalGo('ld'); if(k==='fr'){ U.sub='fr'; return go('match'); } if(k==='match'){ U.sub='fx'; return go('match'); }
+  if(k==='ld') return chalGo('ld'); if(k==='dr') return chalGo('dr'); if(k==='lg'){ U.sub='fx'; return go('match'); } if(k==='fr'){ U.sub='fr'; return go('match'); } if(k==='match'){ U.sub='fx'; return go('match'); }
   if(k==='trn'){ U.sqMode='trn'; return go('squad'); } if(k==='mk' || k==='deal'){ U.mkTab='au'; return go('market'); } go('home'); }
 (function(){ try{ var m=/[?&]go=([a-z]+)/.exec(location.search); if(m){ U.pushGo=m[1]; try{ history.replaceState(null,'',location.pathname); }catch(e){} } }catch(e){}
   try{ if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(e){ var d=e.data||{}; if(d.t==='fm-go'){ if(U.me) pushGo(d.k); else U.pushGo=d.k; } }); }catch(e){} })();
@@ -3957,6 +3972,11 @@ function pushHint(){ var E0=pushEnv(), st=pushSt(); if(!U.me || E0.local || st.o
   if(!E0.ok && !E0.ios) return '';
   return '<div class="card pu-hint"><div><b>휴대폰 알림 켜기</b><p>래더 도전 결과 · 경기권 · 이적시장 소식을 휴대폰 위쪽에 바로 받아요.</p></div><div class="pu-b"><button class="btn sm gold" onclick="pushOv()">설정</button><button class="btn sm ghost" onclick="try{localStorage.setItem(\'fm_push_hint\',\'1\')}catch(e){};R()">닫기</button></div></div>'; }
 var _vHomePu=vHome; vHome=function(){ var h=_vHomePu(), add=''; try{ add=pushHint(); }catch(e){} if(!add) return h; var k=h.indexOf('<div class="kv"'); return k>0?h.slice(0,k)+add+h.slice(k):add+h; };
+
+/* ── 관리자: 전체 공지 (v0.11.1) — 모든 감독의 소식함 + 휴대폰 알림 ── */
+function admNoticeHtml(){ return '<div class="h" style="font-size:13px;margin-top:18px">전체 공지 <small>모든 감독</small></div><textarea id="ntcTx" class="ntc-tx" maxlength="'+FM_NTC_MAX+'" rows="3" placeholder="예) 이번 주 토요일 밤 9시에 리그 초기화합니다. 그 전에 시즌 보상을 받아 두세요."></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span class="note" style="flex:1">모든 감독의 홈 › 소식에 올라가고, 휴대폰 알림을 켠 감독에게는 알림으로도 갑니다.</span><button class="btn sm gold" onclick="admNotice()">보내기</button></div>'; }
+function admNotice(){ var el=document.getElementById('ntcTx'), tx=el?el.value:''; if(String(tx).trim().length<2) return toast('공지 내용을 적어 주세요'); if(!confirm('모든 감독에게 이 공지를 보낼까요?\n\n'+String(tx).trim())) return;
+  run(FMS.load()).then(function(W){ var r=fmNotice(W, U.me, tx, NOW()); if(r.err) return toast(r.err); return save(r.patches).then(function(){ toast('공지를 보냈습니다 — 감독 '+r.n+'명'); var e2=document.getElementById('ntcTx'); if(e2) e2.value=''; R(); }); }); }
 
 </script>
 </body>
