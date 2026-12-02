@@ -425,14 +425,27 @@ table.t tr.me td{background:rgba(232,189,80,.09)}table.t td.n{font-family:var(--
 
 /* iPhone 홈 화면 앱 · 상태 표시줄 겹침 (v0.10.9): 위 막대 · 경기 화면 · 창은 상태 표시줄 아래부터, 스크롤로 맞추는 곳은 위 막대 아래로 */
 html{scroll-padding-top:calc(var(--toph) + 8px)}.fe-card{scroll-margin-top:calc(var(--toph) + 8px)}
+/* 휴대폰 알림 (v0.11.0) */
+.pu-st{padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);margin-bottom:6px}.pu-st>b{display:block;font-size:14px}
+.pu-st p{margin:4px 0 10px;font-size:12px;color:var(--sub);line-height:1.55}.pu-st ol{margin:6px 0 6px 18px;padding:0;font-size:12.5px;line-height:1.8}
+.pu-st.ok{border-color:rgba(63,208,138,.45);background:rgba(63,208,138,.07)}.pu-st.ok>b{color:#7be3b0}.pu-st.no{border-color:rgba(232,189,80,.45);background:rgba(232,189,80,.06)}.pu-st.no>b{color:var(--gold)}
+.pu-b{display:flex;gap:8px;flex-wrap:wrap}
+.pu-list{display:flex;flex-direction:column;gap:5px}
+.pu-r{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);cursor:pointer}
+.pu-r>span{flex:1;min-width:0}.pu-r b{display:block;font-size:13px}.pu-r i{display:block;font-style:normal;font-size:11px;color:var(--sub);line-height:1.4}
+.pu-sw{appearance:none;-webkit-appearance:none;flex:none;width:42px;height:24px;border-radius:12px;background:rgba(255,255,255,.14);position:relative;transition:background .2s;cursor:pointer;margin:0}
+.pu-sw::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.pu-sw:checked{background:var(--grn)}.pu-sw:checked::after{transform:translateX(18px)}
+.pu-hint{display:flex;align-items:center;gap:10px;border-color:rgba(232,189,80,.4)}.pu-hint>div:first-child{flex:1;min-width:0}.pu-hint b{font-size:14px}.pu-hint p{margin:3px 0 0;font-size:12px;color:var(--sub)}
+@media(max-width:400px){.pu-hint{flex-direction:column;align-items:stretch}}
 
 </style>
 </head>
 <body>
 <div id="app"></div><div id="toast"></div>
-<script src="fm-players.js?v=0.10.9"></script>
+<script src="fm-players.js?v=0.11.0"></script>
 <script>
-var FM_VER='0.10.9', FM_KITS_V='ca1c811d';
+var FM_VER='0.11.0', FM_KITS_V='ca1c811d';
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -2627,7 +2640,7 @@ function vClub(){ var W=WW(), c=ME(), led=c.led||{}, sum={}, k; for(k in led){ v
   return tabs+'<div class="grid g2"><div><div class="card"><div class="h">재정 <small>FINANCE</small></div><div class="kv" style="margin-bottom:10px"><div><b>'+fmMoney(fmBudget(c))+'</b><i>이적 예산</i></div><div><b>'+fmMoney(fmCommitted(W,U.me))+'</b><i>입찰에 묶인 금액</i></div><div><b>'+fmMoney(fmSquad(W,U.me,NOW()).reduce(function(a,p){ return a+fmValue(p); },0))+'</b><i>선수단 가치</i></div></div><table class="t"><tr><td>시작 자금</td><td class="r">'+fmMoney(c.bud0||0)+'</td></tr>'+Object.keys(LED_KR).filter(function(g){ return sum[g]; }).map(function(g){ return '<tr><td>'+LED_KR[g]+'</td><td class="r" style="color:'+(sum[g]<0?'#ff8fa1':'#7be3b0')+'">'+(sum[g]>0?'+':'')+fmMoney(sum[g])+'</td></tr>'; }).join('')+'</table></div>'
     + insCard() + '<div class="card"><div class="h">역대 시즌</div>'+(hs?'<div class="list">'+hs+'</div>':'<div class="empty">첫 시즌이 진행 중입니다</div>')+'</div></div>'
     + '<div><div class="card"><div class="h">구단 설정</div><label class="fld"><span>구단 이름</span><input id="clNm" maxlength="14" value="'+E(c.nm)+'"></label><div class="chips">'+cols.map(function(x){ return '<button onclick="save(myPatch({col:\''+x+'\'})).then(R)" style="width:34px;height:34px;border-radius:10px;background:'+x+';box-shadow:'+(c.col===x?'0 0 0 3px var(--gold)':'inset 0 0 0 1px rgba(255,255,255,.2)')+'"></button>'; }).join('')+'</div><button class="btn w" onclick="var v=document.getElementById(\'clNm\').value.trim(); if(v) save(myPatch({nm:v})).then(function(){toast(\'저장했습니다\');R();})">이름 저장</button></div>'
-    + '<div class="card"><div class="h">도움말 · 계정</div>'+(isAdm()?'<button class="btn w gold" style="margin-bottom:8px" onclick="admOv()">감독 승인 · 관리'+(fmReqs(W).length?' ('+fmReqs(W).length+')':'')+'</button>':'<p class="note" style="margin:0 0 8px">리그 관리자 — '+E((W.clubs[fmAdmin(W)]||c).mgr.n)+' 감독</p>')+'<button class="btn w" onclick="guideOv()">게임 가이드</button><button class="btn w" style="margin-top:8px" onclick="pinOv()">PIN 변경</button><a class="btn w" style="margin-top:8px;text-decoration:none" href="index.html">팀 앱으로 돌아가기</a><button class="btn ghost w" style="margin-top:8px" onclick="if(confirm(\'이 기기에서 나갈까요? 구단은 그대로 남고 PIN으로 다시 들어올 수 있습니다.\')){localStorage.removeItem(\'fm_me\');U.me=null;R();}">이 기기에서 나가기</button>'
+    + '<div class="card"><div class="h">도움말 · 계정</div>'+(isAdm()?'<button class="btn w gold" style="margin-bottom:8px" onclick="admOv()">감독 승인 · 관리'+(fmReqs(W).length?' ('+fmReqs(W).length+')':'')+'</button>':'<p class="note" style="margin:0 0 8px">리그 관리자 — '+E((W.clubs[fmAdmin(W)]||c).mgr.n)+' 감독</p>')+'<button class="btn w" onclick="guideOv()">게임 가이드</button><button class="btn w" style="margin-top:8px" onclick="pushOv()">휴대폰 알림</button><button class="btn w" style="margin-top:8px" onclick="pinOv()">PIN 변경</button><a class="btn w" style="margin-top:8px;text-decoration:none" href="index.html">팀 앱으로 돌아가기</a><button class="btn ghost w" style="margin-top:8px" onclick="fmLeave()">이 기기에서 나가기</button>'
     + ((FMS.cfg.role==='admin'||FMS.local)&&isAdm()?'<button class="btn ghost w" style="margin-top:8px;color:#ff8fa1" onclick="resetOv()">리그 초기화 (관리자)</button>':'')+'</div><p class="note">'+(faceLoad.info?'선수 사진: '+E(faceLoad.info)+' · ':'')+'선수 능력치는 실제 선수의 이름을 빌린 추정값이며 실제와 다를 수 있습니다. 구단·대회는 모두 가상입니다.'+(FMS.local?' · 연습 모드: 이 기기에만 저장됩니다.':'')+'</p></div></div>'; }
 function resetOv(){ U.ov=function(){ return sheet('<div class="h">리그 초기화</div><p class="note">모든 구단·선수단·예산·기록·이적이 지워지고 새 리그가 만들어집니다. 되돌릴 수 없습니다.</p><p class="note" style="margin-top:-4px">관리자(나)는 같은 이름·PIN으로 새 리그의 구단을 바로 맡고, 다른 감독은 다시 신청해 승인받아야 합니다. 하루 경기 수·경기 후 회복 설정과 선수 사진 연결은 그대로 이어집니다.</p><p class="note" style="margin-top:-4px">감독이 늘어 구단이 모두 차면 리그가 자동으로 커집니다(최대 30구단). 처음부터 크게 만들면 AI 구단과 치를 경기가 그만큼 많아집니다.</p><label class="fld"><span>리그 구단 수</span><select id="suSize"><option>8</option><option>10</option><option selected>12</option><option>14</option><option>16</option><option>20</option><option>24</option><option>30</option></select></label><label class="fld"><span>확인을 위해 "초기화"를 입력하세요</span><input id="rsOk"></label><button class="btn pri w" onclick="doReset()">초기화하고 새로 만들기</button>'); }; R(); }
 function helpOv(){ U.ov=function(){ var s=WW().world.set; return sheet('<div class="h">게임 규칙</div><div class="note" style="font-size:13px;line-height:1.7;color:var(--sub)"><p><b style="color:var(--ink)">감독 등록</b> — 감독 이름은 실명으로 신청하고, 관리자가 확인해 승인해야 구단을 맡을 수 있습니다. 관리자는 구단 탭에서 신청을 승인·거절하고 승인을 해제할 수 있습니다.</p><p><b style="color:var(--ink)">리그 확장</b> — AI 구단이 모두 차면 새 구단을 창단해 참가합니다(최대 '+FM_CLUB_MAX+'구단). 새 구단은 소속 없는 선수 22명과 시작 자금을 받고, 이번 시즌 일정에는 새 구단과의 홈·원정 경기가 덧붙습니다. 시즌 막바지에 합류하면 남은 경기는 코치가 치르고, 컵과 챔피언스리그는 다음 시즌부터 나갑니다.</p><p><b style="color:var(--ink)">리그</b> — 감독 구단과 AI 구단이 홈·원정 두 번씩 맞붙습니다. 내 다음 경기는 내가 원할 때 시작하고, 상대는 저장해 둔 라인업·전술로 코치가 지휘합니다. 상대 감독이 먼저 시작하면 내 팀도 저장된 전술로 뜁니다.</p><p><b style="color:var(--ink)">속도</b> — 공식 경기는 하루 '+(s.perDay||4)+'경기까지. 경기를 뛰면 컨디션이 떨어지고 시간당 약 '+FM_REC+'%씩 회복되니 로테이션이 중요합니다. 경기 도중 나가면 코치가 끝까지 치러 결과가 확정됩니다.</p><p><b style="color:var(--ink)">컵</b> — 단판 토너먼트. 비기면 연장전과 승부차기.</p><p><b style="color:var(--ink)">친선전</b> — 누구에게나 바로 도전. 제한이 없고 상대 전적만 남습니다.</p><p><b style="color:var(--ink)">이적시장</b> — 선수는 리그에 한 명뿐입니다. 첫 입찰이 들어가면 '+(s.aucH||12)+'시간 경매가 열리고 마감 때 최고가가 영입합니다. 마감 10분 전 입찰은 10분 연장됩니다. 내 선수는 판매 등록을 해야 다른 감독이 입찰할 수 있습니다.</p><p><b style="color:var(--ink)">육성</b> — 경기를 치를 때마다 선수가 성장합니다. 어리고 잠재력이 높을수록, 많이 뛰고 평점이 높을수록 빠르며 훈련 초점으로 방향을 정합니다. 시즌이 끝나면 한 살을 먹고 서른 이후에는 신체 능력이 떨어집니다.</p><p><b style="color:var(--ink)">재정</b> — 홈 관중 수입·승리 수당·시즌 상금이 들어오고 경기마다 급여가 나갑니다.</p><p><b style="color:var(--ink)">계약</b> — 선수마다 남은 계약 시즌과 고정 급여가 있습니다. 시즌이 끝날 때 계약이 끝난 선수는 팀을 떠나니 미리 재계약하세요. 성장한 선수는 재계약 때 급여를 더 요구합니다.</p><p><b style="color:var(--ink)">시설 · 유스</b> — 훈련장(성장), 유스 아카데미(유망주), 경기장(관중 수입), 의료 센터(회복)에 투자할 수 있습니다. 유스 아카데미에는 시즌마다 유망주가 들어오고, 1군으로 올려 키울 수 있습니다.</p><p><b style="color:var(--ink)">챔피언스리그</b> — 리그 구단(12구단이 넘으면 지난 시즌 12위 이내)과 가상의 해외 12팀이 겨룹니다. 리그 페이즈는 해외 6팀과 6경기(홈 3·원정 3), 24팀 한 장의 순위표에서 1~4위는 8강 직행, 5~12위는 플레이오프, 13위 이하는 탈락입니다. 플레이오프·8강·4강은 1·2차전 합계(동률이면 2차전에서 연장·승부차기), 결승은 단판입니다. 단계마다 마감이 있고 지나면 자동으로 진행됩니다. 상금은 시즌이 끝날 때 들어옵니다.</p><p><b style="color:var(--ink)">전술</b> — 자리를 누르면 그 자리의 역할을 고를 수 있습니다(예: 타깃 포워드·채널 포워드·폴스 나인). 좋아지는 효과는 선수의 적합도만큼만 나옵니다. 세부 지시(공수 전환·공격 방향·마무리·골킥)와 키커·주장도 정할 수 있고, 같은 포메이션을 오래 쓸수록 숙련도가 올라갑니다.</p><p><b style="color:var(--ink)">스카우트 · 제안</b> — 남의 선수는 잠재력이 범위로, 세부 능력치가 대략값으로 보입니다. 스카우트를 보내면 정확한 보고서가 열립니다. AI 구단이 내 선수에게 영입 제안을 넣기도 하며, 수락하면 바로 이적합니다(하루 한 건).</p><p><b style="color:var(--ink)">이적시장 기간</b> — 구단 소속 선수의 경매·바이아웃·임대·트레이드는 이적시장이 열렸을 때만 됩니다(시즌 1~8일째 여름, 13~15일째 겨울). 자유계약·유스는 언제든 가능합니다. 마지막 24시간은 데드라인 데이로, 경매가 2시간으로 짧아지고 마감과 함께 모두 끝나며 AI 구단의 제안이 늘어납니다.</p><p><b style="color:var(--ink)">바이아웃 · 임대 · 트레이드</b> — AI 구단 선수는 가치의 2.2배를 내면 경매 없이 바로 영입합니다. 내 선수는 재계약 때 바이아웃 조항을 넣으면 급여 요구가 낮아지지만, 다른 감독이 그 금액을 내면 막을 수 없습니다. AI 구단 선수는 시즌 끝까지 임대(최대 3명, 완전 영입 옵션)할 수 있고, 감독끼리는 선수와 현금을 맞바꾸는 트레이드를 제안할 수 있습니다.</p><p><b style="color:var(--ink)">수비 시 포메이션 · 기자회견</b> — 공을 잃었을 때 설 포메이션을 따로 정할 수 있습니다. 가까운 대형일수록 좋고, 멀리 움직일수록 체력과 전환 순간에 대가가 따릅니다. 공식 경기 뒤에는 기자회견에서 한 마디를 고르며, 답에 따라 선수단 사기가 달라집니다.</p></div>'); }; R(); }
@@ -2670,7 +2683,7 @@ if(typeof document!=='undefined') document.addEventListener('DOMContentLoaded', 
    한눈에 보기(하루 루틴 · 시즌 달력 · 돈 흐름 · 탭 지도 · 분야별 목차 · 검색) → 항목마다 「핵심 3줄」 + 본문(긴 표는 접기) → 용어 사전 · 자주 묻는 질문
    규칙과 진행 과정만 적는다(전략 · 운영 요령은 넣지 않는다). 숫자는 지금 리그 설정 · 게임 상수에서 바로 읽어 와서 설정이 바뀌어도 맞게 유지된다 */
 var GD_GROUPS=[
-  ['start','시작','home',[['start','감독 등록 · 계정'],['screen','화면 구성']]],
+  ['start','시작','home',[['start','감독 등록 · 계정'],['screen','화면 구성'],['push','휴대폰 알림']]],
   ['play','경기','match',[['season','시즌 · 대회'],['match','경기 진행'],['tac','전술'],['prep','경기 준비 · 분석'],['scout','다른 구단 보기']]],
   ['event','시즌 이벤트','event',[['event','시즌 이벤트']]],
   ['grow','성장 · 도전','chal',[['train','훈련 · 특성'],['chal','래더 · 원정 투어'],['draft','셔플 드래프트'],['level','감독 레벨 · 업적']]],
@@ -2704,6 +2717,7 @@ var GD_KEY={
   season:function(c){ return ['한 시즌 '+gdB(c.days+'일')+' — 리그 · 컵 · 챔피언스리그를 함께 치릅니다.', '리그는 홈 · 원정 두 번씩, 승 3 · 무 1. 마감이 지나면 남은 경기는 코치가 치릅니다.', '시즌이 끝나면 상금 · 시상식 → 선수 나이 +1, 계약 −1, 새 대진.']; },
   match:function(c){ return ['공식 경기는 '+gdB('경기권')+' 1장 ('+c.tkH+'시간마다 1장, 최대 '+c.perDay+'장).', '경기 중 교체 5명 · 하프타임 연설 · 터치라인 지시 3번.', '경기 뒤 기자회견 — 답에 따라 사기 · 벌금이 달라집니다.']; },
   tac:function(c){ return ['포메이션은 정해진 8가지 또는 '+gdB('직접 만들기')+'(선수를 끌어 자리 칸에 놓기).', '선수를 누르면 「바꿀 선수」 창 — 추천 순으로 골라 바로 교체, 「지친 선수 교체」로 한 번에.', '역할 · 팀 지시 · 키커 · 주장, 같은 포메이션일수록 이해도 상승.']; },
+  push:function(c){ return ['구단 › '+gdB('휴대폰 알림')+'에서 켜면 카카오톡처럼 휴대폰 위쪽에 소식이 뜹니다.', '내 구단 소식만 이 기기로 옵니다 — 래더 도전 결과 · 경기권 · 훈련 완료 · 이적시장 등 종류를 골라 받습니다.', '아이폰은 '+gdB('홈 화면에 추가')+'한 앱에서만 받을 수 있습니다 (iOS 16.4 이상).']; },
   scout:function(c){ return ['순위표 · 일정 · 래더 · 선수 정보에서 '+gdB('구단 이름')+'을 누르면 선수단 · 성적 · 전적 · 우승 기록.', gdB('분석 보고서')+' — 예상 선발(지난 공식 경기) · 강점/약점 · 위협 선수. 「상대 분석」 훈련을 하면 상세 보고서.', gdB('예산')+' · 세부 지시 · 키커 · 지금 짜 둔 선발은 아무에게도 보이지 않습니다.']; },
   prep:function(c){ return [gdB('전술 효과')+'(0~100) = 이해도 · 선수 능력 · 선수 동의 · 상대 정보.', '상대 선수 '+FM_OI_MAX+'명에게 상대별 지시, 다음 공식 경기 상대 맞춤 훈련.', '직접 치른 공식 경기는 모멘텀 · 히트맵 · 패스맵으로 다시 봅니다.']; },
   event:function(c){ return [gdB('주간 챌린지')+' — 월요일마다 쉬움 · 어려움 하나씩, 달성하면 바로 상금.', gdB('컵 추첨')+' · '+gdB('데드라인 데이')+' — 앞 라운드가 끝나면 추첨, 이적시장 마지막 24시간은 마감 시계.', gdB('시즌 시상식')+' — 시즌이 끝나면 올해의 선수 · 득점왕 · 베스트 XI · 올해의 감독.']; },
@@ -2996,6 +3010,13 @@ GD.market=function(c){ var W0=FM_WIN[0], W1=FM_WIN[1];
     gdB('스카우트')+' — 한 명에 '+gdMoney(FM_SC_COST)+', 동시에 '+FM_SC_MAX+'명까지. 자유계약 선수 1시간, 구단 소속 선수 2시간 뒤 보고서가 열리고, 이번 시즌과 다음 시즌까지 유효합니다.',
     gdB('관심')+' — 선수 상세에서 관심 선수로 담아 두고 이적시장 › 관심에서 모아 봅니다.']); };
 
+GD.push=function(c){ return gdP('구단 탭 › '+gdB('휴대폰 알림')+'에서 「알림 켜기」를 누르고 허용하면, 이 기기로 접속한 구단의 소식이 휴대폰 위쪽에 뜹니다. 다른 감독에게는 내 구단 소식이 가지 않고, 기기마다 따로 켜고 끕니다. 알림을 누르면 그 화면(래더 · 이적시장 · 훈련 등)으로 바로 갑니다.')
+  + gdTb(['알림','언제'], PUSH_CATS.map(function(x){ return [gdB(x[1]), x[2]]; }))
+  + gdUL([gdB('밤에는 조용히')+' — 켜 두면 한국 시간 0시 ~ 8시에는 보내지 않습니다(기본으로 켜짐).', '한꺼번에 소식이 3건 이상 오면 한 알림으로 묶어 보냅니다. 경기권 알림은 새것이 오면 앞의 것을 바꿉니다.', '이 기기에서 나가면 그 기기 알림도 꺼집니다.'])
+  + gdH('아이폰')
+  + gdUL(['iOS 16.4 이상, '+gdB('홈 화면에 추가')+'한 앱에서만 받을 수 있습니다: Safari 공유 버튼 → 홈 화면에 추가 → 홈 화면의 FC JEMIRO 아이콘으로 열기 → 매니저 모드 › 구단 › 휴대폰 알림.', '알림이 오지 않으면 아이폰 설정 › 알림 › FC JEMIRO 에서 허용돼 있는지, 집중 모드가 켜져 있지 않은지 확인하세요.'])
+  + gdH('안드로이드')
+  + gdUL(['Chrome 에서 바로 켤 수 있고, 홈 화면에 추가해 두면 더 안정적입니다. 차단했다면 설정 › 앱 › Chrome › 알림에서 허용하세요.']); };
 GD.scout=function(c){ return gdP('FM 처럼 다른 감독의 구단을 들여다볼 수 있습니다. 순위표 · 리그 일정 · 래더 상대 목록에서 구단 이름(또는 엠블럼)을, 선수 정보에서 소속 구단을 누르세요. 경기 준비 화면의 「상대 분석 보고서 · 구단 보기」로도 열립니다.')
   + gdTb(['탭','볼 수 있는 것'],[[gdB('개요'),'감독 · 레벨 · 순위 · 최근 5경기, 이번 시즌 승무패 · 득실, '+gdB('나와의 전적')+'(공식 경기 + 친선전), 득점 · 도움 순위, 우승 · 수상 기록, 주 포메이션과 성향(멘탈리티 · 압박 · 수비 라인)'],[gdB('선수단'),'포지션 · 나이 · 능력 · 가치. 잠재력과 세부 능력치는 '+gdB('대략')+'으로 보이고, 스카우트한 선수나 상대 분석 훈련을 한 상대는 정확히'],[gdB('분석 보고서'),'예상 선발(미니 경기장) · 최근 5경기 포메이션 · 리그 평균 대비 강점/약점(공격 · 중원 · 수비) · 위협 선수 3명 · 15분 단위 득점/실점 시간대 · 부상/징계 선수']])
   + gdH('예상 선발은 어떻게 정하나')
@@ -3054,13 +3075,14 @@ GD.league=function(c){ return gdH('참가 인원')
     '하루 공식 경기 수 · 경기 후 회복 설정과 선수 사진은 이어집니다.']); };
 
 /* 용어 사전: [말, 뜻, 항목] */
-var GD_WORDS=[['구단 보기','다른 구단의 선수단 · 성적 · 전적 · 분석 보고서. 구단 이름을 누르면 열림. 예산은 보이지 않음','scout'],['예상 선발','상대 감독 구단이 지난 공식 경기에 내보낸 선발. 지금 저장해 둔 선발은 보이지 않음','scout'],['경기권','공식 경기(리그 · 컵 · 챔스)를 직접 시작할 때 쓰는 표. 시간마다 충전','match'],['공식 경기','리그 · 컵 · 챔피언스리그. 급여 · 수입 · 성장 · 부상이 반영','season'],['친선전','언제든, 결과는 상대 전적만 남고 다른 영향 없음','season'],['도전 래더','다른 구단과 언제든 붙는 순위전. 경기권 없음','chal'],['원정 투어','가상 해외 구단 8단계 연전. 하루 도전 횟수 제한','chal'],['주간 챌린지','매주 바뀌는 목표 2개. 달성하면 바로 상금','event'],['컵 추첨','앞 라운드가 다 끝나면 다음 대진을 뽑는 것','event'],['데드라인 데이','이적시장 마지막 24시간. 경매가 짧고 제안이 많음','event'],['시즌 시상식','시즌이 끝나면 선수 · 감독 상을 줌','event'],['셔플 드래프트','모두 동시에 선수를 뽑아 겨루는 리그 밖 이벤트','draft'],['전술 이해도','같은 포메이션으로 뛸수록 오르는 숙련도','tac'],['전술 효과','이해도 · 능력 · 동의 · 정보를 합친 0~100','prep'],['상대별 지시','특정 상대 선수에게 거는 마크 · 압박 · 거친 수비','prep'],['컨디션','체력. 뛰면 줄고 시간이 지나면 회복','player'],['사기','기분. 결과 · 평점 · 말 · 재계약에 따라 오르내림','player'],['잠재력','선수가 오를 수 있는 최고 능력','player'],['특성','훈련 · 경기 경험치로 배우는 장점(능력치 +1 두 개)','train'],['바이아웃','정해진 금액을 내면 경매 없이 바로 영입','market'],['셀온','판 선수가 다음에 팔리면 이적료 일부를 받는 조항','market'],['분할 지급','이적료를 40 · 30 · 30%로 나눠 내는 것','market'],['구해요','원하는 선수 조건을 올리고 제안을 받는 게시판','market'],['판매 등록','내 선수에 가격을 정해 경매에 내놓는 것','market'],['임대','AI 구단 선수를 수수료를 내고 시즌 끝까지 빌림','market'],['이사회 목표','전력 순위로 정해지는 시즌 목표. 달성하면 보너스','goal'],['오늘의 미션','매일 3개, 자정 전에 받기','goal'],['감독 레벨','경험치로 오르는 레벨. 훈련 슬롯 · 칭호','level'],['업적','한 번 달성하면 경험치 · 상금','level'],['하루 상한','도전 · 훈련에서 얻는 돈과 성장의 하루 한도','chal'],['새 구단 창단','빈 AI 구단이 없을 때 리그에 구단을 하나 더 만듦','league'],['관리자','감독 승인 · 설정 · 초기화를 맡는 감독','start']];
+var GD_WORDS=[['휴대폰 알림','구단 › 휴대폰 알림에서 켜면 내 구단 소식(래더 도전 · 경기권 · 이적시장 등)이 휴대폰 위쪽에 뜸. 아이폰은 홈 화면 앱에서만','push'],['구단 보기','다른 구단의 선수단 · 성적 · 전적 · 분석 보고서. 구단 이름을 누르면 열림. 예산은 보이지 않음','scout'],['예상 선발','상대 감독 구단이 지난 공식 경기에 내보낸 선발. 지금 저장해 둔 선발은 보이지 않음','scout'],['경기권','공식 경기(리그 · 컵 · 챔스)를 직접 시작할 때 쓰는 표. 시간마다 충전','match'],['공식 경기','리그 · 컵 · 챔피언스리그. 급여 · 수입 · 성장 · 부상이 반영','season'],['친선전','언제든, 결과는 상대 전적만 남고 다른 영향 없음','season'],['도전 래더','다른 구단과 언제든 붙는 순위전. 경기권 없음','chal'],['원정 투어','가상 해외 구단 8단계 연전. 하루 도전 횟수 제한','chal'],['주간 챌린지','매주 바뀌는 목표 2개. 달성하면 바로 상금','event'],['컵 추첨','앞 라운드가 다 끝나면 다음 대진을 뽑는 것','event'],['데드라인 데이','이적시장 마지막 24시간. 경매가 짧고 제안이 많음','event'],['시즌 시상식','시즌이 끝나면 선수 · 감독 상을 줌','event'],['셔플 드래프트','모두 동시에 선수를 뽑아 겨루는 리그 밖 이벤트','draft'],['전술 이해도','같은 포메이션으로 뛸수록 오르는 숙련도','tac'],['전술 효과','이해도 · 능력 · 동의 · 정보를 합친 0~100','prep'],['상대별 지시','특정 상대 선수에게 거는 마크 · 압박 · 거친 수비','prep'],['컨디션','체력. 뛰면 줄고 시간이 지나면 회복','player'],['사기','기분. 결과 · 평점 · 말 · 재계약에 따라 오르내림','player'],['잠재력','선수가 오를 수 있는 최고 능력','player'],['특성','훈련 · 경기 경험치로 배우는 장점(능력치 +1 두 개)','train'],['바이아웃','정해진 금액을 내면 경매 없이 바로 영입','market'],['셀온','판 선수가 다음에 팔리면 이적료 일부를 받는 조항','market'],['분할 지급','이적료를 40 · 30 · 30%로 나눠 내는 것','market'],['구해요','원하는 선수 조건을 올리고 제안을 받는 게시판','market'],['판매 등록','내 선수에 가격을 정해 경매에 내놓는 것','market'],['임대','AI 구단 선수를 수수료를 내고 시즌 끝까지 빌림','market'],['이사회 목표','전력 순위로 정해지는 시즌 목표. 달성하면 보너스','goal'],['오늘의 미션','매일 3개, 자정 전에 받기','goal'],['감독 레벨','경험치로 오르는 레벨. 훈련 슬롯 · 칭호','level'],['업적','한 번 달성하면 경험치 · 상금','level'],['하루 상한','도전 · 훈련에서 얻는 돈과 성장의 하루 한도','chal'],['새 구단 창단','빈 AI 구단이 없을 때 리그에 구단을 하나 더 만듦','league'],['관리자','감독 승인 · 설정 · 초기화를 맡는 감독','start']];
 GD.words=function(c){ return '<div class="gd-words">'+GD_WORDS.map(function(w){ return '<button onclick="guideGo(\''+w[2]+'\')"><b>'+w[0]+'</b><i>'+w[1]+'</i><em>'+gdTitle(w[2])+' ›</em></button>'; }).join('')+'</div>'; };
 
 GD.faq=function(c){ var q=function(a,b){ return '<details class="gdq"><summary>'+a+'</summary><p>'+b+'</p></details>'; };
   return q('같은 선수를 여러 감독이 가질 수 있나요?','아니요. 선수는 리그에 한 명뿐이고, 한 구단에만 소속됩니다.')
   + q('카드 뽑기(카드깡)가 있나요?','없습니다. 선수는 경매 · 바이아웃 · 임대 · 트레이드 · 구해요 · 유스로만 얻습니다.')
   + q('다른 감독이 내 예산이나 지금 짜 둔 선발을 볼 수 있나요?','아니요. 예산은 누구에게도 보이지 않고, 예상 선발은 지난 공식 경기 선발입니다. 다만 상대가 「상대 분석」 훈련을 하면 내 선수들의 정확한 능력치와 선발 역할 · 세부 성향(지난 공식 경기 기준)이 보입니다.')
+  + q('휴대폰 알림이 오지 않아요.','구단 › 휴대폰 알림에서 「켜짐」인지, 받을 알림 종류가 켜져 있는지 보세요. 아이폰은 홈 화면에 추가한 앱에서만 받을 수 있고, 설정 › 알림에서 허용돼 있어야 합니다. 밤 0시 ~ 8시에는 「밤에는 조용히」가 켜져 있으면 보내지 않습니다. 「시험 알림」으로 확인할 수 있습니다.')
   + q('경기권이 없어요.','경기권은 '+c.tkH+'시간마다 1장씩 충전됩니다(최대 '+c.perDay+'장). 그동안 친선전 · 도전 래더 · 원정 투어 · 드래프트는 경기권 없이 할 수 있습니다.')
   + q('제가 접속하지 않으면 어떻게 되나요?','상대 감독이 내 팀과의 경기를 시작하면 저장해 둔 선발 · 전술로 뜁니다. 시즌 마감이 지나면 남은 경기는 코치가 치르며, 급여 · 수입도 그대로 반영됩니다.')
   + q('주간 챌린지는 언제 바뀌고, 어떤 경기가 세나요?','매주 월요일(한국 시간)에 바뀝니다. 내가 직접 치른 공식 경기 · 도전 래더 · 원정 투어가 세고, 친선전 · 드래프트는 세지 않습니다.')
@@ -3859,6 +3881,82 @@ function cvReport(W, cid, now){ var c=W.clubs[cid], X=cvXI(W,cid,now), S=cvStats
   return h; }
 /* 구단 이름 → 구단 보기 (순위표 · 일정 · 래더 · 선수 정보 · 경기 준비에서) */
 function cvLink(cid, html){ return '<span class="cv-lk" onclick="event.stopPropagation();clubOv(\''+cid+'\')">'+html+'</span>'; }
+
+/* ───────── 휴대폰 알림 (웹 푸시, v0.11.0) ─────────
+   카카오톡처럼 휴대폰 위쪽에 뜨는 알림. 이 기기에서 접속한 구단(U.me)의 소식만 온다 — 다른 감독에게는 가지 않는다.
+   서버: Supabase Edge Function kt-fm-push (기기 등록 · 보내기) + kt_docs 트리거(새 소식) + 5분 크론(경기권 · 훈련)
+   아이폰은 홈 화면에 추가한 앱에서만 받을 수 있다(iOS 16.4 이상). 끄기 · 이 기기에서 나가기 · PIN 변경 시 그 기기 알림도 멈춘다. */
+var PUSH_CATS=[['ld','도전 래더','누가 나에게 래더 도전을 하면 결과'],['fr','친선전','누가 나에게 친선전을 걸면 결과'],['match','공식 경기','상대 감독이 나와의 리그 · 컵 · 챔스 경기를 치르면 결과'],['tk','경기권','경기권이 새로 생기면 (가득 차면 따로 알려 줌)'],['trn','훈련 완료','선수 훈련이 끝나 받을 수 있을 때'],['mk','이적시장 새 매물','새 경매가 열리거나 다른 감독이 선수를 판매 목록에 올리면'],['deal','내 거래','입찰이 밀렸을 때 · 내 선수에 입찰 · 트레이드 · 영입 확정'],['club','구단 소식','시즌 · 시상식 · 계약 · 유스 · 가입 신청']];
+var PUSH_ALL=PUSH_CATS.map(function(x){ return x[0]; });
+function pushFn(){ return String(FMS.cfg.url||'').replace(/\/$/,'')+'/functions/v1/kt-fm-push'; }
+function pushCall(b){ return fetch(pushFn(), {method:'POST', headers:{'Content-Type':'application/json', apikey:FMS.cfg.key||'', Authorization:'Bearer '+(FMS.cfg.key||'')}, body:JSON.stringify(b)})
+  .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ j=j||{}; j._st=r.status; return j; }); }); }
+function pushSt(){ var s=null; try{ s=JSON.parse(localStorage.getItem('fm_push')||'null'); }catch(e){} s=s||{}; if(!Array.isArray(s.cats)) s.cats=PUSH_ALL.slice(); if(s.quiet==null) s.quiet=true; return s; }
+function pushSave(s){ try{ localStorage.setItem('fm_push', JSON.stringify(s)); }catch(e){} }
+function pushPin(){ try{ var s=JSON.parse(localStorage.getItem('fm_me')||'null'); return s&&s.cid===U.me?s.pin:''; }catch(e){ return ''; } }
+function pushEnv(){ var ua=navigator.userAgent||'', ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua) && (navigator.maxTouchPoints||0)>1), sa=!!((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true);
+  var ok=('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+  return {ios:ios, sa:sa, ok:ok, perm:('Notification' in window)?Notification.permission:'unsupported', local:!!FMS.local}; }
+function pushU8(s){ s=String(s||'').replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; var b=atob(s), o=new Uint8Array(b.length); for(var i=0;i<b.length;i++) o[i]=b.charCodeAt(i); return o; }
+function pushReg(){ return navigator.serviceWorker.register('sw.js').then(function(){ return navigator.serviceWorker.ready; }); }
+function pushKey(){ if(U.pushKey) return Promise.resolve(U.pushKey); return pushCall({act:'key'}).then(function(j){ if(!j.key) throw new Error(j._st===404?'서버에 알림 기능이 아직 설치되지 않았습니다':'알림 서버에 연결하지 못했습니다'); U.pushKey=j.key; return j.key; }); }
+/* 이 기기를 등록(또는 다시 등록) — 권한은 이미 받은 상태 */
+function pushSubscribe(){ var st=pushSt(), me=U.me, pin=pushPin(); if(!me || !pin) return Promise.reject(new Error('구단으로 접속해 주세요'));
+  return pushReg().then(function(reg){ return pushKey().then(function(key){
+    return reg.pushManager.getSubscription().then(function(sub){ if(sub && st.key && st.key!==key) return sub.unsubscribe().then(function(){ return null; }); return sub; })
+      .then(function(sub){ return sub || reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:pushU8(key)}); })
+      .then(function(sub){ var j=sub.toJSON?sub.toJSON():sub; return pushCall({act:'sub', cid:me, pin:pin, sub:{endpoint:j.endpoint, keys:j.keys}, cats:st.cats, quiet:st.quiet, ua:navigator.userAgent}).then(function(r){
+        if(!r.ok) throw new Error(r._st===403?'PIN 확인에 실패했습니다 — 다시 접속해 주세요':(r._st===404?'서버에 알림 기능이 아직 설치되지 않았습니다':'알림 등록에 실패했습니다'));
+        st.on=1; st.ep=j.endpoint; st.key=key; st.cid=me; st.pin=pin; st.at=Date.now(); pushSave(st); return true; }); }); }); }); }
+/* 켜기 (버튼에서 — 아이폰은 사용자가 누른 순간에만 권한을 물을 수 있다) */
+function pushOn(){ var E0=pushEnv(); if(E0.local) return toast('연습(로컬) 리그에서는 알림을 쓸 수 없습니다'); if(!E0.ok) return toast(E0.ios?'홈 화면에 추가한 앱에서 열어 주세요':'이 브라우저는 알림을 지원하지 않습니다');
+  var p; try{ p=Notification.requestPermission(); }catch(e){ p=null; } U.pushBusy=1; R();
+  Promise.resolve(p).then(function(v){ v=v||Notification.permission; if(v!=='granted') throw new Error(v==='denied'?'알림이 차단되어 있습니다 — 휴대폰 설정에서 허용해 주세요':'알림을 허용해야 받을 수 있습니다'); return pushSubscribe(); })
+    .then(function(){ toast('알림을 켰습니다 — 시험 알림을 보내 볼게요'); return pushTest(1); })
+    .catch(function(e){ toast(e.message||'알림을 켜지 못했습니다'); }).then(function(){ U.pushBusy=0; R(); }); }
+function pushOff(quietly){ var st=pushSt(), ep=st.ep; st.on=0; st.ep=''; pushSave(st);
+  var job=('serviceWorker' in navigator)?navigator.serviceWorker.getRegistration().then(function(reg){ return reg && reg.pushManager.getSubscription(); }).then(function(sub){ if(sub){ ep=ep||sub.endpoint; return sub.unsubscribe(); } }).catch(function(){}):Promise.resolve();
+  return job.then(function(){ if(ep && !FMS.local) return pushCall({act:'unsub', endpoint:ep}).catch(function(){}); }).then(function(){ if(!quietly){ toast('이 기기 알림을 껐습니다'); R(); } }); }
+function pushTest(auto){ var st=pushSt(); if(!st.on || !st.ep) return Promise.resolve(); return pushCall({act:'test', endpoint:st.ep, cid:U.me}).then(function(r){ if(!auto) toast(r.ok?'시험 알림을 보냈습니다 — 휴대폰 위쪽을 확인하세요':'시험 알림을 보내지 못했습니다'+(r.status?' ('+r.status+')':'')); }).catch(function(){ if(!auto) toast('알림 서버에 연결하지 못했습니다'); }); }
+/* 받을 알림 종류 · 밤 조용히 — 켜져 있으면 서버에도 바로 반영 */
+function pushCat(k, on){ var st=pushSt(), i=st.cats.indexOf(k); if(on && i<0) st.cats.push(k); if(!on && i>=0) st.cats.splice(i,1); pushSave(st); pushResync(); }
+function pushQuiet(on){ var st=pushSt(); st.quiet=!!on; pushSave(st); pushResync(); }
+function pushResync(){ clearTimeout(U.pushT); U.pushT=setTimeout(function(){ var st=pushSt(); if(st.on && pushEnv().perm==='granted') pushSubscribe().catch(function(e){ toast(e.message||'알림 설정을 저장하지 못했습니다'); }); }, 600); }
+/* 앱을 열 때: 켜 둔 기기라면 구단 · PIN · 구독이 맞는지 12시간마다 다시 알린다. 구단이 바뀌었거나 나갔으면 맞춰 준다 */
+function pushSync(){ var st=pushSt(), E0=pushEnv(); if(!st.on || E0.local || !E0.ok) return; if(!U.me){ pushOff(true); return; }
+  if(E0.perm!=='granted'){ st.on=0; pushSave(st); return; }
+  if(st.cid===U.me && st.pin===pushPin() && Date.now()-(st.at||0)<12*3600000) return; pushSubscribe().catch(function(){}); }
+var _setMePu=setMe; setMe=function(cid, pin){ _setMePu(cid, pin); setTimeout(function(){ try{ pushSync(); }catch(e){} }, 0); };      /* 다른 구단으로 접속 · PIN 변경 → 이 기기 등록도 맞춘다 */
+/* 알림을 눌러 들어왔을 때 그 화면으로 */
+function pushGo(k){ if(!U.me || !k) return; U.ov=null;
+  if(k==='ld') return chalGo('ld'); if(k==='fr'){ U.sub='fr'; return go('match'); } if(k==='match'){ U.sub='fx'; return go('match'); }
+  if(k==='trn'){ U.sqMode='trn'; return go('squad'); } if(k==='mk' || k==='deal'){ U.mkTab='au'; return go('market'); } go('home'); }
+(function(){ try{ var m=/[?&]go=([a-z]+)/.exec(location.search); if(m){ U.pushGo=m[1]; try{ history.replaceState(null,'',location.pathname); }catch(e){} } }catch(e){}
+  try{ if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(e){ var d=e.data||{}; if(d.t==='fm-go'){ if(U.me) pushGo(d.k); else U.pushGo=d.k; } }); }catch(e){} })();
+var _hkPush=housekeep; housekeep=function(){ return _hkPush.apply(this, arguments).then(function(r){ try{ pushSync(); if(U.pushGo && U.me){ var k=U.pushGo; U.pushGo=''; setTimeout(function(){ pushGo(k); }, 0); } }catch(e){} return r; }); };
+/* 이 기기에서 나가기: 알림도 끈다 */
+function fmLeave(){ if(!confirm('이 기기에서 나갈까요? 구단은 그대로 남고 PIN으로 다시 들어올 수 있습니다. 이 기기 알림도 꺼집니다.')) return; pushOff(true); localStorage.removeItem('fm_me'); U.me=null; R(); }
+
+/* ── 설정 창 ── */
+function pushOv(){ U.ov=function(){ var E0=pushEnv(), st=pushSt(), c=ME(), on=!!(st.on && E0.perm==='granted' && st.cid===U.me), h='';
+    if(!U.pushKey && E0.ok && !E0.local && !U.pushKeyTry){ U.pushKeyTry=1; pushKey().then(function(){ R(); }).catch(function(){}); }      /* 미리 받아 두면 켜기가 빨라진다 */
+    var state;
+    if(E0.local) state='<div class="pu-st no"><b>연습(로컬) 리그</b><p>연습 리그에서는 알림을 쓸 수 없습니다.</p></div>';
+    else if(E0.ios && !E0.sa) state='<div class="pu-st no"><b>아이폰은 홈 화면 앱에서만 알림을 받을 수 있어요</b><ol><li>Safari 아래쪽 <b>공유</b> 버튼 → <b>홈 화면에 추가</b></li><li>홈 화면의 <b>FC JEMIRO</b> 아이콘으로 열기</li><li>매니저 모드 → 구단 › <b>휴대폰 알림</b>에서 켜기</li></ol><p>iOS 16.4 이상이 필요합니다.</p></div>';
+    else if(!E0.ok) state='<div class="pu-st no"><b>이 브라우저는 알림을 지원하지 않습니다</b><p>안드로이드는 Chrome, 아이폰은 홈 화면에 추가한 앱에서 열어 주세요.</p></div>';
+    else if(E0.perm==='denied') state='<div class="pu-st no"><b>알림이 차단되어 있습니다</b><p>'+(E0.ios?'아이폰 설정 › 알림 › FC JEMIRO':'휴대폰 설정 › 앱 › Chrome(또는 FC JEMIRO) › 알림')+'에서 허용한 뒤 다시 켜 주세요.</p></div>';
+    else if(on) state='<div class="pu-st ok"><b>켜짐</b><p>'+E(c.nm)+' 소식이 이 기기로 옵니다. 다른 감독에게는 가지 않습니다.</p><div class="pu-b"><button class="btn sm" onclick="pushTest()">시험 알림</button><button class="btn sm ghost" onclick="pushOff()">끄기</button></div></div>';
+    else state='<div class="pu-st"><b>꺼짐</b><p>켜면 '+E(c.nm)+' 소식이 이 기기 위쪽에 카카오톡처럼 뜹니다.</p><button class="btn gold w" '+(U.pushBusy?'disabled':'')+' onclick="pushOn()">'+(U.pushBusy?'켜는 중…':'알림 켜기')+'</button></div>';
+    h+=state;
+    h+='<div class="lu-h">받을 알림</div><div class="pu-list">'+PUSH_CATS.map(function(x){ var ck=st.cats.indexOf(x[0])>=0; return '<label class="pu-r"><span><b>'+x[1]+'</b><i>'+x[2]+'</i></span><input type="checkbox" class="pu-sw" '+(ck?'checked':'')+' onchange="pushCat(\''+x[0]+'\',this.checked)"></label>'; }).join('')+'</div>';
+    h+='<label class="pu-r" style="margin-top:8px"><span><b>밤에는 조용히</b><i>한국 시간 0시 ~ 8시에는 보내지 않습니다</i></span><input type="checkbox" class="pu-sw" '+(st.quiet?'checked':'')+' onchange="pushQuiet(this.checked)"></label>';
+    h+='<p class="note" style="margin:10px 0 0">알림은 이 기기에서 접속한 구단 것만 옵니다. 기기마다 따로 켜고 끕니다. 이 기기에서 나가면 알림도 꺼집니다.</p>';
+    return sheet('<div class="h">휴대폰 알림 <small>이 기기</small></div>'+h); }; R(); }
+/* 홈: 아직 안 켠 감독에게 한 번 권한다 (닫으면 다시 안 보임) */
+function pushHint(){ var E0=pushEnv(), st=pushSt(); if(!U.me || E0.local || st.on) return ''; try{ if(localStorage.getItem('fm_push_hint')) return ''; }catch(e){ return ''; }
+  if(!E0.ok && !E0.ios) return '';
+  return '<div class="card pu-hint"><div><b>휴대폰 알림 켜기</b><p>래더 도전 결과 · 경기권 · 이적시장 소식을 휴대폰 위쪽에 바로 받아요.</p></div><div class="pu-b"><button class="btn sm gold" onclick="pushOv()">설정</button><button class="btn sm ghost" onclick="try{localStorage.setItem(\'fm_push_hint\',\'1\')}catch(e){};R()">닫기</button></div></div>'; }
+var _vHomePu=vHome; vHome=function(){ var h=_vHomePu(), add=''; try{ add=pushHint(); }catch(e){} if(!add) return h; var k=h.indexOf('<div class="kv"'); return k>0?h.slice(0,k)+add+h.slice(k):add+h; };
 
 </script>
 </body>

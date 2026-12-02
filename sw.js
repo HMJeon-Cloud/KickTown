@@ -2,7 +2,7 @@
    - HTML(화면): 항상 최신(no-store 네트워크) → 접속 시 최신 버전 보장, 오프라인 시 캐시 폴백
    - 정적 자원(이미지·CSS·JS·폰트): 캐시 우선 + 백그라운드 갱신 → 재접속 로딩 가속
    - 서비스워커 스크립트 자체는 캐시하지 않음 (알림 등록 실패 방지) */
-var CACHE = 'jemiro-preview-v6';
+var CACHE = 'kicktown-v6';
 
 self.addEventListener('install', function(e){ self.skipWaiting(); });
 
@@ -77,4 +77,30 @@ self.addEventListener('fetch', function(e){
       return res;
     }).catch(function(){ return caches.match(req, {ignoreSearch:true}); })
   );
+});
+
+/* ── JEMIRO MANAGER 휴대폰 알림 (웹 푸시) ──
+   서버(Supabase 함수 kt-fm-push)가 보낸 소식을 휴대폰 위쪽 알림으로 띄운다. 누르면 매니저 모드의 그 화면으로. */
+self.addEventListener('push', function(e){
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch(x){ try { d = { body: e.data.text() }; } catch(y){ d = {}; } }
+  var tag = d.tag || 'fm';
+  e.waitUntil(self.registration.showNotification(d.title || 'JEMIRO MANAGER', {
+    body: d.body || '', tag: tag, renotify: true,
+    icon: 'icon-192.png', badge: 'icon-monochrome-512.png',
+    timestamp: d.t || Date.now(),
+    data: { url: d.url || 'fm.html', cat: d.cat || '' }
+  }));
+});
+
+self.addEventListener('notificationclick', function(e){
+  e.notification.close();
+  var d = e.notification.data || {}, url = new URL(d.url || 'fm.html', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(list){
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (/\/fm\.html/.test(c.url) && 'focus' in c) { c.postMessage({ t: 'fm-go', k: d.cat || '' }); return c.focus(); }
+    }
+    return self.clients.openWindow ? self.clients.openWindow(url) : null;
+  }));
 });
