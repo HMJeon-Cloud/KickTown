@@ -2083,5 +2083,505 @@ window.KIT_PHOTOS = {
     "image": "faces/pxf4w75.webp",
     "short": "모하메드 살라",
     "latin": "MOHAMED SALAH"
+  },
+  "p1yuvy0k": {
+    "image": "faces/p1yuvy0k.webp",
+    "short": "루이스 수아레스",
+    "latin": "LUIS SUÁREZ"
+  },
+  "pczozj8": {
+    "image": "faces/pczozj8.webp",
+    "short": "티자니 레인더르스",
+    "latin": "TIJJANI REIJNDERS"
+  },
+  "pw22mqt": {
+    "image": "faces/pw22mqt.webp",
+    "short": "테어 슈테겐",
+    "latin": "MARC-ANDRÉ TER STEGEN"
+  },
+  "pxkqtgx": {
+    "image": "faces/pxkqtgx.webp",
+    "short": "레반도프스키",
+    "latin": "ROBERT LEWANDOWSKI"
+  },
+  "p735tlr": {
+    "image": "faces/p735tlr.webp",
+    "short": "손흥민",
+    "latin": "SON HEUNG-MIN"
+  },
+  "p10xnsst": {
+    "image": "faces/p10xnsst.webp",
+    "short": "테오 에르난데스",
+    "latin": "THEO HERNÁNDEZ"
+  },
+  "p13sp0sc": {
+    "image": "faces/p13sp0sc.webp",
+    "short": "앙투안 그리즈만",
+    "latin": "ANTOINE GRIEZMANN"
+  },
+  "p1kyazlq": {
+    "image": "faces/p1kyazlq.webp",
+    "short": "재로드 보웬",
+    "latin": "JARROD BOWEN"
+  },
+  "p1nu3e5x": {
+    "image": "faces/p1nu3e5x.webp",
+    "short": "마테오 레테기",
+    "latin": "MATEO RETEGUI"
+  },
+  "ppg9atu": {
+    "image": "faces/ppg9atu.webp",
+    "short": "야신 부누",
+    "latin": "YASSINE BOUNOU"
+  },
+  "p1477azp": {
+    "image": "faces/p1477azp.webp",
+    "short": "로드리고 데 파울",
+    "latin": "RODRIGO DE PAUL"
+  },
+  "pmn97yw": {
+    "image": "faces/pmn97yw.webp",
+    "short": "루카스 파케타",
+    "latin": "LUCAS PAQUETÁ"
+  },
+  "pz13s92": {
+    "image": "faces/pz13s92.webp",
+    "short": "율리안 브란트",
+    "latin": "JULIAN BRANDT"
+  },
+  "p1bjr82p": {
+    "image": "faces/p1bjr82p.webp",
+    "short": "킹슬레 코망",
+    "latin": "KINGSLEY COMAN"
+  },
+  "p1h0jh6z": {
+    "image": "faces/p1h0jh6z.webp",
+    "short": "이니고 마르티네스",
+    "latin": "IÑIGO MARTÍNEZ"
+  },
+  "prk5whs": {
+    "image": "faces/prk5whs.webp",
+    "short": "라파엘 게헤이루",
+    "latin": "RAPHAËL GUERREIRO"
+  },
+  "p14s5lv5": {
+    "image": "faces/p14s5lv5.webp",
+    "short": "네이마르",
+    "latin": "NEYMAR JR"
+  },
+  "p17dntvb": {
+    "image": "faces/p17dntvb.webp",
+    "short": "카세미루",
+    "latin": "CASEMIRO"
+  },
+  "p17e2fbz": {
+    "image": "faces/p17e2fbz.webp",
+    "short": "미트로비치",
+    "latin": "ALEKSANDAR MITROVIĆ"
+  },
+  "p1liphdt": {
+    "image": "faces/p1liphdt.webp",
+    "short": "브라이스 멘데스",
+    "latin": "BRAIS MÉNDEZ"
+  },
+  "p1sw4vc": {
+    "image": "faces/p1sw4vc.webp",
+    "short": "안드레 오나나",
+    "latin": "ANDRÉ ONANA"
+  },
+  "p1wcqsth": {
+    "image": "faces/p1wcqsth.webp",
+    "short": "토마스 파티",
+    "latin": "THOMAS PARTEY"
+  },
+  "p1xsrb6i": {
+    "image": "faces/p1xsrb6i.webp",
+    "short": "카림 벤제마",
+    "latin": "KARIM BENZEMA"
+  },
+  "pht5m46": {
+    "image": "faces/pht5m46.webp",
+    "short": "이반 토니",
+    "latin": "IVAN TONEY"
+  },
+  "ptiqe2l": {
+    "image": "faces/ptiqe2l.webp",
+    "short": "다르윈 누녜스",
+    "latin": "DARWIN NÚÑEZ"
+  },
+  "p12owrx2": {
+    "image": "faces/p12owrx2.webp",
+    "short": "안드레",
+    "latin": "ANDRÉ"
+  },
+  "p14yi4mv": {
+    "image": "faces/p14yi4mv.webp",
+    "short": "제이든 산초",
+    "latin": "JADON SANCHO"
+  },
+  "p1ke0crm": {
+    "image": "faces/p1ke0crm.webp",
+    "short": "스테판 더 프레이",
+    "latin": "STEFAN DE VRIJ"
+  },
+  "p1n1sd54": {
+    "image": "faces/p1n1sd54.webp",
+    "short": "주앙 펠릭스",
+    "latin": "JOÃO FÉLIX"
+  },
+  "p108frme": {
+    "image": "faces/p108frme.webp",
+    "short": "이토 준야",
+    "latin": "JUNYA ITO"
+  },
+  "p10w0qi1": {
+    "image": "faces/p10w0qi1.webp",
+    "short": "앙헬 디 마리아",
+    "latin": "ÁNGEL DI MARÍA"
+  },
+  "p18umj5k": {
+    "image": "faces/p18umj5k.webp",
+    "short": "소피앙 암라바트",
+    "latin": "SOFYAN AMRABAT"
+  },
+  "p1alk3gi": {
+    "image": "faces/p1alk3gi.webp",
+    "short": "아론 램스데일",
+    "latin": "AARON RAMSDALE"
+  },
+  "p1b5maj3": {
+    "image": "faces/p1b5maj3.webp",
+    "short": "브로조비치",
+    "latin": "MARCELO BROZOVIĆ"
+  },
+  "p1clezde": {
+    "image": "faces/p1clezde.webp",
+    "short": "멤피스 데파이",
+    "latin": "MEMPHIS DEPAY"
+  },
+  "p1n3dsga": {
+    "image": "faces/p1n3dsga.webp",
+    "short": "사디오 마네",
+    "latin": "SADIO MANÉ"
+  },
+  "p1rnsrd4": {
+    "image": "faces/p1rnsrd4.webp",
+    "short": "니콜라스 오타멘디",
+    "latin": "NICOLÁS OTAMENDI"
+  },
+  "p7zl9dm": {
+    "image": "faces/p7zl9dm.webp",
+    "short": "리야드 마레즈",
+    "latin": "RIYAD MAHREZ"
+  },
+  "pcyfzk4": {
+    "image": "faces/pcyfzk4.webp",
+    "short": "아체르비",
+    "latin": "FRANCESCO ACERBI"
+  },
+  "pps5otc": {
+    "image": "faces/pps5otc.webp",
+    "short": "주제 사",
+    "latin": "JOSÉ SÁ"
+  },
+  "p18xlka3": {
+    "image": "faces/p18xlka3.webp",
+    "short": "조르지뉴",
+    "latin": "JORGINHO"
+  },
+  "p1nihp4y": {
+    "image": "faces/p1nihp4y.webp",
+    "short": "케일러 나바스",
+    "latin": "KEYLOR NAVAS"
+  },
+  "p5c2tuj": {
+    "image": "faces/p5c2tuj.webp",
+    "short": "키어런 트리피어",
+    "latin": "KIERAN TRIPPIER"
+  },
+  "p7ow3uu": {
+    "image": "faces/p7ow3uu.webp",
+    "short": "올렉산드르 진첸코",
+    "latin": "OLEKSANDR ZINCHENKO"
+  },
+  "pmv1r9v": {
+    "image": "faces/pmv1r9v.webp",
+    "short": "카일 워커",
+    "latin": "KYLE WALKER"
+  },
+  "pmzc1bd": {
+    "image": "faces/pmzc1bd.webp",
+    "short": "하타테 레오",
+    "latin": "REO HATATE"
+  },
+  "pszxp18": {
+    "image": "faces/pszxp18.webp",
+    "short": "이드리사 게예",
+    "latin": "IDRISSA GUEYE"
+  },
+  "pt8ju1x": {
+    "image": "faces/pt8ju1x.webp",
+    "short": "토마스 뮐러",
+    "latin": "THOMAS MÜLLER"
+  },
+  "p12jrk9t": {
+    "image": "faces/p12jrk9t.webp",
+    "short": "야닉 베스테르고르",
+    "latin": "JANNIK VESTERGAARD"
+  },
+  "p690nwu": {
+    "image": "faces/p690nwu.webp",
+    "short": "치로 임모빌레",
+    "latin": "CIRO IMMOBILE"
+  },
+  "pev0f1q": {
+    "image": "faces/pev0f1q.webp",
+    "short": "바우트 베호르스트",
+    "latin": "WOUT WEGHORST"
+  },
+  "pgh6gmn": {
+    "image": "faces/pgh6gmn.webp",
+    "short": "후루하시 교고",
+    "latin": "KYOGO FURUHASHI"
+  },
+  "phusesu": {
+    "image": "faces/phusesu.webp",
+    "short": "다비데 칼라브리아",
+    "latin": "DAVIDE CALABRIA"
+  },
+  "p1utm4s0": {
+    "image": "faces/p1utm4s0.webp",
+    "short": "하메스 로드리게스",
+    "latin": "JAMES RODRÍGUEZ"
+  },
+  "p1vmp4i": {
+    "image": "faces/p1vmp4i.webp",
+    "short": "라힘 스털링",
+    "latin": "RAHEEM STERLING"
+  },
+  "p1yuhsbp": {
+    "image": "faces/p1yuhsbp.webp",
+    "short": "호셀루",
+    "latin": "JOSELU"
+  },
+  "p1gmiudg": {
+    "image": "faces/p1gmiudg.webp",
+    "short": "이보 그르비치",
+    "latin": "IVO GRBIĆ"
+  },
+  "p12w9d7f": {
+    "image": "faces/p12w9d7f.webp",
+    "short": "조규성",
+    "latin": "CHO GUESUNG"
+  },
+  "p16u9gpa": {
+    "image": "faces/p16u9gpa.webp",
+    "short": "홍현석",
+    "latin": "HONG HYUNSEOK"
+  },
+  "p1arcmbv": {
+    "image": "faces/p1arcmbv.webp",
+    "short": "백승호",
+    "latin": "PAIK SEUNG HO"
+  },
+  "p26sfed": {
+    "image": "faces/p26sfed.webp",
+    "short": "조현우",
+    "latin": "JO HYEONWOO"
+  },
+  "p4c0g76": {
+    "image": "faces/p4c0g76.webp",
+    "short": "칼빈 필립스",
+    "latin": "KALVIN PHILLIPS"
+  },
+  "pbnbe00": {
+    "image": "faces/pbnbe00.webp",
+    "short": "배준호",
+    "latin": "BAE JUN HO"
+  },
+  "phz7qyu": {
+    "image": "faces/phz7qyu.webp",
+    "short": "이동경",
+    "latin": "LEE DONG-GYEONG"
+  },
+  "p1ftttbb": {
+    "image": "faces/p1ftttbb.webp",
+    "short": "제시 린가드",
+    "latin": "JESSE LINGARD"
+  },
+  "p1jfl3lx": {
+    "image": "faces/p1jfl3lx.webp",
+    "short": "양민혁",
+    "latin": "YANG MIN-HYEOK"
+  },
+  "p1ln780t": {
+    "image": "faces/p1ln780t.webp",
+    "short": "김승규",
+    "latin": "KIM SEUNGGYU"
+  },
+  "p6a50ay": {
+    "image": "faces/p6a50ay.webp",
+    "short": "엄지성",
+    "latin": "EOM JISUNG"
+  },
+  "p10fd865": {
+    "image": "faces/p10fd865.webp",
+    "short": "주민규",
+    "latin": "JOO MINKYU"
+  },
+  "p1123smh": {
+    "image": "faces/p1123smh.webp",
+    "short": "조유민",
+    "latin": "CHO YUMIN"
+  },
+  "p12uigc5": {
+    "image": "faces/p12uigc5.webp",
+    "short": "오세훈",
+    "latin": "OH SE HUN"
+  },
+  "p1uicwru": {
+    "image": "faces/p1uicwru.webp",
+    "short": "엄원상",
+    "latin": "UM WON-SANG"
+  },
+  "p679h5w": {
+    "image": "faces/p679h5w.webp",
+    "short": "김주성",
+    "latin": "KIM JUSUNG"
+  },
+  "psr4dv4": {
+    "image": "faces/psr4dv4.webp",
+    "short": "박용우",
+    "latin": "PARK YONG-WOO"
+  },
+  "p10ixpqc": {
+    "image": "faces/p10ixpqc.webp",
+    "short": "정호연",
+    "latin": "JEONG HOYEON"
+  },
+  "p1ac2xaw": {
+    "image": "faces/p1ac2xaw.webp",
+    "short": "이태석",
+    "latin": "LEE TAESEOK"
+  },
+  "p1cq94v": {
+    "image": "faces/p1cq94v.webp",
+    "short": "권경원",
+    "latin": "KWON KYUNGWON"
+  },
+  "p1noqahs": {
+    "image": "faces/p1noqahs.webp",
+    "short": "박진섭",
+    "latin": "PARK JINSEOB"
+  },
+  "p1rowe7v": {
+    "image": "faces/p1rowe7v.webp",
+    "short": "김진규",
+    "latin": "KIM JINGYU"
+  },
+  "p1vz5mdz": {
+    "image": "faces/p1vz5mdz.webp",
+    "short": "송민규",
+    "latin": "SONG MINKYU"
+  },
+  "pb3o243": {
+    "image": "faces/pb3o243.webp",
+    "short": "송범근",
+    "latin": "SONG BUMKEUN"
+  },
+  "pgewdyk": {
+    "image": "faces/pgewdyk.webp",
+    "short": "김영권",
+    "latin": "KIM YOUNGGWON"
+  },
+  "prgbawk": {
+    "image": "faces/prgbawk.webp",
+    "short": "이승우",
+    "latin": "LEE SEUNG-WOO"
+  },
+  "psn8lmb": {
+    "image": "faces/psn8lmb.webp",
+    "short": "정승원",
+    "latin": "JEONG SEUNG-WON"
+  },
+  "p13mel5v": {
+    "image": "faces/p13mel5v.webp",
+    "short": "이영재",
+    "latin": "LEE YOUNG-JAE"
+  },
+  "p14v2zds": {
+    "image": "faces/p14v2zds.webp",
+    "short": "이희균",
+    "latin": "LEE HEE-GYUN"
+  },
+  "p1j8g52l": {
+    "image": "faces/p1j8g52l.webp",
+    "short": "김문환",
+    "latin": "KIM MOONHWAN"
+  },
+  "p1srm6az": {
+    "image": "faces/p1srm6az.webp",
+    "short": "이명재",
+    "latin": "LEE MYUNGJAE"
+  },
+  "p1x7zu7c": {
+    "image": "faces/p1x7zu7c.webp",
+    "short": "이순민",
+    "latin": "LEE SOON-MIN"
+  },
+  "p4rwdas": {
+    "image": "faces/p4rwdas.webp",
+    "short": "이영준",
+    "latin": "LEE YOUNG JUN"
+  },
+  "pgpf0eq": {
+    "image": "faces/pgpf0eq.webp",
+    "short": "정승현",
+    "latin": "JUNG SEUNG-HYUN"
+  },
+  "pp72yod": {
+    "image": "faces/pp72yod.webp",
+    "short": "최준",
+    "latin": "CHOI JUN"
+  },
+  "pzd17m7": {
+    "image": "faces/pzd17m7.webp",
+    "short": "김대원",
+    "latin": "KIM DAE-WON"
+  },
+  "p15fo1p4": {
+    "image": "faces/p15fo1p4.webp",
+    "short": "문선민",
+    "latin": "MOON SEON-MIN"
+  },
+  "p1cafhzn": {
+    "image": "faces/p1cafhzn.webp",
+    "short": "김동현",
+    "latin": "KIM DONG-HYUN"
+  },
+  "p1d8fdc0": {
+    "image": "faces/p1d8fdc0.webp",
+    "short": "이동준",
+    "latin": "LEE DONG-JUN"
+  },
+  "p1f1vny6": {
+    "image": "faces/p1f1vny6.webp",
+    "short": "권혁규",
+    "latin": "KWON HYEOKKYU"
+  },
+  "p1woq5a3": {
+    "image": "faces/p1woq5a3.webp",
+    "short": "이창근",
+    "latin": "LEE CHANGGEUN"
+  },
+  "p7hk7yw": {
+    "image": "faces/p7hk7yw.webp",
+    "short": "김진수",
+    "latin": "KIM JINSU"
+  },
+  "p8y2lfa": {
+    "image": "faces/p8y2lfa.webp",
+    "short": "강상윤",
+    "latin": "KANG SANG-YOON"
   }
 };
