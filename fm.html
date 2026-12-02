@@ -451,13 +451,22 @@ html{scroll-padding-top:calc(var(--toph) + 8px)}.fe-card{scroll-margin-top:calc(
 .rw-in em{font-style:normal;font-size:11.5px;color:var(--sub);min-width:18px}.rw-v{flex:none;font-size:13.5px}
 .rw-ft{position:sticky;bottom:-18px;display:flex;gap:8px;padding:10px 0 4px;background:var(--bg2);margin-top:6px}.rw-ft .btn{flex:1}
 
+/* 이적시장 상세 조건 (v0.11.4) */
+.mkf-bar{display:flex;gap:6px;margin-bottom:8px}.mkf-bar input,.mkf-bar select,.mkf-tg{height:38px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:13px}.mkf-bar input{flex:1;min-width:0;padding:0 12px}.mkf-bar select{flex:0 0 auto;max-width:31%;padding:0 6px}
+.mkf-tg{flex:0 0 auto;padding:0 10px;font-weight:700;color:var(--sub);white-space:nowrap}.mkf-tg.act{color:var(--gold);border-color:rgba(232,189,80,.55)}.mkf-tg.on{background:var(--gold);color:#17130a;border-color:var(--gold)}.mkf-tg b{display:inline-block;min-width:18px;padding:0 5px;margin-left:2px;border-radius:9px;background:rgba(0,0,0,.22);font-size:11px;line-height:18px}
+.mkf-on{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.mkf-on button{padding:5px 9px;border-radius:999px;background:rgba(232,189,80,.12);border:1px solid rgba(232,189,80,.45);color:var(--gold);font-size:12px;font-weight:700}.mkf-on button i{font-style:normal;opacity:.7;margin-left:2px}.mkf-on .clr{background:none;border-color:var(--line);color:var(--sub)}
+.mkf{padding:6px 14px 12px;margin-bottom:10px}.mkf-r{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:start;padding:9px 0;border-bottom:1px solid var(--line)}.mkf-r .l{font-size:12.5px;font-weight:700;color:var(--sub);padding-top:9px}.mkf-r .c{min-width:0}.mkf-r .h{display:block;font-style:normal;font-size:11px;color:var(--dim);margin-top:5px}
+.mkf-in{display:flex;align-items:center;gap:6px}.mkf-in input,.mkf-in select{flex:1;min-width:0;height:34px;border-radius:9px;background:var(--bg2);border:1px solid var(--line);padding:0 9px;font-size:13px}.mkf-in em{flex:0 0 auto;font-style:normal;font-size:12px;color:var(--sub)}.mkf-in .t{flex:0 0 auto;font-size:12px;color:var(--sub)}
+.mkf-pre{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.mkf-r .c>.mkf-pre:first-child{margin-top:4px}.mkf-pre button{padding:5px 9px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);font-size:11.5px;font-weight:600;color:var(--sub)}.mkf-pre button.on{background:var(--gold);border-color:var(--gold);color:#17130a}
+.mkf-ft{display:flex;gap:8px;margin-top:12px}.mkf-ft .btn{flex:1}.mkf-n{font-size:12px;color:var(--sub);padding:6px 0 2px}.mkf-n b{color:var(--gold);font-family:var(--disp);font-weight:400;font-size:14px}
+
 </style>
 </head>
 <body>
 <div id="app"></div><div id="toast"></div>
-<script src="fm-players.js?v=0.11.3"></script>
+<script src="fm-players.js?v=0.11.5"></script>
 <script>
-var FM_VER='0.11.3', FM_KITS_V='ca1c811d';
+var FM_VER='0.11.5', FM_KITS_V='ca1c811d';
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -2283,7 +2292,7 @@ function hlDoc(M, e){
     cel={}; o={}; o[S]=to; cel[S]=10+ct; var mates=atk.filter(function(a){ return a.k!==S; }).sort(function(a,b){ return Math.hypot(pos[a.k][0]-sp[0],pos[a.k][1]-sp[1])-Math.hypot(pos[b.k][0]-sp[0],pos[b.k][1]-sp[1]); }).slice(0,4);
     var MO=[[-.05,-.022],[.022,-.05],[-.09,-.052],[-.02,-.088]], tw=to[1]<.15?-1:1; mates.forEach(function(a,n){ o[a.k]=[fmClamp(to[0]+MO[n][0]*(to[0]>.5?1:-1),.04,.96), fmClamp(to[1]-tw*MO[n][1],.05,.7)]; cel[a.k]=2; });
     var cs=step('',o,[X(F.gx),0]); cs.cel=cel; cs.cam={k:S, dist:11+r()*3.5, elev:.13+r()*.08}; cs.hold=ct===4||ct===5?2.6:2.2; }
-  else if(e.t==='save' && G){ o[G]=[fmClamp(.5+(sp[0]-.5)*.25+sd*.012*(r()<.5?-1:1),.452,.548),.03]; var sv=step(G,o,null,ox({z:undefined})); delete sv.kx.z; rue(); sv.cam={k:G, yaw:sd*(.2+r()*.4), dist:17, elev:.2, tz:1.6}; sv.hold=1.5; }
+  else if(e.t==='save' && G){ o[G]=[fmClamp(.5+(sp[0]-.5)*.25+sd*.012*(r()<.5?-1:1),.452,.548),.03]; var sv=step(G,o,null,ox({z:undefined})); delete sv.kx.z; if(ty==='pen') sv.kx.sv='dive'; rue(); sv.cam={k:G, yaw:sd*(.2+r()*.4), dist:17, elev:.2, tz:1.6}; sv.hold=1.5; }
   else if(e.t==='block' && Dn){ o[Dn]=[sp[0]+(.5-sp[0])*.3, sp[1]*.68]; step(Dn,o,null,{kx:{s:'block'}}); }
   else if(e.t==='post'){ var bar=r()<.4; step('',o,bar?[X(.01),0]:[X(.054),0],ox({z:bar?1:.55})); step('',{},bar?[X(.03),.1]:[X(.13),.07]); react(); }
   else { var over=r()<.45; step('',o,over?[X(.02),0]:[X(.095),0],ox({z:over?1.5:(F.z!=null?F.z:.4)})); if(e.t==='miss') react(); }
@@ -2820,11 +2829,11 @@ function vMarket(){ var W=WW(), t=U.mkTab, F=U.mk, body='', own=fmOwner(W), now=
   if(t==='find'){ var ids= F.src==='free'?fmFreeIds(W):(F.src==='sale'?Object.keys(own).filter(function(id){ var c=W.clubs[own[id]]; return own[id]!==U.me && !c.ai && c.pl[id].ask>0; }):fmFreeIds(W).concat(Object.keys(own).filter(function(id){ return own[id]!==U.me && !W.clubs[own[id]].virt; })));
     var ps=ids.map(function(id){ return fmPlayer(id, own[id]?W.clubs[own[id]].pl[id]:null, now, W.world.sn); }).filter(function(p){ return p && (F.pos==='ALL'||p.pos.indexOf(F.pos)>=0) && (!F.q||p.n.indexOf(F.q)>=0); });
     var paOf=function(p){ if(p._pa==null){ p._kn=fmKnown(W,U.me,p.id,own[p.id],now); p._fg=p._kn?null:fmFog(U.me,p); p._pa=p._kn?p.pa:p._fg.mid; } return p._pa; }; ps.forEach(paOf);
-    ps.sort(F.sort==='pa'?function(a,b){ return b._pa-a._pa; }:F.sort==='age'?function(a,b){ return a.age-b.age; }:F.sort==='val'?function(a,b){ return fmValue(a)-fmValue(b); }:function(a,b){ return b.ca-a.ca; });
+    ps=ps.filter(function(p){ return mkfMatch(W, p, own, now); }); mkfSort(W, ps, own, now);      /* 상세 조건 (v0.11.4) */
     var dl=Object.keys(W.market.log||{}).map(function(k){ return W.market.log[k]; }).filter(function(x){ return x && x.to && !x.ai; }).sort(function(a,b){ return b.t-a.t; }).slice(0,3), dlH=dl.length?'<div class="deals"><em>최근 이적</em>'+dl.map(function(x){ return '<span onclick="playerOv(\''+x.pid+'\')"><b>'+E(fmBase(x.pid).n)+'</b> → '+E(clubNm(x.to))+' · '+fmMoney(x.amt)+'</span>'; }).join('')+'</div>':'';
-    body=dlH+'<div class="seg" style="margin-bottom:8px">'+[['free','자유계약'],['sale','감독 매물'],['all','전체 구단']].map(function(x){ return '<button class="'+(F.src===x[0]?'on':'')+'" onclick="U.mk.src=\''+x[0]+'\';R()">'+x[1]+'</button>'; }).join('')+'</div><div class="chips">'+['ALL'].concat(FM_POS).map(function(p){ return '<button class="chip '+(F.pos===p?'on':'')+'" onclick="U.mk.pos=\''+p+'\';R()">'+(p==='ALL'?'전체':p)+'</button>'; }).join('')+'</div>'
-      + '<div style="display:flex;gap:8px;margin-bottom:10px"><input placeholder="이름 검색" value="'+E(F.q)+'" onchange="U.mk.q=this.value.trim();R()" style="flex:1;height:38px;border-radius:10px;background:var(--card);border:1px solid var(--line);padding:0 12px"><select onchange="U.mk.sort=this.value;R()" style="height:38px;border-radius:10px;background:var(--card);border:1px solid var(--line);padding:0 8px">'+[['ca','능력순'],['pa','잠재력순'],['age','어린 순'],['val','싼 순']].map(function(x){ return '<option value="'+x[0]+'" '+(F.sort===x[0]?'selected':'')+'>'+x[1]+'</option>'; }).join('')+'</select></div>'
-      + '<div class="card" style="padding:6px 14px"><div class="tw"><table class="t"><tr><th>포지션</th><th>선수</th><th class="c">능력</th><th>잠재력</th><th class="r">최소 입찰</th></tr>'+ps.slice(0,60).map(function(p){ var o=own[p.id], a=fmAuctionOf(W,p.id); return '<tr class="tap" onclick="playerOv(\''+p.id+'\')"><td>'+posTag(p.pos[0])+'</td><td><span class="nm">'+E(p.n)+(a?' <span class="tag y">경매 중</span>':'')+(p.yg?' <span class="tag b">유망주</span>':'')+'<small>'+p.age+'세 · '+E(FM_NAT[p.nat]||p.nat)+' · '+(o?E(clubNm(o)):'자유계약')+'</small></span></td><td class="c"><span class="ovc t-'+cardTier(p.ca)[1]+'">'+Math.round(p.ca)+'</span></td><td>'+(p._kn?stars(p.pa):'<span class="fogst">'+stars(p._fg.mid)+'</span>')+'</td><td class="r">'+(o&&!W.clubs[o].ai&&!p.ask&&!a?'<span class="note">비매물</span>':fmMoney(fmMinBid(W,p.id,now)))+'</td></tr>'; }).join('')+'</table></div>'+(ps.length>60?'<p class="note">'+ps.length+'명 중 60명 표시 — 포지션이나 검색으로 좁혀 보세요.</p>':(ps.length?'':'<div class="empty">조건에 맞는 선수가 없습니다</div>'))+'</div>'; }
+    body=dlH+'<div class="seg" style="margin-bottom:8px">'+[['free','자유계약'],['sale','감독 매물'],['all','전체 구단']].map(function(x){ return '<button class="'+(F.src===x[0]?'on':'')+'" onclick="U.mk.src=\''+x[0]+'\';mkfSave();R()">'+x[1]+'</button>'; }).join('')+'</div><div class="chips">'+['ALL'].concat(FM_POS).map(function(p){ return '<button class="chip '+(F.pos===p?'on':'')+'" onclick="U.mk.pos=\''+p+'\';R()">'+(p==='ALL'?'전체':p)+'</button>'; }).join('')+'</div>'
+      + mkfBar(ps.length)
+      + '<div class="card" style="padding:6px 14px">'+(mkfActive().length||F.q?'<div class="mkf-n">조건에 맞는 선수 <b>'+ps.length+'</b>명</div>':'')+'<div class="tw"><table class="t"><tr><th>포지션</th><th>선수</th><th class="c">능력</th><th>잠재력</th><th class="r">최소 입찰</th></tr>'+ps.slice(0,60).map(function(p){ var o=own[p.id], a=fmAuctionOf(W,p.id); return '<tr class="tap" onclick="playerOv(\''+p.id+'\')"><td>'+posTag(p.pos[0])+'</td><td><span class="nm">'+E(p.n)+(a?' <span class="tag y">경매 중</span>':'')+(p.yg?' <span class="tag b">유망주</span>':'')+'<small>'+p.age+'세 · '+E(FM_NAT[p.nat]||p.nat)+' · '+(o?E(clubNm(o)):'자유계약')+'</small></span></td><td class="c"><span class="ovc t-'+cardTier(p.ca)[1]+'">'+Math.round(p.ca)+'</span></td><td>'+(p._kn?stars(p.pa):'<span class="fogst">'+stars(p._fg.mid)+'</span>')+'</td><td class="r">'+(o&&!W.clubs[o].ai&&!p.ask&&!a?'<span class="note">비매물</span>':fmMoney(fmMinBid(W,p.id,now)))+'</td></tr>'; }).join('')+'</table></div>'+(ps.length>60?'<p class="note">'+ps.length+'명 중 60명 표시 — 포지션 · 상세 조건으로 좁혀 보세요.</p>':(ps.length?'':'<div class="empty">조건에 맞는 선수가 없습니다'+(mkfActive().length?'<br><button class="btn sm" style="margin-top:8px" onclick="mkfReset()">상세 조건 지우기</button>':'')+'</div>'))+'</div>'; }
   else if(t==='rq'){ body=vRq(); }
   else if(t==='au'){ var au=fmAuctions(W,true).sort(function(a,b){ return a.end-b.end; }); body='<div class="card"><div class="h">진행 중인 경매 <small>'+au.length+' LIVE</small></div>'+(au.length?'<div class="list">'+au.map(function(a){ var p=fmPlayer(a.pid, a.sel?W.clubs[a.sel].pl[a.pid]:null, now, W.world.sn), mine=a.b[U.me], lead=a.top&&a.top.cid===U.me; return '<button onclick="playerOv(\''+a.pid+'\')">'+posTag(p.pos[0])+'<span class="g"><b>'+E(p.n)+' <span style="font-family:var(--disp);color:var(--gold)">'+Math.round(p.ca)+'</span></b><i>'+(a.sel?E(clubNm(a.sel)):'자유계약')+' · 최고 '+fmMoney(a.top.amt)+' ('+E(clubNm(a.top.cid))+') · '+left(a.end)+(a.so?' · 셀온 '+a.so+'%':'')+'</i></span>'+(mine?'<span class="tag '+(lead?'ok':'r')+'">'+(lead?'내가 최고가':'밀림')+'</span>':'<span class="tag">입찰 '+Object.keys(a.b).length+'</span>')+'</button>'; }).join('')+'</div>':'<div class="empty">진행 중인 경매가 없습니다. 선수 찾기에서 첫 입찰을 넣어 보세요.</div>')+'</div>'; }
   else if(t==='sl'){ var sls=Object.keys(ME().sl||{}).filter(function(id){ return ME().sl[id] && fmBase(id); }); body='<div class="card"><div class="h">관심 선수 <small>'+sls.length+'</small></div>'+(sls.length?'<div class="list">'+sls.map(function(id){ var o=own[id], p=fmPlayer(id, o?W.clubs[o].pl[id]:null, now, W.world.sn), a=fmAuctionOf(W,id), kn=fmKnown(W,U.me,id,o,now); return '<button onclick="playerOv(\''+id+'\')">'+posTag(p.pos[0])+'<span class="g"><b>'+E(p.n)+' <span style="font-family:var(--disp);color:var(--gold)">'+Math.round(p.ca)+'</span>'+(kn?' <span class="tag ok">보고서</span>':'')+'</b><i>'+p.age+'세 · '+(o?(o===U.me?'내 선수':E(clubNm(o))):'자유계약')+' · '+(a?'경매 중 '+left(a.end)+' · 최고 '+fmMoney(a.top.amt):(o&&o!==U.me&&!W.clubs[o].ai&&!p.ask?'비매물':'최소 입찰 '+fmMoney(fmMinBid(W,id,now))))+'</i></span>'+(a?'<span class="tag y">경매</span>':'›')+'</button>'; }).join('')+'</div>':'<div class="empty">선수 화면에서 ☆ 관심 선수를 눌러 담아 두세요. 경매가 시작되면 여기서 바로 보입니다.</div>')+'</div>'; }
@@ -3202,6 +3211,10 @@ GD.market=function(c){ var W0=FM_WIN[0], W1=FM_WIN[1];
   + gdH('누구를 · 어떻게 · 언제')
   + gdTb(['대상','방법','시기'],[['자유계약 선수','경매 · 구해요(에이전트)','언제든'],['AI 구단 선수','경매 · 바이아웃 · 임대 · 구해요','이적시장 기간'],['감독 구단 선수','판매 등록 선수 경매 · 바이아웃 조항 · 트레이드 · 구해요','이적시장 기간'],['다른 구단 유스 · 해외 구단 선수','불가','—']])
   + gdP(gdB('이적시장 기간')+' — 여름 '+(c.d(W0[0])+1)+'~'+c.d(W0[1])+'일째, 겨울 '+(c.d(W1[0])+1)+'~'+c.d(W1[1])+'일째. 이적시장 탭 맨 위에 열림 · 닫힘과 남은 시간이 나옵니다. 마지막 24시간은 '+gdLink('event','데드라인 데이'))
+  + gdH('선수 찾기 · 상세 조건')
+  + gdUL([gdB('상세 조건')+' — 가격(최소 입찰) · 나이 · 능력 범위, 잠재력 별 이상, 경기당 급여 상한, 국적 · 특성, 상태(입찰 가능 · 경매 중 · 유망주 · 보고서 있음 · 관심 선수)로 좁힙니다. 예: 가격 50~100억 · 나이 ~23세 · 잠재력 ★4 이상.',
+    '자주 쓰는 구간은 버튼(10~50억 · 50~100억 · ~21세 · 85+ …)으로 바로 넣고, 걸린 조건은 검색 줄 아래 칩의 ✕로 하나씩 지웁니다. 조건은 이 기기에 기억됩니다.',
+    '정렬 — 능력순 · 잠재력순 · 성장 여지순(잠재력−능력) · 어린 순 · 싼 순 · 비싼 순. 가격 조건 · 싼 순은 목록의 최소 입찰 기준이라 비매물은 빠지거나 맨 뒤로 갑니다.'])
   + gdH('경매')
   + gdUL(['첫 입찰이 들어가면 '+c.aucH+'시간 경매가 열리고, 마감 때 가장 높은 금액이 영입합니다. 이적료는 그때 나갑니다.',
     '최소 입찰가 — 자유계약 선수 가치의 0.9배, AI 구단 선수 1.25배, 감독 구단 선수는 판매 등록 가격. 다음 입찰은 최고가의 105% 이상.',
@@ -4204,6 +4217,82 @@ function rwReset(){ var W=WW(), ch=fmRwChanged(W); if(!ch.length) return; if(!co
   run(FMS.load()).then(function(W2){ var r=fmRwSet(W2, U.me, vals); if(r.err) return toast(r.err); return save(r.patches).then(function(){ toast('기본값으로 되돌렸습니다'); R(); }); }); }
 /* 관리자 화면 · 구단 탭 입구 */
 function rwAdmHtml(){ var n=fmRwChanged(WW()).length; return '<div class="h" style="font-size:13px;margin-top:18px">상금 · 경험치 <small>'+(n?n+'개 바꿈':'기본값')+'</small></div><button class="btn w" onclick="rwOv()">상금 · 경험치 설정 열기</button><p class="note">래더 · 공식 경기 수입 · 시즌 상금 · 시상식 · 미션 · 챌린지 · 원정 · 드래프트 · 업적 · 감독 경험치를 한 화면에서 보고 바꿉니다.</p>'; }
+
+/* ───────── 이적시장 상세 조건 (v0.11.4) ─────────
+   선수 찾기에서 가격(최소 입찰) · 나이 · 능력 · 잠재력 · 경기당 급여 범위, 국적 · 특성, 상태(입찰 가능 · 경매 중 · 유망주 · 보고서 · 관심)로 좁힌다.
+   조건은 이 기기에 기억한다(fm_mkf). 가격은 목록에 보이는 「최소 입찰」 기준 — 비매물(감독이 판매 등록하지 않은 선수)은 가격 조건을 넣으면 빠진다.
+   잠재력은 보이는 값 기준(스카우트 보고서가 없으면 추정 범위의 가운데). */
+var MKF_KEYS=['pmin','pmax','amin','amax','cmin','cmax','ps','wmax','nat','tr','fl'];
+var MKF_PRE={
+  p:[['~10억',null,10],['10~50억',10,50],['50~100억',50,100],['100~200억',100,200],['200억~',200,null]],
+  a:[['~21세',null,21],['22~26세',22,26],['27~30세',27,30],['31세~',31,null]],
+  c:[['70+',70,null],['80+',80,null],['85+',85,null],['90+',90,null]]};
+var MKF_FL=[['buy','입찰 가능'],['au','경매 중'],['yg','유망주'],['kn','보고서 있음'],['sl','관심 선수']];
+var MKF_SORT=[['ca','능력순'],['pa','잠재력순'],['grow','성장 여지순'],['age','어린 순'],['val','싼 순'],['dear','비싼 순']];
+(function(){ try{ var s=JSON.parse(localStorage.getItem('fm_mkf')||'null'); if(s && typeof s==='object'){ MKF_KEYS.forEach(function(k){ if(s[k]!=null) U.mk[k]=s[k]; }); if(s.sort && MKF_SORT.some(function(x){ return x[0]===s.sort; })) U.mk.sort=s.sort; if(s.src) U.mk.src=s.src; } }catch(e){} if(!U.mk.fl || typeof U.mk.fl!=='object') U.mk.fl={}; })();
+function mkfSave(){ try{ var F=U.mk, o={sort:F.sort, src:F.src}; MKF_KEYS.forEach(function(k){ o[k]=F[k]; }); localStorage.setItem('fm_mkf', JSON.stringify(o)); }catch(e){} }
+function mkfNum(v){ if(v===''||v==null) return null; v=+v; return isFinite(v)&&v>=0?v:null; }
+/* 범위 입력: 최소가 최대보다 크면 서로 바꾼다 */
+function mkfSet(k, v){ var F=U.mk; if(k==='nat'||k==='tr') F[k]=v||''; else if(k==='ps') F.ps=+v||0; else F[k]=mkfNum(v);
+  [['pmin','pmax'],['amin','amax'],['cmin','cmax']].forEach(function(r){ if(F[r[0]]!=null && F[r[1]]!=null && F[r[0]]>F[r[1]]){ var t=F[r[0]]; F[r[0]]=F[r[1]]; F[r[1]]=t; } });
+  mkfSave(); R(); }
+function mkfRange(g, lo, hi){ var F=U.mk, a=g==='p'?'pmin':(g==='a'?'amin':'cmin'), b=g==='p'?'pmax':(g==='a'?'amax':'cmax'); if(F[a]===lo && F[b]===hi){ F[a]=null; F[b]=null; } else { F[a]=lo; F[b]=hi; } mkfSave(); R(); }
+function mkfFl(k){ var F=U.mk; F.fl=F.fl||{}; F.fl[k]=!F.fl[k]; if(!F.fl[k]) delete F.fl[k]; mkfSave(); R(); }
+function mkfClr(k){ var F=U.mk; if(k==='p'){ F.pmin=null; F.pmax=null; } else if(k==='a'){ F.amin=null; F.amax=null; } else if(k==='c'){ F.cmin=null; F.cmax=null; } else if(k==='ps') F.ps=0; else if(k==='nat'||k==='tr') F[k]=''; else if(k==='wmax') F.wmax=null; else if(F.fl) delete F.fl[k]; mkfSave(); R(); }
+function mkfReset(){ var F=U.mk; MKF_KEYS.forEach(function(k){ F[k]=null; }); F.ps=0; F.nat=''; F.tr=''; F.fl={}; mkfSave(); R(); }
+/* 지금 걸린 조건 [키, 글] */
+function mkfActive(){ var F=U.mk, o=[], rg=function(lo, hi, u, f){ f=f||function(x){ return x; }; return lo!=null&&hi!=null?f(lo)+'~'+f(hi)+u:(lo!=null?f(lo)+u+' 이상':f(hi)+u+' 이하'); };
+  if(F.pmin!=null||F.pmax!=null) o.push(['p','가격 '+rg(F.pmin, F.pmax, '억')]);
+  if(F.amin!=null||F.amax!=null) o.push(['a','나이 '+rg(F.amin, F.amax, '세')]);
+  if(F.cmin!=null||F.cmax!=null) o.push(['c','능력 '+rg(F.cmin, F.cmax, '')]);
+  if(F.ps) o.push(['ps','잠재력 ★'+F.ps+' 이상']);
+  if(F.wmax!=null) o.push(['wmax','급여 경기당 '+F.wmax+'억 이하']);
+  if(F.nat) o.push(['nat', FM_NAT[F.nat]||F.nat]);
+  if(F.tr) o.push(['tr', FM_TR_KR[F.tr]||F.tr]);
+  MKF_FL.forEach(function(x){ if(F.fl && F.fl[x[0]]) o.push([x[0], x[1]]); });
+  return o; }
+/* 선수 한 명의 가격(목록의 최소 입찰) — 비매물은 null */
+function mkfPrice(W, p, own, now){ if(p._pr===undefined){ var o=own[p.id], a=fmAuctionOf(W,p.id); p._au=!!a; p._pr=(o && !W.clubs[o].ai && !p.ask && !a)?null:fmMinBid(W,p.id,now); } return p._pr; }
+function mkfMatch(W, p, own, now){ var F=U.mk, fl=F.fl||{}, pr;
+  if(F.pmin!=null||F.pmax!=null||fl.buy){ pr=mkfPrice(W,p,own,now); if(pr==null) return false; if(F.pmin!=null && pr<F.pmin) return false; if(F.pmax!=null && pr>F.pmax) return false; }
+  if(F.amin!=null && p.age<F.amin) return false; if(F.amax!=null && p.age>F.amax) return false;
+  var ca=Math.round(p.ca); if(F.cmin!=null && ca<F.cmin) return false; if(F.cmax!=null && ca>F.cmax) return false;
+  if(F.ps && fmStars(p._pa)<F.ps) return false;
+  if(F.wmax!=null && fmWage(p)>F.wmax) return false;
+  if(F.nat && p.nat!==F.nat) return false;
+  if(F.tr && (p.tr||[]).indexOf(F.tr)<0) return false;
+  if(fl.au){ mkfPrice(W,p,own,now); if(!p._au) return false; }
+  if(fl.yg && !p.yg) return false;
+  if(fl.kn && !p._kn) return false;
+  if(fl.sl && !((ME().sl||{})[p.id])) return false;
+  return true; }
+function mkfSort(W, ps, own, now){ var s=U.mk.sort, pr=function(p){ var v=mkfPrice(W,p,own,now); return v==null?1e9:v; };
+  ps.sort(s==='pa'?function(a,b){ return b._pa-a._pa||b.ca-a.ca; }:s==='grow'?function(a,b){ return (b._pa-b.ca)-(a._pa-a.ca)||a.age-b.age; }:s==='age'?function(a,b){ return a.age-b.age||b.ca-a.ca; }
+    :s==='val'?function(a,b){ return pr(a)-pr(b)||b.ca-a.ca; }:s==='dear'?function(a,b){ var x=mkfPrice(W,a,own,now), y=mkfPrice(W,b,own,now); return (y==null?-1:y)-(x==null?-1:x)||b.ca-a.ca; }:function(a,b){ return b.ca-a.ca; }); }
+/* 검색 줄: 이름 · 정렬 · 상세 조건 버튼, 아래에 걸린 조건 칩 */
+function mkfBar(n){ var F=U.mk, act=mkfActive();
+  return '<div class="mkf-bar"><input placeholder="이름 검색" value="'+E(F.q)+'" onchange="U.mk.q=this.value.trim();R()"><select onchange="U.mk.sort=this.value;mkfSave();R()" aria-label="정렬">'+MKF_SORT.map(function(x){ return '<option value="'+x[0]+'" '+(F.sort===x[0]?'selected':'')+'>'+x[1]+'</option>'; }).join('')+'</select>'
+    +'<button class="mkf-tg'+(U.mkfOpen?' on':'')+(act.length?' act':'')+'" onclick="U.mkfOpen=!U.mkfOpen;R()" aria-expanded="'+(U.mkfOpen?'true':'false')+'">상세 조건'+(act.length?' <b>'+act.length+'</b>':'')+'</button></div>'
+    +(act.length&&!U.mkfOpen?'<div class="mkf-on">'+act.map(function(x){ return '<button onclick="mkfClr(\''+x[0]+'\')">'+E(x[1])+' <i>✕</i></button>'; }).join('')+'<button class="clr" onclick="mkfReset()">모두 지우기</button></div>':'')
+    +(U.mkfOpen?mkfPanel(n):''); }
+function mkfPanel(n){ var F=U.mk, fl=F.fl||{}, W=WW(), now=NOW(), own=fmOwner(W);
+  var rng=function(g, lab, a, b, u, step, ph){ var pre=MKF_PRE[g]||[];
+    return '<div class="mkf-r"><span class="l">'+lab+'</span><div class="c"><div class="mkf-in"><input type="number" inputmode="decimal" min="0" step="'+step+'" placeholder="'+ph[0]+'" value="'+(F[a]==null?'':F[a])+'" onchange="mkfSet(\''+a+'\',this.value)" aria-label="'+lab+' 최소"><em>~</em><input type="number" inputmode="decimal" min="0" step="'+step+'" placeholder="'+ph[1]+'" value="'+(F[b]==null?'':F[b])+'" onchange="mkfSet(\''+b+'\',this.value)" aria-label="'+lab+' 최대"><em>'+u+'</em></div>'
+      +(pre.length?'<div class="mkf-pre">'+pre.map(function(x){ var on=F[a]===x[1] && F[b]===x[2]; return '<button class="'+(on?'on':'')+'" onclick="mkfRange(\''+g+'\','+x[1]+','+x[2]+')">'+x[0]+'</button>'; }).join('')+'</div>':'')+'</div></div>'; };
+  /* 국적 목록: 지금 출처(자유계약 · 감독 매물 · 전체)에 있는 나라만, 많은 순 */
+  var ids=F.src==='free'?fmFreeIds(W):(F.src==='sale'?Object.keys(own).filter(function(id){ var c=W.clubs[own[id]]; return own[id]!==U.me && !c.ai && c.pl[id].ask>0; }):fmFreeIds(W).concat(Object.keys(own).filter(function(id){ return own[id]!==U.me && !W.clubs[own[id]].virt; }))), cnt={};
+  ids.forEach(function(id){ var b=fmBase(id); if(b) cnt[b.nat]=(cnt[b.nat]||0)+1; }); var nats=Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]||String(FM_NAT[a]||a).localeCompare(String(FM_NAT[b]||b)); });
+  if(F.nat && !cnt[F.nat]) nats.unshift(F.nat);
+  return '<div class="card mkf">'
+    + rng('p','가격','pmin','pmax','억',1,['최소','최대'])
+    + rng('a','나이','amin','amax','세',1,['최소','최대'])
+    + rng('c','능력','cmin','cmax','',1,['최소','최대'])
+    + '<div class="mkf-r"><span class="l">잠재력</span><div class="c"><div class="mkf-pre">'+[[0,'전체'],[3,'★3+'],[3.5,'★3.5+'],[4,'★4+'],[4.5,'★4.5+'],[5,'★5']].map(function(x){ return '<button class="'+((F.ps||0)===x[0]?'on':'')+'" onclick="mkfSet(\'ps\','+x[0]+')">'+x[1]+'</button>'; }).join('')+'</div><i class="h">스카우트 보고서가 없는 선수는 추정 범위의 가운데로 봅니다</i></div></div>'
+    + '<div class="mkf-r"><span class="l">급여</span><div class="c"><div class="mkf-in"><span class="t">경기당</span><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="최대" value="'+(F.wmax==null?'':F.wmax)+'" onchange="mkfSet(\'wmax\',this.value)" aria-label="경기당 급여 최대"><em>억 이하</em></div></div></div>'
+    + '<div class="mkf-r"><span class="l">국적 · 특성</span><div class="c"><div class="mkf-in"><select onchange="mkfSet(\'nat\',this.value)" aria-label="국적"><option value="">모든 국적</option>'+nats.map(function(k){ return '<option value="'+E(k)+'" '+(F.nat===k?'selected':'')+'>'+E(FM_NAT[k]||k)+(cnt[k]?' ('+cnt[k]+')':'')+'</option>'; }).join('')+'</select>'
+      +'<select onchange="mkfSet(\'tr\',this.value)" aria-label="특성"><option value="">모든 특성</option>'+Object.keys(FM_TR_KR).map(function(k){ return '<option value="'+k+'" '+(F.tr===k?'selected':'')+'>'+E(FM_TR_KR[k])+'</option>'; }).join('')+'</select></div></div></div>'
+    + '<div class="mkf-r"><span class="l">상태</span><div class="c"><div class="mkf-pre">'+MKF_FL.map(function(x){ return '<button class="'+(fl[x[0]]?'on':'')+'" onclick="mkfFl(\''+x[0]+'\')">'+(fl[x[0]]?'✓ ':'')+x[1]+'</button>'; }).join('')+'</div><i class="h">가격은 목록의 최소 입찰 기준 · 가격 조건을 넣으면 비매물은 빠집니다</i></div></div>'
+    + '<div class="mkf-ft"><button class="btn ghost" onclick="mkfReset()" '+(mkfActive().length?'':'disabled')+'>조건 초기화</button><button class="btn gold" onclick="U.mkfOpen=false;R()">'+n+'명 보기</button></div></div>'; }
 
 </script>
 </body>

@@ -2244,7 +2244,7 @@ var APP_SUB = 'FOOTBALL CLUB';
 var APP_REGION = '';   /* 새 팀 설치 시 헤더 지역 표기 (팀 정보에서 변경 가능) */
 var APP_NOTE = '';     /* 새 팀 설치 시 헤더 소개 문구 */
 /* 현재 앱 버전 (version.json과 비교해 최신 아니면 자동 업데이트) */
-var APP_VERSION = '17.18.0';
+var APP_VERSION = '17.19.0';
 /* 동축_아이콘: 로그인/팀탭 대표 이미지 (256x256 남색 PNG, 여백 없음) */
 var APP_LOGO = 'logo.png';
 /* 동축_배경: 헤더 배경 이미지 (1000x545 JPEG). 비우면 다크 그라디언트로 fallback */
@@ -16400,7 +16400,7 @@ function tacVideoMime_(){
  * 메시 · 뼈대 · 동작 데이터는 tac-player.js (window.KT_P3D) — 중계 화면을 처음 열 때 한 번만 불러온다.
  * 좌표: 모델은 y 가 위 · z 가 정면 · +x 가 선수의 왼쪽(m). 경기장은 X 오른쪽 · Y 상대 골문 쪽 · Z 위(m). */
 var P3={st:0, A:null, gl:null, cv:null, fail:0, cbs:[]};
-var P3_SRC='tac-player.js?v=1711';
+var P3_SRC='tac-player.js?v=1719';
 var P3_CLIP={
   /* tc: 공을 차는(맞히는) 순간(초) · a,b: 쓰는 구간(초) · fi,fo: 섞어 들어가고 나오는 시간 */
   pass:{tc:0.455, a:0.06, b:1.25, fi:0.20, fo:0.32},
@@ -16415,12 +16415,22 @@ var P3_CLIP={
   gkside:{loop:15, lat:1.40},
   dive:{tc:0.62, a:0, b:2.7, fi:0.12, fo:0.5, proc:1},      /* 골키퍼 다이빙 — 동작 데이터 없이 자세를 만들어 쓴다 */
   /* 동작 데이터 없이 만드는 마무리 · 개인기 (p3Proc_) */
-  bike:{tc:0.66, a:0, b:2.55, fi:0.10, fo:0.60, proc:1},      /* 오버헤드킥 */
+  bike:{tc:0.85, a:0.22, b:2.77, fi:0.14, fo:0.45},          /* 오버헤드킥 (믹사모 Scissor Kick: 등지고 뛰어 머리 위로 → 떨어져 일어남) */
   scissor:{tc:0.60, a:0, b:2.3, fi:0.10, fo:0.55, proc:1},    /* 시저스킥(옆으로 누우며) */
   volley:{tc:0.48, a:0, b:1.35, fi:0.12, fo:0.32, proc:1},    /* 발리 */
   dhead:{tc:0.50, a:0, b:2.35, fi:0.10, fo:0.55, proc:1},     /* 다이빙 헤더 */
-  step:{tc:0.42, a:0, b:0.86, fi:0.10, fo:0.14, proc:1}       /* 헛다리 두 번 */
+  step:{tc:0.42, a:0, b:0.86, fi:0.10, fo:0.14, proc:1},      /* 헛다리 두 번 */
+  /* 믹사모 축구 동작 팩 (v17.19.0) — 골키퍼 · 넘어지기. 엉덩이 이동은 이벤트의 rs 배율로 줄여 쓴다 */
+  gkdive:{tc:1.0, a:0.45, b:3.40, fi:0.14, fo:0.5, reach:1.86},     /* 다이빙 (왼쪽 · 낮게) */
+  gkdive2:{tc:1.0, a:0.35, b:3.23, fi:0.14, fo:0.5, reach:2.54},    /* 다이빙 (오른쪽 · 높게) */
+  gkcatch:{tc:0.733, a:0.25, b:2.10, fi:0.16, fo:0.4},             /* 몸 앞 낮은 공 잡기 */
+  gkcatchh:{tc:0.40, a:0.05, b:0.97, fi:0.14, fo:0.3},             /* 가슴 높이 잡기 */
+  gkjump:{tc:0.833, a:0.2, b:2.0, fi:0.14, fo:0.4},                /* 뛰어올라 잡기 */
+  gkmiss:{tc:0.70, a:0.2, b:1.67, fi:0.14, fo:0.4},                /* 뛰어올랐지만 닿지 않음 */
+  gkblock:{tc:1.0, a:0.3, b:2.63, fi:0.14, fo:0.5, reach:1.8},      /* 몸을 던져 막기 (가까운 슛) */
+  trip:{tc:0.1, a:0, b:1.47, fi:0.08, fo:0.5}                       /* 걸려 넘어지기 */
 };
+var P3_BIKE_PROC={tc:0.66, a:0, b:2.55, fi:0.10, fo:0.60, proc:1};      /* 동작 자료가 없는 예전 에셋이면 만들어 쓰는 오버헤드킥 */
 /* 외모 ap=[피부 톤 1~5, 머리 모양 0~5, 머리 색 0~4, 수염 0~2] — 얼굴 텍스처 색에 곱하는 톤 · 머리카락 덮개 길이(윗머리/옆머리) · 색
    머리 모양: 0 민머리 · 1 아주 짧게 · 2 짧게 · 3 보통 · 4 투블럭(옆은 짧게) · 5 볼륨 / 머리 색: 0 검정 · 1 갈색 · 2 금발 · 3 붉은 갈색 · 4 회색 */
 var P3_TONE=[[1.10,1.08,1.07],[1.0,0.955,0.91],[0.87,0.76,0.67],[0.68,0.53,0.43],[0.47,0.345,0.28]], P3_HAIRC=[[0.075,0.068,0.068],[0.23,0.145,0.09],[0.66,0.52,0.30],[0.40,0.17,0.085],[0.56,0.56,0.58]],
@@ -16476,7 +16486,8 @@ function p3Decode_(b64){
   p3HairExtra_(A);
   /* 좌우 뒤집은 동작 (왼발 · 오른발, 골키퍼 반대쪽 옆걸음) */
   A.mir=[]; H.bones.forEach(function(b,k){ var nm=b[0], o=nm.indexOf('Left')===0?'Right'+nm.slice(4):(nm.indexOf('Right')===0?'Left'+nm.slice(5):nm); A.mir.push(A.bix[o]); });
-  ['pass','kick','strike','shot','gkside','tackle'].forEach(function(k){ if(A.clips[k]) A.clips[k+'_m']=p3Mirror_(A, A.clips[k]); });
+  ['pass','kick','strike','shot','gkside','tackle','bike','gkdive','gkdive2','gkcatch','gkcatchh','gkjump','gkmiss','gkblock','trip'].forEach(function(k){ if(A.clips[k]) A.clips[k+'_m']=p3Mirror_(A, A.clips[k]); });
+  if(!A.clips.bike) P3_CLIP.bike=P3_BIKE_PROC;
   A.B={hips:A.bix.Hips, spine:A.bix.Spine, spine1:A.bix.Spine1, spine2:A.bix.Spine2, neck:A.bix.Neck, head:A.bix.Head, lh:A.bix.LeftHand, rh:A.bix.RightHand, lt:A.bix.LeftToeBase, rt:A.bix.RightToeBase, la:A.bix.LeftArm, ra:A.bix.RightArm, lfa:A.bix.LeftForeArm, rfa:A.bix.RightForeArm, ls:A.bix.LeftShoulder, rs:A.bix.RightShoulder, lul:A.bix.LeftUpLeg, rul:A.bix.RightUpLeg, ll:A.bix.LeftLeg, rl:A.bix.RightLeg};
   /* 작업 버퍼 */
   A.q0=new Float32Array(nb*4); A.q1=new Float32Array(nb*4); A.q2=new Float32Array(nb*4); A.h0=new Float32Array(3); A.h1=new Float32Array(3); A.h2=new Float32Array(3);
@@ -16581,7 +16592,7 @@ function p3Leg_(q, m, flex, abd, knee){ var A=P3.A, B=A.B, ul=m>0?B.rul:B.lul, l
 /* 동작 데이터 없는 동작: u=공이 닿는(가운데) 순간을 0 으로 한 시간(초) */
 function p3Proc_(nm, q, h, u, e){
   if(nm==='dive') return p3Dive_(q, h, u, e);
-  if(nm==='bike' || nm==='scissor') return p3Bike_(q, h, u, e, nm==='scissor');
+  if(nm==='bike' || nm==='scissor') return p3Bike_(q, h, u, e, nm==='scissor');      /* bike 는 동작 자료가 없을 때만 */
   if(nm==='volley') return p3Volley_(q, h, u, e);
   if(nm==='dhead') return p3DHead_(q, h, u, e);
   if(nm==='step') return p3Step_(q, h, u, e);
@@ -16962,7 +16973,7 @@ function p3Events_(R, M){
       if(ftIn){ var ns=mvSeg[sg.i+1]; ta=ns.t0+TAC_PH.bp0*ns.d; }      /* 원터치 마무리: 공이 그 선수의 발 · 머리에 닿는 순간 = 다음 장면의 슛 */
       var fr=K?at(K,tc):tvW_(A.ball||[.5,.5]), to=Rk?at(Rk,ta):tvW_(B.ball||[.5,.5]), dx=to[0]-fr[0], dy=to[1]-fr[1], wd=Math.hypot(dx,dy), dir=Math.atan2(dx,dy);
       var shot=!Rk && B.ball && (B.ball[1]<=0.02 || B.ball[1]>=0.98), ps={tc:tc, ta:ta, K:K, Rk:Rk, wd:wd, dir:dir, shot:shot, hm:(wd>24)?Math.min(9,wd*0.17):wd*0.008, i:sg.i, sty:sty, ft:ftIn, fto:ftOut};
-      if(kx){ var dk=P3_KXD[sty]; if(kx.h!=null) ps.hm=kx.h; else if(dk) ps.hm=dk[0]; if(kx.b) ps.bend=kx.b; if(kx.z!=null) ps.z=kx.z; if(kx.gd) ps.gd=1; }
+      if(kx){ var dk=P3_KXD[sty]; if(kx.h!=null) ps.hm=kx.h; else if(dk) ps.hm=dk[0]; if(kx.b) ps.bend=kx.b; if(kx.z!=null) ps.z=kx.z; if(kx.gd) ps.gd=1; if(kx.sv) ps.svs=kx.sv; }
       var save=!!(K && Rk && M.tr[Rk].gk && M.tr[K].opp!==M.tr[Rk].opp);
       if(save){ ps.save=1; if(!kx || kx.h==null) ps.hm=wd*0.010; p3GkDive_(M, ps, Rk, fr, to, tc, ta, at, 1); }
       else if(shot){ var gk=p3GkOf_(doc, A, B.ball[1]<=0.5); if(gk && M.tr[gk] && gk!==K){ if(!kx || kx.h==null) ps.hm=Math.min(ps.hm, wd*0.02); p3GkDive_(M, ps, gk, fr, to, tc, ta, at, 0); } }
@@ -17006,7 +17017,9 @@ function p3Events_(R, M){
         else if(sk==='flick'){ p3Ev_(TD, {clip:'kick', mir:!TD.left, tc:t1-0.42, dir:dd, type:'flick', w:0.8}); M.bo.push({k:drib.k, t0:t1-0.42, t1:t1+0.36, h:1.25, lin:1}); }
         else if(sk==='nut'){ p3Ev_(TD, {clip:'kick', mir:TD.left, tc:t1-0.3, dir:dd, type:'flick', w:0.7}); M.bo.push({k:drib.k, t0:t1-0.3, t1:t1+0.45, h:0}); }
         else if(sk==='cut') p3Ev_(TD, {clip:'kick', mir:!TD.left, tc:t1, dir:dd, type:'drag', w:0.75});
-        if(bk && best<4.2){ var qo=at(bk,t1), pd=at(drib.k,t1); p3Ev_(M.tr[bk], {clip:'tackle', mir:(M.tr[bk].seed<0.5), tc:t1+(sk==='flick'?-0.15:0.05), dir:Math.atan2(pd[0]-qo[0], pd[1]-qo[1]), type:'tackle', miss:1}); }
+        if(bk && best<4.2){ var qo=at(bk,t1), pd=at(drib.k,t1), TB=M.tr[bk];
+          if((sk==='nut'||sk==='roul'||sk==='step') && P3.A.clips.trip){ var et=p3Ev_(TB, {clip:'trip', mir:(TB.seed<0.5), tc:t1+0.12, dir:dd, type:'trip', rs:0.2, pin:1}); et.te=1e9; }      /* 돌아서 쫓으려다 걸려 넘어진다 (드리블 방향으로) */      /* 제쳐진 수비가 걸려 넘어진다 */
+          else p3Ev_(TB, {clip:'tackle', mir:(TB.seed<0.5), tc:t1+(sk==='flick'?-0.15:0.05), dir:Math.atan2(pd[0]-qo[0], pd[1]-qo[1]), type:'tackle', miss:1}); }
       } else if(len>=7 && best<3.0){
         var p0b=at(drib.k,bt-0.1), p1b=at(drib.k,bt+0.1), ddb=Math.atan2(p1b[0]-p0b[0], p1b[1]-p0b[1]);
         p3Ev_(TD, {clip:'spin', tc:bt, dir:ddb, type:'spin'});
@@ -17017,23 +17030,33 @@ function p3Events_(R, M){
     if(B.act){ var tA=pm?sg.t0+TAC_PH.bp0*sg.d:sg.t0+0.4*sg.d; Object.keys(B.act).forEach(function(k){ var T=M.tr[k], c=B.act[k], cd=P3_CLIP[c]; if(!T || !cd || cd.loop || cd.proc) return;
       var p=at(k,tA), b=(pm && A.own && M.tr[A.own])?at(A.own,tA):tvW_(B.ball||A.ball||[.5,.5]); p3Ev_(T, {clip:c, mir:(c==='tackle' && T.seed<0.5), tc:tA+(c==='header'?0.22:0.12), dir:Math.atan2(b[0]-p[0], b[1]-p[1]), type:'act', w:0.92}); }); }
   });
-  Object.keys(M.tr).forEach(function(k){ M.tr[k].ev.sort(function(a,b){ return a.ts-b.ts; }); });
+  Object.keys(M.tr).forEach(function(k){ var ev=M.tr[k].ev; ev.sort(function(a,b){ return a.ts-b.ts; });
+    ev.forEach(function(e, i){ if(e.te<1e8) return; for(var j=i+1;j<ev.length;j++) if(ev[j].ts>e.tc){ e.te=ev[j].ts+ev[j].fi+e.fo; break; } }); });      /* 끝까지 남는 동작(넘어짐 · 다이빙)은 다음 동작이 시작되면 물러난다 */
 }
 /* 그 골문을 지키는 골키퍼 (top: 위쪽 골문) */
 function p3GkOf_(doc, A, top){ var best='', bd=1e9; doc.our.concat(doc.opp).forEach(function(tk){ if(tk.pos!=='GK' || !A.pos[tk.k]) return; var d=top?A.pos[tk.k][1]:1-A.pos[tk.k][1]; if(d<bd){ bd=d; best=tk.k; } }); return bd<0.3?best:''; }
 /* 슛에 맞춰 몸을 던진다. keep=1 이면 잡는다(선방) */
 function p3GkDive_(M, ps, gk, fr, to, tc, ta, at, keep){
   var T=M.tr[gk], g1=at(gk,ta), g0=at(gk,tc), S=p3S_(M,ta)*T.sc, hd=Math.atan2(fr[0]-g1[0], fr[1]-g1[1]), rx=Math.cos(hd), ry=-Math.sin(hd), lat, hz=(ps.z!=null)?ps.z*2.44:0.5+1.1*p3Hash_('sh'+ps.i);
+  var C=P3.A&&P3.A.clips, mc=!!(C && C.gkdive && C.gkcatch && C.gkmiss), hs=p3Hash_('gk'+ps.i+'|'+gk);
+  /* 믹사모 골키퍼 동작: 몸 방향(sd +1 = 골키퍼의 오른쪽)에 맞게 좌우를 뒤집고, 옆으로 나는 거리는 rs 로 줄인다. 동작 끝(일어선 자세)을 그대로 둔다 */
+  function mk(clip, sd, tcc, rs, o){ var nat=(clip==='gkdive2'||clip==='gkjump')?1:-1, e=p3Ev_(T, Object.assign({clip:clip, mir:sd!==nat, tc:tcc, dir:hd, type:'dive', rs:rs, rsz:rs*0.4, side:sd, mc:1, pin:1}, o||{})); e.te=1e9; return e; }
   if(keep){ lat=((g1[0]-g0[0])*rx+(g1[1]-g0[1])*ry)/S; var sd=lat>=0?1:-1, al=Math.abs(lat), roll=tacClamp_((al-0.25)/1.5, 0.08, 0.92);
-    ps.sv={k:gk, side:sd, roll:roll, hgt:1.15-0.5*roll, hd:hd}; ps.ev2=p3Ev_(T, {clip:'dive', tc:ta, dir:hd, type:'dive', side:sd, reach:0, roll:roll, hgt:1.15-0.5*roll, keep:1}); ps.ev2.te=1e9; }
-  else { lat=((to[0]-g1[0])*rx+(to[1]-g1[1])*ry)/S; var sd2=lat>=0?1:-1, al2=Math.abs(lat); if(ps.gd){ sd2=-sd2; al2=Math.max(al2, 1.9); }      /* 파넨카: 반대쪽으로 몸을 던진다 */
-    p3Ev_(T, {clip:'dive', tc:ta+0.03, dir:hd, type:'dive', side:sd2, reach:tacClamp_(al2*0.62, 0, 1.7), roll:tacClamp_(al2/1.1, 0.3, 1), hgt:tacClamp_(hz*0.85, 0.45, 1.3)}); }
+    ps.sv={k:gk, side:sd, roll:roll, hgt:1.15-0.5*roll, hd:hd};
+    if(mc){ var close=ps.wd<10*p3S_(M,ta)/1.6, clip;
+      if(ps.svs==='dive' && roll<0.5){ roll=0.5+0.4*hs; ps.sv.roll=roll; }      /* 페널티킥은 몸을 던져 막는다 */
+      if(close && hs<0.55 && ps.svs!=='dive') clip='gkblock'; else if(roll<0.28) clip=hs<0.4?'gkcatchh':(hs<0.72?'gkcatch':'gkjump'); else clip=hs<0.5?'gkdive':'gkdive2';
+      var rs=P3_CLIP[clip].reach?tacClamp_((0.35+roll*0.95)/P3_CLIP[clip].reach, 0.22, 0.75):1; ps.sv.mc=1; ps.ev2=mk(clip, sd, ta, rs, {keep:1}); }
+    else { ps.ev2=p3Ev_(T, {clip:'dive', tc:ta, dir:hd, type:'dive', side:sd, reach:0, roll:roll, hgt:1.15-0.5*roll, keep:1}); ps.ev2.te=1e9; } }
+  else { lat=((to[0]-g1[0])*rx+(to[1]-g1[1])*ry)/S; var sd2=lat>=0?1:-1, al2=Math.abs(lat), hg=tacClamp_(hz*0.85, 0.45, 1.3); if(ps.gd){ sd2=-sd2; al2=Math.max(al2, 1.9); }      /* 파넨카: 반대쪽으로 몸을 던진다 */
+    if(mc){ var cl2=(!ps.gd && al2<0.85 && hg>1.05)?'gkmiss':(hg>0.95?'gkdive2':'gkdive'), rch=P3_CLIP[cl2].reach; mk(cl2, sd2, ta+0.03, !rch?1:(ps.gd?tacClamp_(2.6/(S*rch), 0.2, 0.7):tacClamp_(al2*0.62/rch, 0.25, 0.95))); }
+    else p3Ev_(T, {clip:'dive', tc:ta+0.03, dir:hd, type:'dive', side:sd2, reach:tacClamp_(al2*0.62, 0, 1.7), roll:tacClamp_(al2/1.1, 0.3, 1), hgt:hg}); }
 }
 /* 선수 한 명의 트랙: 속도 → 바라보는 방향 · 달리기 위상 · 기울기 (앞에서부터 차례로 걸러서 저장) */
 function p3Track_(M, T){
   var N=M.N, dt=M.dt, S=M.S, x=T.x, y=T.y, n, hd=0, mv=0, ln=0, rl=0, ph=T.seed, sd=0, sph=0, al=0, prevSp=0, CY=P3_CLIP.jog.loop/30;
   function vel(i){ var a=Math.max(0,i-2), b=Math.min(N-1,i+2), d=(b-a)*dt||dt; return [(x[b]-x[a])/d, (y[b]-y[a])/d]; }
-  function evAt(t){ for(var i=0;i<T.ev.length;i++){ var e=T.ev[i]; if(t>=e.ts-0.25 && t<=e.tc+0.3) return e; } return null; }
+  function evAt(t){ var r=null; for(var i=0;i<T.ev.length;i++){ var e=T.ev[i]; if(t<e.ts-0.25) continue; if(!e.pin && t<=e.tc+0.3) return e; if(e.pin && t<=e.te) r=e; } return r; }      /* 끝까지 남는 동작(다이빙 · 넘어짐) 중에는 그 방향 그대로 */
   function nextKick(t){ for(var i=0;i<T.ev.length;i++){ var e=T.ev[i]; if(e.type==='kick' && e.tc>t && e.tc-t<4) return e; } return null; }
   for(n=0;n<N;n++){
     S=M.Sn[n]*T.sc;
@@ -17073,17 +17096,21 @@ function p3Flights_(R, M){
     if(ps.Rk){ T=M.tr[ps.Rk];
       if(ps.ft && nx && nx.ev && nx.ev.type==='fin') to=p3Contact_(M, T, nx.ev, ps.ta);
       else if(ps.head){ var h=p3Off_(p3Lerp_(T.x,ps.ta/dt), p3Lerp_(T.y,ps.ta/dt), p3LerpA_(T.hd,ps.ta/dt), S1*T.sc, 0, P3_CP.header[1]); to=[h[0], h[1], P3_CP.header[2]*S1*T.sc]; }
+      else if(ps.sv && ps.sv.mc && ps.ev2){ to=p3Hands_(M, T, ps.ta); }
       else if(ps.sv){ var sv=ps.sv, gx=p3Lerp_(T.x,ps.ta/dt), gy=p3Lerp_(T.y,ps.ta/dt), SS=S1*T.sc, hh=p3Off_(gx, gy, sv.hd, SS, sv.side*sv.roll*0.95, 0.34*(1-sv.roll)+0.1); to=[hh[0], hh[1], sv.hgt*SS]; }
       else { f=p3Feet_(M, T, ps.ta); to=[f[0], f[1], p3BallR_(S1)]; } }
     else { w=tvW_(R.plan.steps[ps.i].ball||[.5,.5]); to=[w[0], w[1], ps.shot?((ps.z!=null?ps.z*2.44:(0.5+1.1*p3Hash_('sh'+ps.i)))*Math.max(1,S1*0.8)):p3BallR_(S1)]; }
     ps.from=fr; ps.to=to;
   });
 }
+/* 골키퍼가 공을 잡는 곳: 그 순간 두 손 사이(조금 앞) */
+function p3Hands_(M, T, t){ var A=P3.A, f=t/M.dt, x=p3Lerp_(T.x,f), y=p3Lerp_(T.y,f), o=p3Pose_(M, T, t, x, y, null), S=p3S_(M,t)*T.sc, l=p3Joint_(A.B.lh), r=p3Joint_(A.B.rh);
+  return p3ToWorld_([(l[0]+r[0])/2, (l[1]+r[1])/2, (l[2]+r[2])/2+0.08], o.x, o.y, o.hd, S); }
 /* 원터치 마무리에서 공이 닿는 곳: 그 순간 자세의 발끝(차는 발) 또는 이마 */
 function p3Contact_(M, T, e, t){
   var A=P3.A, f=t/M.dt, x=p3Lerp_(T.x,f), y=p3Lerp_(T.y,f), o=p3Pose_(M, T, t, x, y, null), S=p3S_(M,t)*T.sc, hd=(e.clip==='header'||e.clip==='dhead'), j;
   if(hd){ j=p3Joint_(A.B.head); j=[j[0], j[1]+0.09, j[2]+0.10]; }
-  else { var lf=(e.clip==='shot'||e.clip==='pass')?(e.mir?1:0):((e.m||1)<0?1:0); if(P3_CLIP[e.clip].left && !e.mir) lf=1; j=p3Joint_(lf?A.B.lt:A.B.rt); j=[j[0], Math.max(j[1], 0.11), j[2]+0.06]; }
+  else { var lf=P3_CLIP[e.clip].proc?((e.m||1)<0?1:0):(e.mir?1:0); if(P3_CLIP[e.clip].left && !e.mir) lf=1; j=p3Joint_(lf?A.B.lt:A.B.rt); j=[j[0], Math.max(j[1], 0.11), j[2]+0.06]; }
   return p3ToWorld_(j, o.x, o.y, o.hd, S);
 }
 function p3BallR_(S){ return 0.11*S*1.18; }
@@ -17124,7 +17151,7 @@ function p3Pose_(M, T, t, X, Y, ball){
   if(act){
     var e=act.e, c=P3_CLIP[e.clip], ct=Math.max(c.a, c.tc+(t-e.tc));
     if(c.proc){ A.q1.set(q); A.h1[0]=h[0]; A.h1[1]=h[1]; A.h1[2]=h[2]; p3Proc_(e.clip, A.q1, A.h1, t-e.tc, e); p3Mix_(q, h, A.q1, A.h1, aw); }
-    else { p3Sample_(A.clips[e.clip+(e.mir?'_m':'')], ct*A.fps, 0, A.q1, A.h1); p3Mix_(q, h, A.q1, A.h1, aw); }
+    else { p3Sample_(A.clips[e.clip+(e.mir?'_m':'')], ct*A.fps, 0, A.q1, A.h1); if(e.rs!=null){ A.h1[0]*=e.rs; A.h1[2]*=(e.rsz!=null?e.rsz:e.rs); } p3Mix_(q, h, A.q1, A.h1, aw); }
     /* 마무리 헤더: 힘껏 뛰어올라 몸을 젖혔다가 머리로 내리찍는다 */
     if(e.type==='fin' && e.clip==='header'){ var uj=t-e.tc, jv=(uj>-0.4 && uj<0.36)?Math.sin(Math.PI*(uj+0.4)/0.76):0;
       if(jv>0){ var jw=jv*aw; h[1]+=0.46*jw; p3TurnB_(q, A.B.rul, 1,0,0, -0.55*jw); p3TurnB_(q, A.B.rl, 1,0,0, 1.0*jw); p3TurnB_(q, A.B.ll, 1,0,0, 0.55*jw); p3TurnB_(q, A.B.spine1, 1,0,0, (uj<-0.02?-0.38:0.3)*jw); p3TurnB_(q, A.B.neck, 1,0,0, (uj<-0.02?-0.2:0.25)*jw); } }
@@ -17288,8 +17315,8 @@ function p3Scene_(ctx, c, R, st, still, t, P, list, hi, hiA){
   if(!bq) bq=bl.p;
   /* 가까이 잡는 장면: 카메라와 주인공 사이를 가리는 선수는 숨긴다 */
   var cmS=(st.B && st.B.cam && st.B.cam.k && st.k!=='intro')?st.B.cam:null, cu=cmS?(st.k==='move'?tacClamp_((st.p-0.3)/0.35,0,1):1):0;
-  if(cu>0){ var tg=null; for(i=0;i<list.length;i++) if(list[i].tk.k===cmS.k) tg=tvCS_(c, list[i].px, list[i].py, 0);
-    if(tg) for(i=0;i<list.length;i++){ it=list[i]; if(it.tk.k===cmS.k) continue; var qc=tvCS_(c, it.px, it.py, 0); if(qc[2]<tg[2]-1.2*S && Math.abs(qc[0]-tg[0]*qc[2]/tg[2])<1.5*S*(0.4+0.6*qc[2]/tg[2])+0.6) it.a*=(1-cu); } }
+  if(cu>0){ var tg=null, tw=null; for(i=0;i<list.length;i++) if(list[i].tk.k===cmS.k){ tg=tvCS_(c, list[i].px, list[i].py, 0); tw=[list[i].px, list[i].py]; }
+    if(tg) for(i=0;i<list.length;i++){ it=list[i]; if(it.tk.k===cmS.k || Math.hypot(it.px-tw[0], it.py-tw[1])<2.4*S) continue; var qc=tvCS_(c, it.px, it.py, 0); if(qc[2]<tg[2]-1.2*S && Math.abs(qc[0]-tg[0]*qc[2]/tg[2])<1.5*S*(0.4+0.6*qc[2]/tg[2])+0.6) it.a*=(1-cu); } }
   /* 바닥 그래픽: 강조 빛 · 공 자취 */
   for(i=0;i<list.length;i++){ it=list[i]; var h=(hi[it.tk.k]||0)*(hi[it.tk.k]===2?1:hiA); it.hi=h; if(h>0 && !(st.B && st.B.cam && st.B.cam.k && st.k!=='intro')){ ctx.save(); ctx.globalAlpha*=it.a; p3Glow_(ctx, c, R, it.px, it.py, h, t); ctx.restore(); } }
   if(M) p3Trail_(ctx, c, R, bl);
