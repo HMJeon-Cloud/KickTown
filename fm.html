@@ -473,9 +473,9 @@ html{scroll-padding-top:calc(var(--toph) + 8px)}.fe-card{scroll-margin-top:calc(
 </head>
 <body>
 <div id="app"></div><div id="toast"></div>
-<script src="fm-players.js?v=0.12.0"></script>
+<script src="fm-players.js?v=0.12.1"></script>
 <script>
-var FM_VER='0.12.0', FM_KITS_V='ca1c811d';
+var FM_VER='0.12.1', FM_KITS_V='ca1c811d';
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -1076,7 +1076,7 @@ function fmAutoSim(W, now, limit){ var w=W.world, fx=fmFixtures(W), maxR=-1, res
     C.all.forEach(function(f){ if(n>=(limit||40) || f.res || !f.ready) return; var hu=fmHuman(W,f.h)||fmHuman(W,f.a), over=late || el>FM_CL_DAYS[f.st]*dayMs;
       if(over || (!hu && (f.st!=='LP' || f.r<=maxE))){ var M=fmPlayE(W,f,now); if(hu){ fmCommit(W,M,'E',f.fid,'auto',now).forEach(function(p){ if(p.coll==='fm_res') res.r[f.fid]=p.patch.r[f.fid]; else extra.push(p); }); } else res.r[f.fid]=fmResOf(M,f.fid,now,'ai'); n++; } }); }
   return n?[{coll:'fm_res', id:'s'+w.sn, patch:res}].concat(extra):[]; }
-function fmAuctions(W, activeOnly){ var au=(W.market&&W.market.au)||{}, out=[]; for(var k in au){ var x=au[k]; if(!x||!x.pid) continue; if(activeOnly && x.done) continue; var top=null; for(var c in (x.b||{})){ var b=x.b[c]; if(b && (!top || b[0]>top.amt || (b[0]===top.amt && b[1]<top.at))) top={cid:c, amt:b[0], at:b[1]}; } out.push({key:k, pid:x.pid, sel:x.sel||'', min:x.min, st:x.st, end:x.end, b:x.b||{}, top:top, done:!!x.done, win:x.win||'', so:+x.so||0}); } return out; }
+function fmAuctions(W, activeOnly){ var au=(W.market&&W.market.au)||{}, out=[]; for(var k in au){ var x=au[k]; if(!x||!x.pid) continue; if(activeOnly && x.done) continue; var top=null, bb={}; for(var c in (x.b||{})){ var b=x.b[c]; if(!b) continue; bb[c]=b; if(!top || b[0]>top.amt || (b[0]===top.amt && b[1]<top.at)) top={cid:c, amt:b[0], at:b[1]}; } out.push({key:k, pid:x.pid, sel:x.sel||'', min:x.min, st:x.st, end:x.end, b:bb, top:top, done:!!x.done, win:x.win||'', so:+x.so||0}); } return out; }
 function fmAuctionOf(W, pid){ return fmAuctions(W,true).filter(function(a){ return a.pid===pid; })[0]||null; }
 function fmCommitted(W, cid, exceptKey){ var s=0; fmAuctions(W,true).forEach(function(a){ if(a.key!==exceptKey && a.top && a.top.cid===cid) s+=a.top.amt; }); return s; }
 function fmMinBid(W, pid, now){ var o=fmOwner(W)[pid], a=fmAuctionOf(W,pid); if(a) return Math.ceil(Math.max(a.min, a.top?a.top.amt*1.05:a.min)*2)/2; var p=fmPlayer(pid, o?W.clubs[o].pl[pid]:null, now, W.world.sn), v=fmValue(p); if(!o) return Math.max(.5, Math.ceil(v*0.9*2)/2); var c=W.clubs[o]; if(c.ai) return Math.ceil(v*1.25*2)/2; return p.ask||0; }
@@ -1088,6 +1088,17 @@ function fmBid(W, me, pid, amt, now){ var c=W.clubs[me], o=fmOwner(W)[pid], a=fm
   if(typeof fmWageGate==='function'){ var wg=fmWageGate(W, me, pid, now); if(wg) return {err:wg}; }      /* v0.12: 급여 상한 */
   var p={au:{}}, H=(W.world.set.aucH||12)*3600000; if(a){ var e={b:{}}; e.b[me]=[amt,now]; if(a.end-now<600000){ var ne=now+600000; if(a.sel && win.open) ne=Math.min(ne, Math.max(a.end, win.end)); if(ne>a.end) e.end=ne; } p.au[a.key]=e; } else { var k=pid+'~'+now.toString(36), n={pid:pid, sel:o||'', min:min, st:now, end:o?Math.min(now+(win.dd?2*3600000:H), win.end):now+H, b:{}}, sa=o&&!W.clubs[o].ai?+(W.clubs[o].pl[pid].soA||0):0; if(sa) n.so=sa;      /* 구단 소속 선수 경매는 이적시장 마감을 넘기지 않는다 · 데드라인 데이에는 2시간 */ n.b[me]=[amt,now]; p.au[k]=n; }
   return {patches:[{coll:'fm_market', id:'main', patch:p}]}; }
+/* 입찰 철회 (v0.12.1): 마감 1시간 전까지. 지금 최고 입찰자면 위약금 5%(최소 0.5억 · 판매한 감독이 받음), 밀려난 입찰은 공짜.
+   최고 입찰자가 빠지면 바로 아래 입찰이 최고가가 되고, 남은 입찰이 없으면 경매가 닫힌다(자유계약 선수는 다시 경매를 열 수 있음) */
+var FM_BIDX_H=1, FM_BIDX_FEE=.05;
+function fmBidCancelInfo(W, me, pid, now){ var a=fmAuctionOf(W,pid); if(!a || !a.b[me]) return null; var top=!!(a.top && a.top.cid===me), amt=a.b[me][0]; return {a:a, top:top, amt:amt, fee:top?Math.max(.5, fmR1(amt*FM_BIDX_FEE)):0, ok:a.end-now>FM_BIDX_H*3600000, left:a.end-now}; }
+function fmBidCancel(W, me, pid, now){ var I=fmBidCancelInfo(W,me,pid,now), c=W.clubs[me]; if(!I) return {err:'이 선수에 넣은 입찰이 없습니다'}; if(!I.ok) return {err:'마감 '+FM_BIDX_H+'시간 전부터는 철회할 수 없습니다'}; if(I.fee && fmBudget(c)<I.fee) return {err:'위약금('+fmMoney(I.fee)+')을 낼 예산이 부족합니다'};
+  var a=I.a, nm=fmBase(pid).n, rest=Object.keys(a.b).filter(function(k){ return k!==me; }), e={b:{}}, mk={au:{}}, P=fmPatchMap(), tx='bidx|'+pid+'|'+now.toString(36), mine=P.c(me);
+  e.b[me]=null; if(!rest.length){ e.done=1; e.win=''; e.amt=0; } mk.au[a.key]=e;
+  if(I.fee){ mine.led[tx]=-I.fee; if(a.sel && W.clubs[a.sel] && !W.clubs[a.sel].ai){ var s=P.c(a.sel); s.led[tx]=I.fee; s.inbox=fmMsg(now,'transfer',nm+' 경매 — '+c.nm+'이(가) 입찰을 철회했습니다. 위약금 '+fmMoney(I.fee)+'이 들어왔습니다'); } }
+  mine.inbox=fmMsg(now,'transfer',nm+' 입찰을 철회했습니다'+(I.fee?' (위약금 '+fmMoney(I.fee)+')':'')+(rest.length?'':' — 남은 입찰이 없어 경매가 닫혔습니다'));
+  if(I.top && rest.length){ var nt=rest.map(function(k){ return {cid:k, amt:a.b[k][0], at:a.b[k][1]}; }).sort(function(x,y){ return y.amt-x.amt || x.at-y.at; })[0]; if(W.clubs[nt.cid] && !W.clubs[nt.cid].ai) P.c(nt.cid).inbox=fmMsg(now+1,'transfer',nm+' 경매 — 앞선 입찰이 철회되어 최고 입찰자가 되었습니다 ('+fmMoney(nt.amt)+')'); }
+  return {patches:P.out([{coll:'fm_market', id:'main', patch:mk}]), fee:I.fee, closed:!rest.length, top:I.top}; }
 function fmSettle(W, now){ var out=[], mk={au:{}, log:{}}, any=false, own=fmOwner(W), club={};
   var cp=function(cid){ return club[cid]||(club[cid]={pl:{}, led:{}, inbox:{}}); };
   fmAuctions(W,true).forEach(function(a){ if(a.end>now) return; any=true; var bids=Object.keys(a.b).map(function(c){ return {cid:c, amt:a.b[c][0], at:a.b[c][1]}; }).sort(function(x,y){ return y.amt-x.amt || x.at-y.at; }), win=null, cur=own[a.pid]||'';
@@ -2353,7 +2364,7 @@ FMS.ledAge=function(k){ var p=String(k).split('|'), c=p[0], i, d, t;
   if(c==='prize'||c==='goal'||c==='cl'||c==='aw'||c==='scup') return /^\d+$/.test(p[1])?{sn:+p[1]}:null;
   if(c==='loan' || p[1]==='lo') return /^\d+$/.test(p[p.length-1])?{sn:+p[p.length-1]}:null;
   for(i=1;i<p.length;i++){ if(/^\d{13}$/.test(p[i])) return {t:+p[i]}; d=/^(20\d{2})-?(\d{2})-?(\d{2})(?!\d)/.exec(p[i]); if(d) return {t:Date.UTC(+d[1],+d[2]-1,+d[3])-9*3600000}; }
-  if(c==='ld') t=parseInt(p[1],36); else if(c==='sc') t=parseInt(p[p.length-1],36); else if((p[1]==='rq'||p[1]==='rc') && p.length>=4) t=parseInt(p[3],36);
+  if(c==='ld') t=parseInt(p[1],36); else if(c==='sc'||c==='bidx') t=parseInt(p[p.length-1],36); else if((p[1]==='rq'||p[1]==='rc') && p.length>=4) t=parseInt(p[3],36);
   return (t>1.5e12 && t<4e12)?{t:t}:null; };
 FMS.fold=function(d, ctx){ if(!d || !ctx || !(ctx.sn>0) || !(ctx.now-(ctx.sAt||0)>=2*86400000)) return 0; var L=d.led, n=0, k, a, add={}, keep=typeof FM_DR_KEEP!=='undefined'?FM_DR_KEEP:14*86400000;
   if(L) for(k in L){ if(L[k]==null) continue; a=FMS.ledAge(k); if(!a) continue; if((a.sn!=null && a.sn<ctx.sn) || (a.t!=null && a.t<ctx.sAt-86400000)){ var g=k.split('|')[0]+'|~'; add[g]=(add[g]||0)+(+L[k]||0); L[k]=null; n++; } }
@@ -3489,6 +3500,7 @@ GD.market=function(c){ var W0=FM_WIN[0], W1=FM_WIN[1];
     '정렬 — 능력순 · 잠재력순 · 성장 여지순(잠재력−능력) · 어린 순 · 싼 순 · 비싼 순. 가격 조건 · 싼 순은 목록의 최소 입찰 기준이라 비매물은 빠지거나 맨 뒤로 갑니다.'])
   + gdH('경매')
   + gdUL(['첫 입찰이 들어가면 '+c.aucH+'시간 경매가 열리고, 마감 때 가장 높은 금액이 영입합니다. 이적료는 그때 나갑니다.',
+    gdB('입찰 철회')+' — 경매 마감 1시간 전까지 선수 정보 › 입찰 철회. 지금 최고 입찰자면 위약금 입찰액의 5%(최소 0.5억, 판매한 감독이 받음), 이미 밀려난 입찰은 공짜. 최고 입찰자가 빠지면 바로 아래 입찰이 최고가가 되고, 남은 입찰이 없으면 경매가 닫힙니다.',
     '최소 입찰가 — 자유계약 선수 가치의 0.9배, AI 구단 선수 1.25배, 감독 구단 선수는 판매 등록 가격. 다음 입찰은 최고가의 105% 이상.',
     '마감 10분 전 안에 입찰이 들어오면 10분 연장됩니다. 구단 소속 선수 경매는 이적시장 마감을 넘기지 않습니다.',
     '내가 최고가인 입찰 금액은 「입찰에 묶인 금액」으로 잡혀 다른 곳에 쓸 수 없습니다. 지면 소식이 오고 묶인 금액이 풀립니다.',
@@ -4572,7 +4584,7 @@ function mkfPanel(n){ var F=U.mk, fl=F.fl||{}, W=WW(), now=NOW(), own=fmOwner(W)
 function v12Short(t){ var x=new Date(t+9*3600000); return (x.getUTCMonth()+1)+'/'+x.getUTCDate()+' '+x.getUTCHours()+'시'; }
 function v12Bar(v, col){ v=Math.max(0,Math.min(100,v)); return '<span class="v12bar"><i style="width:'+Math.round(v)+'%;background:'+(col||(v>=75?'#46c882':(v>=50?'#e8bd50':'#ff5a78')))+'"></i></span>'; }
 
-if(typeof LED_KR!=='undefined') Object.assign(LED_KR, {stf:'스태프', dby:'더비 보너스', scup:'슈퍼컵 상금', bonus:'계약금', cup:'컵 상금'});
+if(typeof LED_KR!=='undefined') Object.assign(LED_KR, {stf:'스태프', dby:'더비 보너스', scup:'슈퍼컵 상금', bonus:'계약금', cup:'컵 상금', bidx:'입찰 철회 위약금'});
 /* ── 1. 추천 역할 ── */
 function tacSuggest(){ var L=lineup(), ps=L.xi.map(function(id){ return id?L.by[id]:null; }), r=fmRoleSuggest(L.slots, ps); L.tac.roles=r; saveLineup(L).then(function(){ toast('선수에게 맞는 역할로 채웠습니다'); }); }
 var _vTac12=vTac; vTac=function(){ var h=_vTac12(), rl=(ME().tac||{}).roles||{}, set=Object.keys(rl).some(function(k){ return rl[k]; });
@@ -4726,6 +4738,17 @@ var _vHome12=vHome; vHome=function(){ var h=_vHome12(); if(!U.me) return h; var 
     + gdH('계약 · 돈')+gdUL([gdB('자유계약 선수도 나이를 먹습니다')+' — 31세부터 해마다 신체, 34세부터 기술이 떨어집니다. 노장 자유계약은 이적료가 싼 대신 급여를 많이(31세 1.15배 ~ 36세 이상 1.9배), 계약은 짧게(31~32세 2시즌 · 33세 이상 1시즌) 요구합니다.', gdB('급여 상한')+' — 이사회가 정한 경기당 급여 한도(기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+' + 지난 시즌 상위권 보너스, 시즌 처음 급여보다 0.5억은 여유). 넘으면 급여가 늘어나는 영입 · 재계약 · 트레이드 · 스태프 고용을 할 수 없습니다.', gdB('재계약')+'에서 역할 약속과 계약금(소액 · 큼)을 고릅니다. 계약금을 주면 경기당 급여 요구가 5~10% 줄어듭니다.', gdB('스태프')+' — 구단 › 스태프: 수석코치(경기 전 조언 · 2단계부터 전술 이해도 +1), 피지오(부상 기간 −8%/단계 · 재발 위험 기간 단축), 스카우트(매주 추천 선수). 고용비 '+FM_STAFF_COST.slice(1).map(fmMoney).join(' · ')+', 급여는 공식 경기마다.'])
     + gdH('리그')+gdUL([gdB('슈퍼컵')+' — 시즌 2부터 개막전: 지난 시즌 리그 우승 vs 컵 우승(같으면 리그 2위). 시즌 3일째까지 감독이 치르고, 지나면 코치가 치릅니다. 우승 상금 '+fmMoney(FMR.sc_w)+'.', gdB('라이벌 더비')+' — 구단 › 재정에서 라이벌 감독 구단을 고릅니다(안 고르면 지난 시즌 순위가 가장 가까운 감독). 더비에서 홈 관중 수입 +50%, 이기면 승리 수당 한 번 더.', gdB('주간 리그 신문')+' — 홈 › 이번 주 리그 신문: 최고의 경기 · 순위 · 오피셜 · 득점 · 부상 소식. 이미지로 카톡에 공유.', gdB('관전')+' — 다른 감독이 경기 중이면 홈에 「지금 경기 중」이 뜹니다. 눌러서 점수 · 주요 장면을 보고 응원을 보내면 상대 화면에 뜹니다.', gdB('감독 체크리스트')+' — 홈에서 놓치기 쉬운 할 일(역할 · 키커 · 훈련 · 재계약 · 급여 예산 · 스태프)을 알려 줍니다.']); };
   if(typeof GD_WORDS!=='undefined') GD_WORDS.push(['예상 승률','경기 준비 창. 지금 선발 · 컨디션으로 30번 미리 돌린 승 · 무 · 패 확률','v12'],['경기 해설','결과 창. 기대 득점(xG) · 점유율로 이긴 · 진 이유를 한 줄로','v12'],['경기 감각','공식 경기에 뛰면 오르고 하루 4씩 떨어지는 0~100. 낮으면 경기력 조금 하락','v12'],['역할 약속','주전 · 로테이션 · 백업 · 유망주. 못 뛰고 참는 경기 수와 급여 요구가 다름','v12'],['성격','선수 기질. 출전을 참는 정도 · 사기 흔들림 · 재계약 요구가 달라짐','v12'],['급여 상한','이사회가 정한 경기당 급여 한도. 넘는 영입 · 재계약 불가','v12'],['임대 보내기','23세 이하를 AI 구단에 보내 뛰며 성장시키기','v12'],['스태프','수석코치 · 피지오 · 스카우트. 고용비와 경기당 급여','v12'],['슈퍼컵','시즌 개막전. 리그 우승 vs 컵 우승','v12'],['더비','라이벌 감독 구단과의 공식 경기. 관중 수입 · 승리 수당 보너스','v12'],['리그 신문','최근 7일 소식 모음. 이미지 공유','v12'],['관전','다른 감독의 경기를 보며 응원 보내기','v12']); })();
+
+/* ── 입찰 철회 (v0.12.1): 선수 정보 · 이적시장 › 경매 ── */
+function bidxTxt(I){ return I.ok?(I.top?'지금 최고 입찰자라 위약금 '+fmMoney(I.fee)+'(입찰액의 5%)을 냅니다. 바로 아래 입찰이 최고가가 됩니다.':'이미 밀려난 입찰이라 위약금 없이 뺄 수 있습니다.'):'마감 1시간 전부터는 철회할 수 없습니다.'; }
+function bidxCard(pid){ var I=fmBidCancelInfo(WW(), U.me, pid, NOW()); if(!I) return ''; return '<div class="card v12-pm"><div class="h">내 입찰 <small>'+fmMoney(I.amt)+(I.top?' · 최고가':' · 밀림')+'</small></div><p class="note" style="margin:0 0 8px">'+bidxTxt(I)+' 마감까지 '+fm12Left(I.left)+'.</p>'+(I.ok?'<button class="btn w" onclick="bidxGo(\''+pid+'\')">입찰 철회'+(I.fee?' (위약금 '+fmMoney(I.fee)+')':'')+'</button>':'')+'</div>'; }
+function bidxGo(pid){ var I=fmBidCancelInfo(WW(), U.me, pid, NOW()); if(!I) return toast('이 선수에 넣은 입찰이 없습니다'); if(!confirm(fmBase(pid).n+' 입찰('+fmMoney(I.amt)+')을 철회할까요?'+(I.fee?' 위약금 '+fmMoney(I.fee)+'을 냅니다.':''))) return;
+  dealRun(function(){ return fmBidCancel(WW(), U.me, pid, NOW()); }, function(r){ return '입찰을 철회했습니다'+(r.fee?' — 위약금 '+fmMoney(r.fee):'')+(r.closed?' · 경매가 닫혔습니다':''); }); }
+var _v12Player121=v12Player; v12Player=function(h, pid){ h=_v12Player121(h, pid); var add=''; try{ add=bidxCard(pid); }catch(e){} if(!add) return h; var e=h.lastIndexOf('</div></div>'); return e>0?h.slice(0,e)+add+h.slice(e):h+add; };
+var _vMarket121=vMarket; vMarket=function(){ var h=_vMarket121(); if(U.mkTab!=='au') return h; var W=WW(), now=NOW(), L=fmAuctions(W,true).filter(function(a){ return a.b[U.me]; }).sort(function(a,b){ return a.end-b.end; }); if(!L.length) return h;
+  var add='<div class="card"><div class="h">내 입찰 <small>'+L.length+'건</small></div><div class="list">'+L.map(function(a){ var I=fmBidCancelInfo(W,U.me,a.pid,now); return '<div><span class="g" onclick="playerOv(\''+a.pid+'\')" style="cursor:pointer"><b>'+E(fmBase(a.pid).n)+' <span class="tag '+(I.top?'ok':'r')+'">'+(I.top?'최고가':'밀림')+'</span></b><i>내 입찰 '+fmMoney(I.amt)+' · 마감까지 '+fm12Left(I.left)+(I.ok?(I.fee?' · 철회 위약금 '+fmMoney(I.fee):' · 철회 무료'):' · 철회 불가(1시간 전)')+'</i></span>'+(I.ok?'<button class="btn sm" onclick="bidxGo(\''+a.pid+'\')">철회</button>':'')+'</div>'; }).join('')+'</div><p class="note" style="margin:6px 0 0">마감 1시간 전까지 철회할 수 있습니다. 최고 입찰자면 위약금 5%(최소 0.5억), 이미 밀려난 입찰은 무료.</p></div>';
+  var k=h.indexOf('<div class="card">'); return k>=0?h.slice(0,k)+add+h.slice(k):h+add; };
+if(typeof GD_WORDS!=='undefined') GD_WORDS.push(['입찰 철회','마감 1시간 전까지 내 입찰 빼기. 최고 입찰자면 위약금 5%(최소 0.5억), 밀려난 입찰은 무료','market']);
 
 </script>
 </body>

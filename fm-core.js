@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.12.0";
+var FM_VER="0.12.1";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -600,7 +600,7 @@ function fmAutoSim(W, now, limit){ var w=W.world, fx=fmFixtures(W), maxR=-1, res
     C.all.forEach(function(f){ if(n>=(limit||40) || f.res || !f.ready) return; var hu=fmHuman(W,f.h)||fmHuman(W,f.a), over=late || el>FM_CL_DAYS[f.st]*dayMs;
       if(over || (!hu && (f.st!=='LP' || f.r<=maxE))){ var M=fmPlayE(W,f,now); if(hu){ fmCommit(W,M,'E',f.fid,'auto',now).forEach(function(p){ if(p.coll==='fm_res') res.r[f.fid]=p.patch.r[f.fid]; else extra.push(p); }); } else res.r[f.fid]=fmResOf(M,f.fid,now,'ai'); n++; } }); }
   return n?[{coll:'fm_res', id:'s'+w.sn, patch:res}].concat(extra):[]; }
-function fmAuctions(W, activeOnly){ var au=(W.market&&W.market.au)||{}, out=[]; for(var k in au){ var x=au[k]; if(!x||!x.pid) continue; if(activeOnly && x.done) continue; var top=null; for(var c in (x.b||{})){ var b=x.b[c]; if(b && (!top || b[0]>top.amt || (b[0]===top.amt && b[1]<top.at))) top={cid:c, amt:b[0], at:b[1]}; } out.push({key:k, pid:x.pid, sel:x.sel||'', min:x.min, st:x.st, end:x.end, b:x.b||{}, top:top, done:!!x.done, win:x.win||'', so:+x.so||0}); } return out; }
+function fmAuctions(W, activeOnly){ var au=(W.market&&W.market.au)||{}, out=[]; for(var k in au){ var x=au[k]; if(!x||!x.pid) continue; if(activeOnly && x.done) continue; var top=null, bb={}; for(var c in (x.b||{})){ var b=x.b[c]; if(!b) continue; bb[c]=b; if(!top || b[0]>top.amt || (b[0]===top.amt && b[1]<top.at)) top={cid:c, amt:b[0], at:b[1]}; } out.push({key:k, pid:x.pid, sel:x.sel||'', min:x.min, st:x.st, end:x.end, b:bb, top:top, done:!!x.done, win:x.win||'', so:+x.so||0}); } return out; }
 function fmAuctionOf(W, pid){ return fmAuctions(W,true).filter(function(a){ return a.pid===pid; })[0]||null; }
 function fmCommitted(W, cid, exceptKey){ var s=0; fmAuctions(W,true).forEach(function(a){ if(a.key!==exceptKey && a.top && a.top.cid===cid) s+=a.top.amt; }); return s; }
 function fmMinBid(W, pid, now){ var o=fmOwner(W)[pid], a=fmAuctionOf(W,pid); if(a) return Math.ceil(Math.max(a.min, a.top?a.top.amt*1.05:a.min)*2)/2; var p=fmPlayer(pid, o?W.clubs[o].pl[pid]:null, now, W.world.sn), v=fmValue(p); if(!o) return Math.max(.5, Math.ceil(v*0.9*2)/2); var c=W.clubs[o]; if(c.ai) return Math.ceil(v*1.25*2)/2; return p.ask||0; }
@@ -612,6 +612,17 @@ function fmBid(W, me, pid, amt, now){ var c=W.clubs[me], o=fmOwner(W)[pid], a=fm
   if(typeof fmWageGate==='function'){ var wg=fmWageGate(W, me, pid, now); if(wg) return {err:wg}; }      /* v0.12: 급여 상한 */
   var p={au:{}}, H=(W.world.set.aucH||12)*3600000; if(a){ var e={b:{}}; e.b[me]=[amt,now]; if(a.end-now<600000){ var ne=now+600000; if(a.sel && win.open) ne=Math.min(ne, Math.max(a.end, win.end)); if(ne>a.end) e.end=ne; } p.au[a.key]=e; } else { var k=pid+'~'+now.toString(36), n={pid:pid, sel:o||'', min:min, st:now, end:o?Math.min(now+(win.dd?2*3600000:H), win.end):now+H, b:{}}, sa=o&&!W.clubs[o].ai?+(W.clubs[o].pl[pid].soA||0):0; if(sa) n.so=sa;      /* 구단 소속 선수 경매는 이적시장 마감을 넘기지 않는다 · 데드라인 데이에는 2시간 */ n.b[me]=[amt,now]; p.au[k]=n; }
   return {patches:[{coll:'fm_market', id:'main', patch:p}]}; }
+/* 입찰 철회 (v0.12.1): 마감 1시간 전까지. 지금 최고 입찰자면 위약금 5%(최소 0.5억 · 판매한 감독이 받음), 밀려난 입찰은 공짜.
+   최고 입찰자가 빠지면 바로 아래 입찰이 최고가가 되고, 남은 입찰이 없으면 경매가 닫힌다(자유계약 선수는 다시 경매를 열 수 있음) */
+var FM_BIDX_H=1, FM_BIDX_FEE=.05;
+function fmBidCancelInfo(W, me, pid, now){ var a=fmAuctionOf(W,pid); if(!a || !a.b[me]) return null; var top=!!(a.top && a.top.cid===me), amt=a.b[me][0]; return {a:a, top:top, amt:amt, fee:top?Math.max(.5, fmR1(amt*FM_BIDX_FEE)):0, ok:a.end-now>FM_BIDX_H*3600000, left:a.end-now}; }
+function fmBidCancel(W, me, pid, now){ var I=fmBidCancelInfo(W,me,pid,now), c=W.clubs[me]; if(!I) return {err:'이 선수에 넣은 입찰이 없습니다'}; if(!I.ok) return {err:'마감 '+FM_BIDX_H+'시간 전부터는 철회할 수 없습니다'}; if(I.fee && fmBudget(c)<I.fee) return {err:'위약금('+fmMoney(I.fee)+')을 낼 예산이 부족합니다'};
+  var a=I.a, nm=fmBase(pid).n, rest=Object.keys(a.b).filter(function(k){ return k!==me; }), e={b:{}}, mk={au:{}}, P=fmPatchMap(), tx='bidx|'+pid+'|'+now.toString(36), mine=P.c(me);
+  e.b[me]=null; if(!rest.length){ e.done=1; e.win=''; e.amt=0; } mk.au[a.key]=e;
+  if(I.fee){ mine.led[tx]=-I.fee; if(a.sel && W.clubs[a.sel] && !W.clubs[a.sel].ai){ var s=P.c(a.sel); s.led[tx]=I.fee; s.inbox=fmMsg(now,'transfer',nm+' 경매 — '+c.nm+'이(가) 입찰을 철회했습니다. 위약금 '+fmMoney(I.fee)+'이 들어왔습니다'); } }
+  mine.inbox=fmMsg(now,'transfer',nm+' 입찰을 철회했습니다'+(I.fee?' (위약금 '+fmMoney(I.fee)+')':'')+(rest.length?'':' — 남은 입찰이 없어 경매가 닫혔습니다'));
+  if(I.top && rest.length){ var nt=rest.map(function(k){ return {cid:k, amt:a.b[k][0], at:a.b[k][1]}; }).sort(function(x,y){ return y.amt-x.amt || x.at-y.at; })[0]; if(W.clubs[nt.cid] && !W.clubs[nt.cid].ai) P.c(nt.cid).inbox=fmMsg(now+1,'transfer',nm+' 경매 — 앞선 입찰이 철회되어 최고 입찰자가 되었습니다 ('+fmMoney(nt.amt)+')'); }
+  return {patches:P.out([{coll:'fm_market', id:'main', patch:mk}]), fee:I.fee, closed:!rest.length, top:I.top}; }
 function fmSettle(W, now){ var out=[], mk={au:{}, log:{}}, any=false, own=fmOwner(W), club={};
   var cp=function(cid){ return club[cid]||(club[cid]={pl:{}, led:{}, inbox:{}}); };
   fmAuctions(W,true).forEach(function(a){ if(a.end>now) return; any=true; var bids=Object.keys(a.b).map(function(c){ return {cid:c, amt:a.b[c][0], at:a.b[c][1]}; }).sort(function(x,y){ return y.amt-x.amt || x.at-y.at; }), win=null, cur=own[a.pid]||'';
