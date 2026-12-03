@@ -483,9 +483,9 @@ html{scroll-padding-top:calc(var(--toph) + 8px)}.fe-card{scroll-margin-top:calc(
 </head>
 <body>
 <div id="app"></div><div id="toast"></div>
-<script src="fm-players.js?v=0.13.1"></script>
+<script src="fm-players.js?v=0.13.2"></script>
 <script>
-var FM_VER='0.13.1', FM_KITS_V='ca1c811d';
+var FM_VER='0.13.2', FM_KITS_V='ca1c811d';
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -1326,7 +1326,7 @@ function fmDemand(p){ return fmR2(fmWage(p)*(1.05+(p.mor<50?.15:0)+(p.age<=23&&p
 function fmRenewFloor(p){ return fmR2((p.w||0)*(p.ct>1?1:0.8)); }
 /* 재계약 요구 급여 (v0.12): 사기 · 바이아웃 조항 · 역할 약속(주전이면 더, 백업이면 덜) · 계약금(주면 덜) · 성격 */
 function fmRenewNeed(W, me, p, rcK, o){ o=o||{}; var RC=FM_RC[rcK||0]||FM_RC[0], sr=o.sr||fmSrOf(W,me,p,o.now||0), bk=FM_BONUS[o.bk||0]?o.bk||0:0; return fmR2(Math.max(fmDemand(p)*(p.mor>=80?.92:(p.mor>=60?1:1.1))*RC[1]*fmRenewMul(p, sr, bk), fmRenewFloor(p)*FM_BONUS[bk][1]*RC[1])); }      /* 바이아웃 조항 · 계약금을 주면 지금 급여보다 낮춰도 받아들인다 */
-function fmRenew(W, me, pid, yrs, wage, rcK, o){ o=o||{}; var c=W.clubs[me], d=c.pl[pid], now=o.now||0; if(!d) return {err:'내 선수가 아닙니다'}; if(d.loan) return {err:'임대 선수는 재계약할 수 없습니다'}; var p=fmPlayer(pid, d, now, W.world.sn), RC=FM_RC[rcK||0]||FM_RC[0], sr=FM_SR[o.sr]?o.sr:fmSrOf(W,me,p,now), bk=FM_BONUS[o.bk||0]?(o.bk||0):0, need=fmRenewNeed(W, me, p, rcK, {sr:sr, bk:bk, now:now}); yrs=fmClamp(Math.round(yrs),1,4);
+function fmRenew(W, me, pid, yrs, wage, rcK, o){ o=o||{}; var c=W.clubs[me], d=c.pl[pid], now=o.now||0; if(!d) return {err:'내 선수가 아닙니다'}; if(d.loan) return {err:'임대 선수는 재계약할 수 없습니다'}; if(d.ambR) return {err:'구단 수준(챔스 · 상위권)에 실망해 재계약을 거부합니다 — 시즌이 끝날 때 조건을 갖추면 다시 협상할 수 있습니다'}; var p=fmPlayer(pid, d, now, W.world.sn), RC=FM_RC[rcK||0]||FM_RC[0], sr=FM_SR[o.sr]?o.sr:fmSrOf(W,me,p,now), bk=FM_BONUS[o.bk||0]?(o.bk||0):0, need=fmRenewNeed(W, me, p, rcK, {sr:sr, bk:bk, now:now}); yrs=fmClamp(Math.round(yrs),1,4);
   if(sr==='yth' && p.age>21) return {err:'유망주 약속은 21세 이하만 할 수 있습니다'};
   var np={pl:{}}; if(!(wage>=need-1e-9)){ np.pl[pid]={m:Math.max(15,p.mor-2)}; return {err:p.n+' 선수가 제안을 거절했습니다', patches:[{coll:'fm_club', id:me, patch:np}]}; }
   var bonus=fmR1(FM_BONUS[bk][0]*wage); if(bonus>0 && fmBudget(c)-fmCommitted(W,me)<bonus) return {err:'예산이 부족합니다 (계약금 '+fmMoney(bonus)+')'}; if(wage>p.w+1e-9){ var we=fmWageErr(W, me, wage-p.w, now); if(we) return {err:we}; }
@@ -2164,6 +2164,25 @@ function fmJoin(W, cid, pid, now, o){ o=o||{}; var c=W.clubs[cid]; if(!c || c.ai
   if(vet){ ok=cc.ok; rule=FM_JOIN_VET+'세 이상 노장 — 주전 자리만 있으면 갑니다'; }
   else { ok=n>=T[3] && (!yth || cc.ok); rule=(T[3]>=3?'세 조건을 모두 갖춘 구단에만 갑니다':'세 조건 중 두 가지 이상 갖춘 구단에 갑니다')+(yth && T[3]<3?' (21세 이하는 주전 자리가 꼭 필요)':''); }
   return {tier:T[1], min:T[0], N:N, need:vet?1:T[3], vet:vet, yth:yth, checks:[a,b,cc], ok:ok, rule:rule, n:n, name:p.n}; }
+/* ── v0.13.2 데려온 뒤: 스타 · 월드클래스의 구단 만족도 (선수 독점 막기) ──
+   시즌이 바뀔 때 감독 구단마다 한 번, 33세 미만 스타 · 월드클래스(임대해 온 선수 빼고)를 본다.
+   구단 수준 = ① 새 시즌 챔피언스리그 출전(챔스 없는 시즌은 통과) ② 지난 시즌 리그 상위권(월드클래스 25% · 스타 50%) 또는 우승 트로피.
+   월드클래스는 ①② 둘 다, 스타는 하나 이상이면 만족. 못 갖추면 — 1시즌: 실망(사기 −15) · 2시즌 연속: 이적 요청 + 재계약 거부(사기 −10, AI 구단 제안 잦아짐).
+   다시 갖추면 풀림(사기 +8). 말로 설득할 수 없고 이적 허락만 가능. 그 시즌 처음부터 그 구단을 맡지 않은 감독(새로 인수)은 건너뜀. */
+var FM_AMB_MOR=[15,10], FM_AMB_UP=8;
+function fmAmbCheck(W, cid, p){ var T=fmJoinTier(p); if(!T || p.age>=FM_JOIN_VET) return null; var w=W.world, h=w.hist&&w.hist['s'+(w.sn-1)]; if(!h) return null;
+  var N=Math.max(1, Math.ceil(fmLg(W).length*T[2])), clOn=fmCLOn(W), a=clOn?fmCLClubs(W).indexOf(cid)>=0:true, rk=h.table?h.table.indexOf(cid):-1, tro=!!(h.champ===cid||h.cup===cid||h.cl===cid), b=(rk>=0 && rk<N) || tro;
+  return {tier:T[1], all:T[3]>=3, ok:T[3]>=3?(a&&b):(a||b), cl:a, clOn:clOn, rk:rk, N:N, top:b, tro:tro}; }
+function fmAmbTxt(A){ return (A.clOn?'챔스 '+(A.cl?'✓':'✗'):'챔스 없음')+' · 상위권 '+(A.top?'✓':'✗')+' (지난 시즌 '+(A.rk>=0?(A.rk+1)+'위':'순위 없음')+', 기준 '+A.N+'위'+(A.tro?' · 우승':'')+')'; }
+function fmAmbTick(W, now){ var w=W.world; if(!w || !(w.sn>1) || !w.hist || !w.hist['s'+(w.sn-1)]) return []; var out=[], sn=w.sn;
+  fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt || !c.mgr || c.ambS===sn) return; var patch={ambS:sn}, pl={}, ib={}, n=0, fresh=+c.mgr.at>(+w.sAt||0)-3600000;
+    if(!fresh) fmSquad(W, cid, now).forEach(function(p){ var d=p.d; if(d.loan || d.lo) return; var A=fmAmbCheck(W, cid, p), k=String(sn)+p.id;
+      if(!A || A.ok){ if(d.amb>0){ var np={amb:0}; if(d.ambR){ np.ambR=0; np.req=0; np.cp=null; np.pt=0; } if(A){ np.m=Math.min(100, p.mor+FM_AMB_UP); ib['mau'+k]={t:now, k:'squad', x:p.n+'('+A.tier+') 선수가 구단 수준에 다시 만족합니다 — '+fmAmbTxt(A)+' · 사기 +'+FM_AMB_UP}; } pl[p.id]=np; n++; } return; }
+      var am=(d.amb||0)+1, np2={amb:am}; if(am>=2){ np2.ambR=1; np2.req=1; np2.m=Math.max(15, p.mor-FM_AMB_MOR[1]); ib['mar'+k]={t:now, k:'squad', x:p.n+'('+A.tier+') 선수가 이적을 요청했습니다 — 구단 수준 '+am+'시즌 연속 미달: '+fmAmbTxt(A)+'. 재계약을 거부하고 AI 구단 제안이 자주 들어옵니다'}; }
+      else { np2.m=Math.max(15, p.mor-FM_AMB_MOR[0]); ib['mad'+k]={t:now, k:'squad', x:p.n+'('+A.tier+') 선수가 구단 수준에 실망했습니다 — '+fmAmbTxt(A)+' · 사기 −'+FM_AMB_MOR[0]+'. 이번 시즌 끝에도 못 갖추면 이적을 요청합니다'}; }
+      pl[p.id]=np2; n++; });
+    if(n){ patch.pl=pl; patch.inbox=ib; } out.push({coll:'fm_club', id:cid, patch:patch}); });
+  return out; }
 function fmJoinErr(W, cid, pid, now, o){ var J=fmJoin(W, cid, pid, now, o); if(!J || J.ok) return ''; var miss=(J.vet?[J.checks[2]]:J.checks).filter(function(x){ return !x.ok; }).map(function(x){ return x.t; });
   return J.name+'('+J.tier+') 선수가 이 구단에 오지 않습니다 — '+J.rule+'. 부족한 조건: '+miss.join(' · '); }
 function fmWageGate(W, me, pid, now){ var je=fmJoinErr(W, me, pid, now); if(je) return je; var o=fmOwner(W)[pid], d=o?W.clubs[o].pl[pid]:null, p=fmPlayer(pid, d, now, W.world.sn); if(!p) return ''; return fmWageErr(W, me, o?fmWage(p):fmFreeTerms(p).w, now); }
@@ -2184,6 +2203,7 @@ function fmRenewMul(p, sr, bk){ var pe=fmPers(p.id)[3]; return (FM_SR[sr]?FM_SR[
 /* ── 5. 출전 시간 · 약속 대화 ── */
 function fmTalkOpts(p){ var d=p.d||{}; return {cp:!!d.cp, req:!!d.req, prom:d.prom||null}; }
 function fmTalk12(W, me, pid, act, now){ var c=W.clubs[me], d=c&&c.pl&&c.pl[pid]; if(!d || !fmPlOk(d)) return {err:'내 선수가 아닙니다'}; var p=fmPlayer(pid,d,now,W.world.sn), np={}, pe=fmPers(pid), day=fmDay(now), msg='';
+  if(d.ambR && act!=='sell') return {err:'구단 수준(챔스 · 상위권)에 실망한 선수라 말로는 마음을 돌릴 수 없습니다 — 시즌이 끝날 때 조건을 갖추면 풀리고, 지금은 이적을 허락할 수 있습니다'};      /* v0.13.2 */
   if(!(d.cp||d.req) && act!=='sell') return {err:'지금은 불만이 없는 선수입니다'}; if(d.tkd===day && act==='wait') return {err:'오늘은 이미 이야기했습니다'};
   if(act==='promise'){ if(d.prom) return {err:'이미 약속이 진행 중입니다'}; np.prom={need:2, left:4, got:0, at:now}; np.m=Math.min(100, p.mor+4); msg=p.n+' 선수에게 다음 공식 경기 4번 중 2번 이상 뛰게 하겠다고 약속했습니다'; }
   else if(act==='wait'){ var r=fmRng('talk|'+pid+'|'+day)(), ok=r<0.35+(p.mor-50)/100+({pro:.15, loy:.2, amb:-.15, tmp:-.1}[pe[0]]||0); np.tkd=day; if(ok){ np.cp=null; np.pt=Math.floor((d.pt||0)/2); np.m=Math.min(100,p.mor+2); msg=p.n+' 선수가 조금 더 기다리기로 했습니다'; } else { np.m=Math.max(15,p.mor-5); msg=p.n+' 선수가 납득하지 못했습니다 (사기 하락)'; } }
@@ -2233,7 +2253,7 @@ function fmAfter12(W, c, si, sum, kind, patch, fid, now){ if(!c || c.ai || !now)
     else if(ofc && d.injR>0) np.injR=d.injR-1;      /* 복귀 뒤 재부상 위험 경기 수 */
     if(!ofc || p.inj || d.loan) return;
     var pt=played?0:(d.pt||0)+1; np.pt=pt; var pat=fmPatience(W, cid, p, now), mor=np.m!=null?np.m:p.mor;
-    if(d.prom){ var pr={need:d.prom.need, left:d.prom.left-1, got:d.prom.got+(played?1:0), at:d.prom.at}; if(pr.got>=pr.need){ np.prom=null; np.cp=null; np.req=0; np.pt=0; mor=Math.min(100,mor+8); ib['mpk'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지켰습니다 — 사기가 올랐습니다'}; } else if(pr.left<=0){ np.prom=null; np.req=1; mor=Math.max(15,mor-15); ib['mpb'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지키지 못했습니다 — 이적을 요청했습니다'}; } else np.prom=pr; }
+    if(d.prom){ var pr={need:d.prom.need, left:d.prom.left-1, got:d.prom.got+(played?1:0), at:d.prom.at}; if(pr.got>=pr.need){ np.prom=null; np.cp=null; np.req=d.ambR?1:0; np.pt=0; mor=Math.min(100,mor+8); ib['mpk'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지켰습니다 — 사기가 올랐습니다'}; } else if(pr.left<=0){ np.prom=null; np.req=1; mor=Math.max(15,mor-15); ib['mpb'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지키지 못했습니다 — 이적을 요청했습니다'}; } else np.prom=pr; }
     else if(!d.cp && !d.req && pt>=pat){ np.cp=[now,1]; mor=Math.max(15,mor-6); ib['mcp'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수가 출전 시간에 불만을 드러냈습니다 ('+FM_SR[fmSrOf(W,cid,p,now)][0]+' 약속 · 공식 경기 '+pt+'번 연속 못 뜀). 선수 상세에서 이야기해 보세요'}; }
     else if(d.cp && !d.req && pt>=pat+3){ np.req=1; mor=Math.max(15,mor-10); ib['mrq'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수가 이적을 요청했습니다. AI 구단 제안이 자주 들어옵니다'}; }
     else if(played && d.cp && !d.req){ np.cp=null; }
@@ -3229,7 +3249,8 @@ function housekeep(){ var W=WW(), now=NOW(); if(!W||!W.world) return Promise.res
   for(var i=0;i<8;i++) steps.push(function(){ return FMS.commit(fmAutoSim(WW(), now, 50)); });
   steps.push(function(){ if(!fmSeasonDone(WW())) return; return FMS.rows().then(function(rows){ var f=FMS.build(rows); if(f.world.sn!==WW().world.sn) return; return FMS.commit(fmRollover(WW(), now)).then(function(){ toast('새 시즌이 시작됐습니다!'); }); }); });
   steps.push(acadStep);
-  steps.push(function(){ if(U.me && typeof fmGoalLock==='function') return FMS.commit(fmGoalLock(WW(), U.me, NOW())); });      /* 이사회 목표 고정 (v0.11.8) */
+  steps.push(function(){ if(U.me && typeof fmGoalLock==='function') return FMS.commit(fmGoalLock(WW(), U.me, NOW())); });
+  steps.push(function(){ if(typeof fmAmbTick==='function') return FMS.commit(fmAmbTick(WW(), NOW())); });      /* 스타 · 월드클래스 구단 만족도 — 새 시즌 한 번 (v0.13.2) */      /* 이사회 목표 고정 (v0.11.8) */
   steps.push(function(){ var p=fmLdWeekly(WW(), NOW()); if(p.length) return FMS.commit(p); });
   steps.push(function(){ if(typeof awardsAuto==='function') setTimeout(function(){ try{ awardsAuto(); }catch(e){} }, 400); });
   var achStep=function(){ if(!U.me) return; var a=fmAchNew(WW(), U.me, NOW()); if(a){ toast('업적 달성 — '+a.list.map(function(x){ return x[1]; }).join(', ')); return FMS.commit(a.patches); } }; steps.push(function(){ var c3=U.me&&WW().clubs[U.me], ib=(c3&&c3.inbox)||{}, ks=Object.keys(ib).filter(function(k){ return ib[k]; }); if(ks.length<=60) return; ks.sort(function(x,y){ return (ib[y].t||0)-(ib[x].t||0); }); var q={inbox:{}}; ks.slice(40).forEach(function(k){ q.inbox[k]=null; }); return FMS.commit(myPatch(q)); });
@@ -3297,7 +3318,7 @@ var GD_KEY={
   level:function(c){ return ['경기 · 래더 · 원정 · 훈련 · 미션 · 업적으로 감독 경험치가 쌓입니다.', '레벨이 오르면 훈련 슬롯 · 칭호 같은 보상.', '업적 '+FM_ACH.length+'개 — 달성하면 경험치와 상금 한 번.']; },
   player:function(c){ return ['카드 색 = 능력 등급(브론즈 ~ 레전드), 세부 능력치 33가지(1~20). 선수마다 '+gdB('성격 · 역할 약속 · 경기 감각')+' — 못 뛰면 불만 → 대화 → 이적 요청.', '부상은 '+gdB('공식 경기 수')+'로 쉽니다(평균 약 3경기) — 남은 경기가 선수단 · 홈 · 선수 상세에 보입니다.', gdB('컨디션')+'은 뛰면 줄고 시간이 지나면 회복, '+gdB('사기')+'는 결과 · 평점 · 말에 따라. 30세 미만 · 잠재력 여유가 있으면 경기 · 훈련 · 임대로 성장합니다.']; },
   contract:function(c){ return ['급여는 '+gdB('공식 경기마다')+' 선수단 전체에서 나가고, 이사회 '+gdB('급여 상한')+'이 있습니다.', '재계약은 선수 요구액 이상이면 수락. 계약이 1시즌보다 많이 남은 선수는 지금 급여보다 적게는 받지 않습니다(마지막 시즌이면 80%까지). 역할 약속 · 계약금 · 바이아웃 조항을 넣을 수 있습니다.', '계약이 끝난 선수는 시즌이 끝날 때 떠납니다. 선수단 '+FM_SQ_MIN+'~'+FM_SQ_MAX+'명.']; },
-  market:function(c){ return [gdB('선수는 리그에 한 명뿐')+' — 다른 구단에서 데려와야 합니다. 스타(능력 '+FM_JOIN[1][0]+'+) · 월드클래스('+FM_JOIN[0][0]+'+)는 '+gdB('조건을 갖춘 구단')+'에만 갑니다.', '자유계약 선수 경매는 언제든, 구단 소속 선수는 '+gdB('이적시장 기간')+'에만. 마감 1시간 전까지 '+gdB('입찰 철회')+' 가능.', '판매 등록하면 감독 입찰 + 조건이 맞으면 '+gdB('AI 구단 구매')+'. 경매 · 바이아웃 · 임대(보내기) · 트레이드 · 구해요 · 셀온 · 분할 지급.']; },
+  market:function(c){ return [gdB('선수는 리그에 한 명뿐')+' — 다른 구단에서 데려와야 합니다. 스타(능력 '+FM_JOIN[1][0]+'+) · 월드클래스('+FM_JOIN[0][0]+'+)는 '+gdB('조건을 갖춘 구단')+'에만 가고, 데려온 뒤에도 시즌마다 구단 수준을 봅니다.', '자유계약 선수 경매는 언제든, 구단 소속 선수는 '+gdB('이적시장 기간')+'에만. 마감 1시간 전까지 '+gdB('입찰 철회')+' 가능.', '판매 등록하면 감독 입찰 + 조건이 맞으면 '+gdB('AI 구단 구매')+'. 경매 · 바이아웃 · 임대(보내기) · 트레이드 · 구해요 · 셀온 · 분할 지급.']; },
   money:function(c){ return ['시작 자금 '+gdMoney(FM_BUD0)+' + 수입 − 지출 = 이적 예산.', '수입: 관중 · 승리 수당 · 시즌 상금(챔스 > 리그 > 컵) · 슈퍼컵 · 더비 · 미션 · 도전 · 시상 · 선수 판매.', '지출: 급여 · 스태프 급여(공식 경기마다, '+gdB('급여 상한')+') · 이적료 · 계약금 · 시설 · 스태프 · 스카우트 · 임대.']; },
   fac:function(c){ return ['유니폼 · 엠블럼은 무료로 꾸밉니다(저장해야 반영).', '시설 4가지를 1~5단계로 — 올린 단계는 내려가지 않습니다. '+gdB('스태프')+' 3가지(수석코치 · 피지오 · 스카우트)는 1~3단계.', '유스 아카데미 유망주는 그 시즌 안에 1군으로 올려야 남습니다.']; },
   goal:function(c){ return [gdB('오늘의 미션')+' 3개 — 자정 전에 홈에서 받기.', gdB('이사회 목표')+' — 시즌에 처음 들어왔을 때의 전력 순위로 정해지고(시즌 중 선수를 사고팔아도 그대로), 달성하면 시즌 끝 보너스.', '득점 · 감독 랭킹 · 역대 시즌 · 상대 전적 · 시상 기록.']; },
@@ -3575,7 +3596,11 @@ GD.market=function(c){ var W0=FM_WIN[0], W1=FM_WIN[1];
   + gdH('선수의 구단 선택 (스타 · 월드클래스)')
   + gdP('실제 선수처럼 '+gdB('좋은 선수는 팀을 골라서')+'갑니다. 능력 '+FM_JOIN[1][0]+' 이상은 '+gdB('스타')+', '+FM_JOIN[0][0]+' 이상은 '+gdB('월드클래스')+'이고, 아래 조건을 갖춘 구단에만 갑니다(입찰 · 바이아웃 · 임대 · 구해요 · 트레이드 모두). 선수 정보 「선수의 구단 선택」 카드에 우리 구단이 ✓ · ✗로 나오고, 선수 찾기 목록에도 「스타 · 조건 미달」처럼 표시됩니다.')
   + gdTb(['조건','내용'],[[gdB('① 챔피언스리그'),'이번 시즌 챔피언스리그에 나가는 구단 (챔스가 없는 시즌은 따지지 않음)'],[gdB('② 상위권'),'지난 시즌 순위 또는 지금 순위(리그 '+FM_JOIN_RKN+'경기 뒤부터)가 월드클래스는 상위 25%(지금 '+Math.ceil(c.n*FM_JOIN[0][2])+'위) · 스타는 상위 50%(지금 '+Math.ceil(c.n*FM_JOIN[1][2])+'위) 안 · 또는 지난 시즌 리그 · 컵 · 챔스 우승'],[gdB('③ 주전 자리'),'우리 팀 그 자리(주 포지션)에 이 선수보다 능력이 높은 선수가 주전 수보다 적음 — 주전 수: 센터백 · 중앙 미드필더 2, 나머지 1']])
-  + gdUL([gdB('월드클래스')+' — ①②③ 모두.', gdB('스타')+' — 셋 중 둘 이상. 21세 이하는 ③이 꼭 있어야 합니다.', gdB(FM_JOIN_VET+'세 이상')+' — 뛸 곳을 찾는 노장이라 ③만 있으면 갑니다.', '이미 우리 팀에 있는 선수 · AI 구단의 영입 · 재계약에는 조건이 없습니다. 조건은 입찰하는 그때 봅니다(마감 때 다시 보지 않음).', '그래서 좋은 선수를 한 자리에 여러 명 모을 수 없고, 성적을 올려 챔스 · 상위권에 들어가면 더 좋은 선수가 옵니다.'])
+  + gdUL([gdB('월드클래스')+' — ①②③ 모두.', gdB('스타')+' — 셋 중 둘 이상. 21세 이하는 ③이 꼭 있어야 합니다.', gdB(FM_JOIN_VET+'세 이상')+' — 뛸 곳을 찾는 노장이라 ③만 있으면 갑니다.', '조건은 데려올 때(입찰하는 그때) 봅니다 — 경매 마감 때 다시 보지 않습니다. AI 구단의 영입에는 조건이 없습니다.', '그래서 좋은 선수를 한 자리에 여러 명 모을 수 없고, 성적을 올려 챔스 · 상위권에 들어가면 더 좋은 선수가 옵니다.'])
+  + gdH('데려온 뒤 — 구단 만족도')
+  + gdP('스타 · 월드클래스는 우리 팀에 온 뒤에도 '+gdB('시즌이 바뀔 때마다')+' 구단 수준을 봅니다(33세 미만 · 임대해 온 선수 빼고). 구단 수준 = ① 새 시즌 챔피언스리그 출전 ② 지난 시즌 리그 상위권(월드클래스 상위 25% · 스타 상위 50%) 또는 우승 트로피.')
+  + gdTb(['구단 수준','선수 반응'],[[gdB('갖춤')+' — 월드클래스 ①② 모두 · 스타 하나 이상','그대로 (실망했던 선수는 다시 만족, 사기 +'+FM_AMB_UP+')'],[gdB('1시즌 못 갖춤'),'실망 — 사기 −'+FM_AMB_MOR[0]+', 선수 정보 · 목록에 「실망」'],[gdB('2시즌 연속 못 갖춤'),'이적 요청 — 사기 −'+FM_AMB_MOR[1]+', '+gdB('재계약 거부')+', AI 구단 제안이 자주 옴']])
+  + gdUL(['이적 요청한 스타는 말(설득 · 출전 약속)로 마음을 돌릴 수 없습니다. 다음 시즌이 시작될 때 조건을 갖추면 풀리고, 그 전에는 「이적 허락」으로 판매 등록할 수 있습니다.', '재계약을 거부하므로 계약이 끝나면 자유계약 선수로 떠납니다 — 좋은 선수를 한 구단이 계속 붙잡아 둘 수 없고, 여러 감독에게 기회가 돌아갑니다.', '그 시즌 처음부터 구단을 맡지 않은 감독(새로 인수)의 선수는 그 시즌엔 보지 않습니다.'])
   + gdH('선수 찾기 · 상세 조건')
   + gdUL([gdB('상세 조건')+' — 가격(최소 입찰) · 나이 · 능력 범위, 잠재력 별 이상, 경기당 급여 상한, 국적 · 특성, 상태(입찰 가능 · 경매 중 · 유망주 · 보고서 있음 · 관심 선수)로 좁힙니다. 예: 가격 50~100억 · 나이 ~23세 · 잠재력 ★4 이상.',
     '자주 쓰는 구간은 버튼(10~50억 · 50~100억 · ~21세 · 85+ …)으로 바로 넣고, 걸린 조건은 검색 줄 아래 칩의 ✕로 하나씩 지웁니다. 조건은 이 기기에 기억됩니다.',
@@ -3686,6 +3711,7 @@ GD.faq=function(c){ var q=function(a,b){ return '<details class="gdq"><summary>'
   + q('경기 결과가 운 같아요(홀짝 같아요).','0.12부터 능력 · 컨디션 · 전술이 결과에 더 크게 반영됩니다. 경기 준비 창의 예상 승률과 결과 창의 경기 해설(기대 득점 · 점유율)로 실력 차인지 운인지 볼 수 있습니다. 그래도 축구라 이변은 있습니다.')
   + q('입찰을 취소할 수 있나요?','마감 1시간 전까지 선수 정보 또는 이적시장 › 경매의 「내 입찰」에서 철회할 수 있습니다. 최고 입찰자면 위약금 5%(최소 0.5억), 이미 밀려난 입찰은 무료입니다.')
   + q('판매 등록했는데 AI 구단이 안 사 가요.','등록가가 가치의 1.1배 이하이고, 그 선수를 원하는 AI 구단이 있어야 합니다(그 자리 로테이션보다 나은 선수나 유망주). 그보다 약한 선수는 그 자리 인원이 모자란 AI 구단이 있을 때만, 등록가가 가치의 70% 이하면 백업으로 삽니다. 선수 상세에 「늦어도 언제까지 이적」 또는 사지 않는 이유가 나옵니다. 이적시장이 열려 있을 때만 삽니다.')
+  + q('데려온 스타가 실망 · 이적 요청을 해요.','스타 · 월드클래스는 시즌이 바뀔 때마다 구단 수준(새 시즌 챔스 출전 · 지난 시즌 상위권)을 봅니다. 1시즌 못 갖추면 실망(사기 −'+FM_AMB_MOR[0]+'), 2시즌 연속이면 이적 요청과 재계약 거부입니다. 말로는 풀리지 않고, 다음 시즌 시작 때 조건을 갖추면 풀립니다. 그 전에 팔고 싶으면 선수 정보 › 이적 허락.')
   + q('좋은 선수가 우리 팀에 안 온대요.','능력 '+FM_JOIN[1][0]+' 이상 스타 · '+FM_JOIN[0][0]+' 이상 월드클래스는 ① 챔피언스리그 출전 ② 상위권 ③ 주전 자리 조건을 봅니다(월드클래스는 셋 다, 스타는 둘 이상, '+FM_JOIN_VET+'세 이상은 ③만). 선수 정보의 「선수의 구단 선택」 카드에서 무엇이 모자란지 보고, 성적을 올리거나 그 자리 선수를 정리한 뒤 다시 입찰해 보세요.')
   + q('급여 예산 때문에 영입이 안 돼요.','이사회 급여 상한을 넘기 때문입니다. 구단 › 재정의 「급여 예산」에서 여유를 보고, 급여가 높은 선수를 팔거나 · 방출 · 임대 보내기로 줄이세요. 경기장을 올리면 상한도 오릅니다.')
   + q('선수가 출전 시간에 불만이래요.','역할 약속(주전 · 로테이션 · 백업 · 유망주)만큼 공식 경기에 못 뛰면 생깁니다. 선수 상세에서 출전 약속 · 설득 · 이적 허락 중 고르세요. 재계약에서 주전 약속을 하면 불만이 사라집니다.')
@@ -4694,7 +4720,7 @@ var _vTac12=vTac; vTac=function(){ var h=_vTac12(), rl=(ME().tac||{}).roles||{},
 
 /* ── 부상 복귀 안내 · 상태 태그 ── */
 var _pState12=pState; pState=function(p){ var t=''; if(p.inj){ var I=fmInjInfo(p, NOW()); t='<span class="tag r" title="'+E(I.txt)+'">'+injShort(p)+'</span>'; return (p.d&&p.d.loan?'<span class="tag b">임대</span> ':'')+t; }
-  var d=p.d||{}; if(d.req) t+=' <span class="tag r">이적 요청</span>'; else if(d.cp) t+=' <span class="tag y">출전 불만</span>'; if(d.prom) t+=' <span class="tag b">약속 '+d.prom.got+'/'+d.prom.need+'</span>'; return _pState12(p)+t; };
+  var d=p.d||{}; if(d.amb>0 && !d.ambR) t+=' <span class="tag y">실망</span>'; if(d.req) t+=' <span class="tag r">이적 요청</span>'; else if(d.cp) t+=' <span class="tag y">출전 불만</span>'; if(d.prom) t+=' <span class="tag b">약속 '+d.prom.got+'/'+d.prom.need+'</span>'; return _pState12(p)+t; };
 function injCard(sq, title){ var now=NOW(), L=sq.filter(function(p){ return p.inj; }).sort(function(a,b){ return a.inj-b.inj; }); if(!L.length) return '';
   return '<div class="card v12-inj"><div class="h">'+(title||'부상자')+' <small>'+L.length+'명</small></div><div class="list">'+L.map(function(p){ var I=fmInjInfo(p, now); return '<button onclick="playerOv(\''+p.id+'\')">'+posTag(p.pos[0])+'<span class="g"><b>'+E(p.n)+' <span class="tag r">'+E(I.type)+'</span></b><i>'+(I.g?'공식 경기 '+I.g+'경기 남음 · 늦어도 '+fm12Fmt(I.end):fm12Fmt(I.end)+' 복귀 · '+fm12Left(I.left)+' 남음')+'</i></span></button>'; }).join('')+'</div><p class="note" style="margin:6px 0 0">공식 경기(리그 · 컵 · 챔스)를 치를 때마다 1경기씩 줄고, 경기를 안 해도 「늦어도」 시각에는 돌아옵니다. 복귀 뒤 공식 경기 3번은 다시 다치기 쉬우니 교체로 시간을 조절해 주세요. 의료 센터 · 피지오가 부상 기간을 줄입니다.</p></div>'; }
 
@@ -4712,6 +4738,8 @@ function vPlan(){ var W=WW(), nx=!!U.plNx, G=fmPlan(W,U.me,NOW(),nx), los=fmLoOu
 var _playerOv12=playerOv; playerOv=function(pid){ _playerOv12(pid); var f=U.ov; if(typeof f!=='function') return; U.ov=function(){ var h=f(); try{ return v12Player(h, pid); }catch(e){ return h; } }; R(); };
 function v12Player(h, pid){ var W=WW(), now=NOW(), o=fmOwner(W)[pid], d=o?W.clubs[o].pl[pid]:null, p=fmPlayer(pid, d, now, W.world.sn); if(!p) return h; var mine=o===U.me, top='', add='', pe=fmPers(pid);
   if(p.inj){ var I=fmInjInfo(p, now); top='<div class="v12-banner"><b>'+E(I.type)+'</b> — '+(I.g?'공식 경기 '+I.g+'경기 더 쉬어야 합니다 (늦어도 '+fm12Fmt(I.end)+' 복귀)':fm12Fmt(I.end)+' 복귀 예정 · '+fm12Left(I.left)+' 남음')+'<br><span>복귀 뒤 공식 경기 '+fmInjRecN(fmStaffLv(ME()||{},'ph'))+'번은 다시 다치기 쉽습니다.</span></div>'; }
+  if(mine && d && d.amb>0){ var AM=fmAmbCheck(W, U.me, p); top+='<div class="v12-banner'+(d.ambR?'':' y')+'"><b>'+(d.ambR?'이적 요청 — 구단 수준에 실망':'구단 수준에 실망')+'</b> — '+(d.ambR?d.amb+'시즌 연속 ':'지난 시즌 ')+'구단 수준을 못 갖췄습니다'+(AM?' ('+(AM.all?'월드클래스는 챔스 · 상위권 모두':'스타는 챔스 · 상위권 중 하나')+' 필요 · 지금 '+fmAmbTxt(AM)+')':'')+'.<br><span>'+(d.ambR?'재계약을 거부하고 AI 구단 제안이 자주 옵니다. 시즌이 끝날 때 조건을 갖추면 마음을 돌립니다.':'이번 시즌 끝에 다시 못 갖추면 이적을 요청하고 재계약을 거부합니다.')+'</span></div>'; }
+  if(top && !p.inj && p.rec) top+='<div class="v12-banner y">부상에서 막 돌아왔습니다 — '+(p.d.injR!=null?'앞으로 공식 경기 '+p.d.injR+'번':fm12Left(p.d.injE+72*3600000-now))+' 동안 재부상 위험이 높습니다.</div>';
   else if(p.rec) top='<div class="v12-banner y">부상에서 막 돌아왔습니다 — '+(p.d.injR!=null?'앞으로 공식 경기 '+p.d.injR+'번':fm12Left(p.d.injE+72*3600000-now))+' 동안 재부상 위험이 높습니다.</div>';
   var lo=d&&d.lo; if(lo && lo.from===U.me){ add+='<div class="card v12-pm"><div class="h">임대 중</div><p class="note" style="margin:0 0 8px">'+E(clubNm(o))+'에서 뛰고 있습니다 ('+(lo.share>=0.8?'주전급':(lo.share>=0.5?'로테이션':'가끔 출전'))+'). 시즌이 끝나면 돌아오며, 이적시장 기간에는 바로 불러올 수 있습니다.</p><button class="btn w" onclick="v12LoBack(\''+pid+'\')">지금 불러오기</button></div>'; }
   if(mine){ var sr=fmSrOf(W,U.me,p,now), pat=fmPatience(W,U.me,p,now), pt=(p.d.pt||0), dd=p.d||{};
@@ -4834,13 +4862,14 @@ var _vHome12=vHome; vHome=function(){ var h=_vHome12(); if(!U.me) return h; var 
 
 /* ── 가이드: 0.12 새 기능 ── */
 (function(){ if(typeof GD_GROUPS==='undefined') return; GD_GROUPS.splice(1,0,['new','새 기능','home',[['v12','최근 업데이트']]]); GD_SECS.length=0; GD_GROUPS.forEach(function(g){ g[3].forEach(function(s){ GD_SECS.push([s[0], s[1], g[0]]); }); });
-  GD_KEY.v12=function(c){ return [gdB('0.13')+' — 상금 · 관중 수입 · 승리 수당 · 이사회 보너스 '+gdB('2배')+', 급여 상한 기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+'.', gdB('스타(능력 '+FM_JOIN[1][0]+'+) · 월드클래스('+FM_JOIN[0][0]+'+)')+'는 챔스 · 상위권 · 주전 자리 조건을 갖춘 구단에만 갑니다.', gdB('0.12.4 ~ 0.12.5')+' — 부상은 공식 경기 수로 쉬고, 홈 카드는 제목을 눌러 접고 폅니다. 아래 표에 버전별로 정리했습니다.']; };
+  GD_KEY.v12=function(c){ return [gdB('0.13')+' — 상금 · 관중 수입 · 승리 수당 · 이사회 보너스 '+gdB('2배')+', 급여 상한 기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+'.', gdB('스타(능력 '+FM_JOIN[1][0]+'+) · 월드클래스('+FM_JOIN[0][0]+'+)')+'는 챔스 · 상위권 · 주전 자리 조건을 갖춘 구단에만 가고, 데려온 뒤에도 시즌마다 구단 수준을 봅니다(못 갖추면 실망 → 이적 요청).', gdB('0.12.4 ~ 0.12.5')+' — 부상은 공식 경기 수로 쉬고, 홈 카드는 제목을 눌러 접고 폅니다. 아래 표에 버전별로 정리했습니다.']; };
   GD.v12=function(c){ return gdH('0.13 — 돈은 넉넉하게, 좋은 선수는 골라서')
     + gdUL([gdB('수입 2배')+' — 홈 관중 수입 리그 '+fmMoney(FMR.gate_L)+'(경기장 단계마다 +'+fmMoney(FMR.gate_st)+') · 리그 승리 수당 '+fmMoney(FMR.win_L)+' · 리그 1위 상금 '+fmMoney(FMR.pz_1)+' · 컵 우승 '+fmMoney(FMR.cup_w)+' · 챔스 상금 배율 '+FMR.cl_mul+'배. 바뀐 뒤 생기는 돈부터 적용됩니다. '+gdLink('money','재정'),
       gdB('급여 상한')+' — 기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+' + 지난 시즌 1~3위 '+fmMoney(FM_WC_RK[0])+' · 4~6위 '+fmMoney(FM_WC_RK[1])+'. 구단 › 재정 「급여 예산」에서 확인. '+gdLink('contract','계약 · 급여'),
-      gdB('선수의 구단 선택')+' — 스타(능력 '+FM_JOIN[1][0]+'+)는 ① 챔피언스리그 ② 상위권 ③ 주전 자리 중 둘 이상, 월드클래스('+FM_JOIN[0][0]+'+)는 셋 다 갖춘 구단에만 갑니다. '+FM_JOIN_VET+'세 이상은 주전 자리만, 21세 이하는 주전 자리가 꼭 필요. 선수 정보 「선수의 구단 선택」 카드에서 ✓ · ✗ 확인. '+gdLink('market','이적시장')])
+      gdB('선수의 구단 선택')+' — 스타(능력 '+FM_JOIN[1][0]+'+)는 ① 챔피언스리그 ② 상위권 ③ 주전 자리 중 둘 이상, 월드클래스('+FM_JOIN[0][0]+'+)는 셋 다 갖춘 구단에만 갑니다. '+FM_JOIN_VET+'세 이상은 주전 자리만, 21세 이하는 주전 자리가 꼭 필요. 선수 정보 「선수의 구단 선택」 카드에서 ✓ · ✗ 확인. '+gdLink('market','이적시장'),
+      gdB('데려온 뒤 구단 만족도')+' (0.13.2) — 시즌이 바뀔 때 챔스 · 상위권을 못 갖추면 1시즌은 실망(사기 −'+FM_AMB_MOR[0]+'), 2시즌 연속이면 이적 요청 + 재계약 거부. 한 구단이 스타를 계속 붙잡아 둘 수 없습니다.'])
     + gdH('버전별로 바뀐 점')
-    + gdTb(['버전','바뀐 것'],[['0.13.1','게임 가이드 정리 — 「최근 업데이트」 맨 위에 0.13 핵심 요약'],['0.13.0','상금 · 관중 수입 · 승리 수당 · 이사회 보너스 2배, 챔스 상금 배율 3 → 6 · 급여 상한 기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+' · 스타(86+) · 월드클래스(89+) 선수는 챔스 · 상위권 · 주전 자리 조건을 갖춘 구단에만 감'],['0.12.5','부상 기간을 시간 → 공식 경기 수로 (평균 약 3경기, 의료 센터 · 피지오가 줄임, 늦어도 경기 수 × 8시간이면 복귀) · 지금 부상자도 새 기준으로 다시 계산 · 그 자리 선수가 모자란 AI 구단은 가치의 70% 이하 판매 등록 선수를 백업으로 삼'],['0.12.4','홈 카드 접기 · 펴기 — 제목을 누르면 접히고 다시 누르면 펴짐(감독 체크리스트 · 리그 신문 · 오늘 할 일 · 오늘의 미션 · 리그 순위 · 소식) · 홈 「리그 소식」 카드가 안 나오던 문제 수정'],['0.12.2','입찰 버튼이 좁은 화면에서 여러 줄로 깨지던 것 수정 (최소 입찰가는 아래에 따로)'],['0.12.1','입찰 철회 — 마감 1시간 전까지, 최고 입찰자면 위약금 5%'],['0.12.0','아래 내용 전부 (경기 엔진 · 선수 관리 · 급여 상한 · 스태프 · 슈퍼컵 · 더비 · 리그 신문 · 관전 · 서버 정산)'],['0.11.8','유령 선수(경기 중 팔린 선수가 되살아남) 수정 · 휴대폰 시계 차이 보정 · 이사회 목표 시즌 처음에 고정 · 재계약으로 급여 깎기 막기'],['0.11.7','상금 순서 챔스 > 리그 > 컵 · 컵 준우승 상금 추가'],['0.11.6','판매 등록 선수를 AI 구단도 삼 (가치의 1.1배 이하 · 그 선수가 필요한 구단만)']])
+    + gdTb(['버전','바뀐 것'],[['0.13.2','데려온 스타 · 월드클래스의 구단 만족도 — 시즌이 바뀔 때 챔스 · 상위권을 못 갖추면 1시즌 실망(사기 −15) · 2시즌 연속 이적 요청 + 재계약 거부 · 다시 갖추면 풀림'],['0.13.1','게임 가이드 정리 — 「최근 업데이트」 맨 위에 0.13 핵심 요약'],['0.13.0','상금 · 관중 수입 · 승리 수당 · 이사회 보너스 2배, 챔스 상금 배율 3 → 6 · 급여 상한 기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+' · 스타(86+) · 월드클래스(89+) 선수는 챔스 · 상위권 · 주전 자리 조건을 갖춘 구단에만 감'],['0.12.5','부상 기간을 시간 → 공식 경기 수로 (평균 약 3경기, 의료 센터 · 피지오가 줄임, 늦어도 경기 수 × 8시간이면 복귀) · 지금 부상자도 새 기준으로 다시 계산 · 그 자리 선수가 모자란 AI 구단은 가치의 70% 이하 판매 등록 선수를 백업으로 삼'],['0.12.4','홈 카드 접기 · 펴기 — 제목을 누르면 접히고 다시 누르면 펴짐(감독 체크리스트 · 리그 신문 · 오늘 할 일 · 오늘의 미션 · 리그 순위 · 소식) · 홈 「리그 소식」 카드가 안 나오던 문제 수정'],['0.12.2','입찰 버튼이 좁은 화면에서 여러 줄로 깨지던 것 수정 (최소 입찰가는 아래에 따로)'],['0.12.1','입찰 철회 — 마감 1시간 전까지, 최고 입찰자면 위약금 5%'],['0.12.0','아래 내용 전부 (경기 엔진 · 선수 관리 · 급여 상한 · 스태프 · 슈퍼컵 · 더비 · 리그 신문 · 관전 · 서버 정산)'],['0.11.8','유령 선수(경기 중 팔린 선수가 되살아남) 수정 · 휴대폰 시계 차이 보정 · 이사회 목표 시즌 처음에 고정 · 재계약으로 급여 깎기 막기'],['0.11.7','상금 순서 챔스 > 리그 > 컵 · 컵 준우승 상금 추가'],['0.11.6','판매 등록 선수를 AI 구단도 삼 (가치의 1.1배 이하 · 그 선수가 필요한 구단만)']])
     + gdH('경기와 전술')+gdUL(['능력 차이가 결과에 더 크게 반영됩니다(같은 팀에서 능력 7 차이: 강팀 승률 58% → 76%). 슈팅은 조금 늘고 슈팅마다의 득점 확률은 낮아져 이변이 줄었습니다.', '경기 준비 창: '+gdB('예상 승률')+'(지금 선발 · 컨디션으로 30번 미리 돌린 결과). 결과 창: '+gdB('경기 해설')+' — 기대 득점(xG) · 점유율로 실력이었는지 운이었는지 알려 줍니다.', '역할 효과를 줄였습니다(예전엔 역할만으로 30경기 승점 +10). 전술 › '+gdB('추천 역할 채우기')+' 한 번이면 선수에게 맞는 역할이 들어갑니다.'])
     + gdH('선수')+gdUL([gdB('성격')+' — '+FM_PERS.map(function(x){ return x[1]; }).join(' · ')+'. 출전을 얼마나 참는지 · 사기가 얼마나 흔들리는지 · 재계약 요구가 달라집니다.', gdB('역할 약속')+' — 주전 · 로테이션 · 백업 · 유망주. 주전은 공식 경기 3번, 로테이션 5번, 백업 9번, 유망주 7번 연속 못 뛰면 불만(성격에 따라 ±). 불만이 이어지면 이적 요청.', '불만이 있으면 선수 상세에서 '+gdB('출전 약속')+'(다음 4경기 중 2경기) · '+gdB('설득')+' · '+gdB('이적 허락')+' 중 고릅니다. 약속을 지키면 사기 +8, 어기면 사기 −15와 이적 요청.', gdB('경기 감각')+' 0~100 — 공식 경기에 뛰면 오르고(60분 이상 +14), 하루에 4씩 떨어집니다. 낮으면 경기력이 조금(최대 −3%) 떨어집니다.', gdB('부상')+' — 종류(타박상 · 근육 뭉침 · 햄스트링 · 발목 인대 · 무릎)와 남은 공식 경기 수가 선수단 · 홈 · 선수 상세에 나옵니다(0.12.5부터 시간이 아니라 경기 수). 복귀 뒤 공식 경기 3번은 다시 다치기 쉽고, 그때 다치면 더 오래 쉽니다(재발).', gdB('임대 보내기')+' — '+FM_LO_AGE+'세 이하를 AI 구단에 보내 시즌 끝까지(최대 '+FM_LO_MAX+'명). 급여는 그쪽이 내고, 돌아올 때 뛴 만큼 성장합니다. 이적시장 기간엔 언제든 불러오기.', gdB('선수 비교')+' — 선수 정보에서 「비교할 선수로 담기」 → 다른 선수 정보에서 「비교」.', gdB('스쿼드 플래너')+' — 선수단 › 스쿼드 플래너: 자리별 인원 · 나이 · 계약, 다음 시즌 보기.'])
     + gdH('계약 · 돈')+gdUL([gdB('자유계약 선수도 나이를 먹습니다')+' — 31세부터 해마다 신체, 34세부터 기술이 떨어집니다. 노장 자유계약은 이적료가 싼 대신 급여를 많이(31세 1.15배 ~ 36세 이상 1.9배), 계약은 짧게(31~32세 2시즌 · 33세 이상 1시즌) 요구합니다.', gdB('급여 상한')+' — 이사회가 정한 경기당 급여 한도(기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+' + 지난 시즌 상위권 보너스, 시즌 처음 급여보다 '+fmMoney(FM_WC_PAD)+'은 여유). 넘으면 급여가 늘어나는 영입 · 재계약 · 트레이드 · 스태프 고용을 할 수 없습니다.', gdB('재계약')+'에서 역할 약속과 계약금(소액 · 큼)을 고릅니다. 계약금을 주면 경기당 급여 요구가 5~10% 줄어듭니다.', gdB('스태프')+' — 구단 › 스태프: 수석코치(경기 전 조언 · 2단계부터 전술 이해도 +1), 피지오(부상 기간 −8%/단계 · 재발 위험 기간 단축), 스카우트(매주 추천 선수). 고용비 '+FM_STAFF_COST.slice(1).map(fmMoney).join(' · ')+', 급여는 공식 경기마다.'])
