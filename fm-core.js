@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.12.2";
+var FM_VER="0.12.4";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -1760,7 +1760,7 @@ function fmRoleSuggest(slots, players){ var out={}; for(var i=0;i<slots.length;i
 
 /* ── 12. 주간 리그 신문 ── */
 function fmTableAt(W, t){ var save=W.res.r, r={}; for(var k in save){ var x=save[k]; if(x && (x.at||0)<=t) r[k]=x; } W.res.r=r; var T; try{ T=fmTable(W); } finally { W.res.r=save; } return T; }
-function fmNews(W, now){ var from=now-7*86400000, rr=W.res.r||{}, out=[], nm=function(c){ return clubNm12(W,c)||c; }, wk=Object.keys(rr).map(function(f){ return {fid:f, x:rr[f]}; }).filter(function(o){ return o.x && (o.x.at||0)>=from && /^[LCES]/.test(o.fid); });
+function fmPaper(W, now){ var from=now-7*86400000, rr=W.res.r||{}, out=[], nm=function(c){ return clubNm12(W,c)||c; }, wk=Object.keys(rr).map(function(f){ return {fid:f, x:rr[f]}; }).filter(function(o){ return o.x && (o.x.at||0)>=from && /^[LCES]/.test(o.fid); });
   if(wk.length){ var big=wk.slice().sort(function(a,b){ return (Math.abs(b.x.hg-b.x.ag)*10+b.x.hg+b.x.ag)-(Math.abs(a.x.hg-a.x.ag)*10+a.x.hg+a.x.ag) || (a.fid<b.fid?-1:1); })[0].x; out.push({k:'big', h:'이번 주 최고의 경기', t:nm(big.h)+' '+big.hg+' : '+big.ag+' '+nm(big.a)+(big.mom&&fmBase(big.mom)?' — 최우수 선수 '+fmBase(big.mom).n:'')}); }
   var T=fmTable(W), T0=fmTableAt(W, from), pos0={}; T0.forEach(function(t,i){ pos0[t.cid]=i; }); if(T.length) out.push({k:'top', h:'선두 경쟁', t:T.slice(0,3).map(function(t,i){ return (i+1)+'위 '+nm(t.cid)+' '+t.pts+'점'; }).join(' · ')});
   var mv=T.map(function(t,i){ return {cid:t.cid, d:(pos0[t.cid]!=null?pos0[t.cid]:i)-i}; }).filter(function(m){ return m.d; }).sort(function(a,b){ return b.d-a.d; }); if(mv.length && mv[0].d>=2) out.push({k:'up', h:'이번 주 상승세', t:nm(mv[0].cid)+' — '+mv[0].d+'계단 올라 '+(T.findIndex(function(t){ return t.cid===mv[0].cid; })+1)+'위'});
