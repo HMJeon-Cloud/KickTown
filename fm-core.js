@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.14.1";
+var FM_VER="0.15.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -260,6 +260,7 @@ function fmSide(o){ /* o:{cid,name,col,tac,players:[P],xi,bn,auto} */
   var mk=function(id, si){ var p=by[id]; if(!p) return null; return {id:id, n:p.n, p:p, si:si, pos:si==null?null:slots[si][0], wk:si==null?null:(slots[si][3]||slots[si][0]), fam:si==null?1:fmFam(p.pos, slots[si][0]), role:si==null?null:fmRoleOf(tac, si, slots[si][0]), cond:p.cond, mor:p.mor, rt:6.4, g:0, as:0, sh:0, yc:0, rc:0, in:0, out:null, inj:0}; };
   var on=xi.map(function(id,i){ if(id && seen[id]) return null; if(id) seen[id]=1; return mk(id,i); });
   var bench=(o.bn||[]).filter(function(id){ return ok(id) && !seen[id]; }).slice(0,9).map(function(id){ seen[id]=1; return mk(id,null); });
+  if(typeof fmDuoOn==='function') fmDuoOn(on);      /* v0.14.2 파트너 효과: 함께 선발이면 핵심 능력치 + */
   on.forEach(function(x){ if(x) x.rfit=fmRoleFit(x.p, x.role); });
   var oopMv=fmOopMap(tac, slots, on);
   var tk=tac.tk||{}, cap=tac.cap, capx=null; on.forEach(function(x){ if(x && x.id===cap) capx=x; }); if(!capx) on.forEach(function(x){ if(x && (!capx || x.p.a[20]>capx.p.a[20])) capx=x; });      /* 주장을 정하지 않았으면 리더십이 가장 높은 선발 선수 */
@@ -1671,7 +1672,7 @@ function fmWageErr(W, cid, add, now, drop){ var cap=fmWageCap(W,cid); if(!cap ||
   return '급여 예산을 넘습니다 — 지금 경기당 '+fmPay(cur)+', 이 계약 뒤 '+fmPay(nw)+' (이사회 상한 '+fmPay(cap)+')'; }
 /* ── v0.13 선수의 구단 선택: 스타(능력 86 이상) · 월드클래스(89 이상)는 조건을 갖춘 구단에만 간다 ──
    조건 세 가지 — ① 챔피언스리그: 이번 시즌 챔스에 나가는 구단(챔스가 없는 시즌은 따지지 않음)
-                 ② 상위권: 지난 시즌 리그 순위 · 지금 리그 순위(리그 5경기 뒤부터) 중 하나가 월드클래스는 상위 25%, 스타는 상위 50% 안 · 또는 지난 시즌 리그 · 컵 · 챔스 우승
+                 ② 상위권: 지난 시즌 리그 순위가(0.14.2부터 지금 순위는 보지 않음) 월드클래스는 상위 25%, 스타는 상위 50% 안 · 또는 지난 시즌 리그 · 컵 · 챔스 우승
                  ③ 주전 자리: 우리 팀 그 자리(주 포지션)에 이 선수보다 능력이 높은 선수가 주전 수(GK·풀백·DM·AM·윙·ST 1, CB·CM 2)보다 적음
    월드클래스는 셋 다 · 스타는 둘 이상. 33세 이상은 ③만(뛸 곳을 찾는 노장) · 21세 이하는 ③이 꼭 있어야 함.
    감독 구단이 데려올 때만(입찰 · 바이아웃 · 임대 · 구해요 · 트레이드). 이미 우리 팀 선수 · AI 구단은 그대로. */
@@ -1680,13 +1681,16 @@ function fmJoinTier(p){ if(!p) return null; for(var i=0;i<FM_JOIN.length;i++) if
 function fmJoinSt(pos){ return Math.max(1, Math.round((FM_NEED[pos]||2)/2)); }
 function fmJoin(W, cid, pid, now, o){ o=o||{}; var c=W.clubs[cid]; if(!c || c.ai || c.virt) return null; var own=fmOwner(W)[pid]; if(own===cid) return null; var d=own&&W.clubs[own]?W.clubs[own].pl[pid]:null, p=fmPlayer(pid, d, now, W.world.sn), T=fmJoinTier(p); if(!T) return {tier:'', ok:true, checks:[]};
   var w=W.world, lg=fmLg(W), N=Math.max(1, Math.ceil(lg.length*T[2])), h=w.hist&&w.hist['s'+(w.sn-1)], out=o.out||[];
-  var clOn=fmCLOn(W), inCL=clOn && fmCLClubs(W).indexOf(cid)>=0, a={k:'cl', t:'챔피언스리그 출전', ok:clOn?inCL:true, txt:clOn?(inCL?'이번 시즌 챔피언스리그에 나갑니다':'이번 시즌 챔피언스리그에 나가지 못합니다'):'이번 시즌은 챔피언스리그가 없어 따지지 않습니다'};
-  var lrk=h&&h.table?h.table.indexOf(cid):-1, tro=!!(h&&(h.champ===cid||h.cup===cid||h.cl===cid)), T0=fmTable(W), mi=-1; for(var i=0;i<T0.length;i++) if(T0[i].cid===cid){ mi=i; break; } var pl=mi>=0?(T0[mi].p||0):0, crk=pl>=FM_JOIN_RKN?mi:-1;
-  var b={k:'rk', t:'상위권 ('+N+'위 이내)', ok:(lrk>=0 && lrk<N) || tro || (crk>=0 && crk<N), txt:[lrk>=0?'지난 시즌 '+(lrk+1)+'위':'', tro?'지난 시즌 우승 트로피':'', crk>=0?'지금 '+(crk+1)+'위':'지금 순위는 리그 '+FM_JOIN_RKN+'경기 뒤부터 ('+pl+'경기)'].filter(Boolean).join(' · ')};
+  /* v0.14.2: ① · ② 는 지난 시즌 기준 — 시즌 중 순위가 오르내려도 바뀌지 않는다(챔스 출전권도 지난 시즌 성적으로 시즌 시작 때 정해짐) */
+  var clOn=fmCLOn(W), inCL=clOn && fmCLClubs(W).indexOf(cid)>=0, a={k:'cl', t:'챔피언스리그 출전', ok:clOn?inCL:true, txt:clOn?(inCL?'지난 시즌 성적으로 이번 시즌 챔피언스리그에 나갑니다':'지난 시즌 성적으로는 이번 시즌 챔피언스리그에 나가지 못합니다'):'이번 시즌은 챔피언스리그가 없어 따지지 않습니다'};
+  var lrk=h&&h.table?h.table.indexOf(cid):-1, tro=!!(h&&(h.champ===cid||h.cup===cid||h.cl===cid));
+  var b={k:'rk', t:'지난 시즌 상위권 ('+N+'위 이내)', ok:(lrk>=0 && lrk<N) || tro, txt:[lrk>=0?'지난 시즌 '+(lrk+1)+'위':(h?'지난 시즌 순위 없음 (시즌 도중 합류)':'첫 시즌이라 지난 시즌 기록이 없습니다'), tro?'지난 시즌 우승 트로피':''].filter(Boolean).join(' · ')+(lrk>=N && !tro?' — 이번 시즌 성적은 다음 시즌부터 반영':'')};
   var st=fmJoinSt(p.pos[0]), bt=fmSquad(W,cid,now).filter(function(x){ return x.id!==pid && x.pos[0]===p.pos[0] && x.ca>p.ca && out.indexOf(x.id)<0 && !(x.d&&x.d.lo); });
   var cc={k:'xi', t:'주전 자리 ('+p.pos[0]+')', ok:bt.length<st, txt:bt.length?('그 자리에 더 나은 선수 '+bt.length+'명 ('+bt.slice(0,2).map(function(x){ return x.n; }).join(', ')+') · 주전 '+st+'자리'):'우리 팀 그 자리에서 주전으로 뜁니다'};
+  var clIn=clOn && inCL; if(clIn){ [b,cc].forEach(function(x){ if(!x.ok){ x.ok=true; x.auto=1; x.txt='챔피언스리그 출전 구단이라 자동 충족 — '+x.txt; } }); }      /* v0.15: 챔스에 나가는 구단이면 나머지 조건은 자동 충족 */
   var vet=p.age>=FM_JOIN_VET, yth=p.age<=FM_JOIN_YTH, n=[a,b,cc].filter(function(x){ return x.ok; }).length, ok, rule;
-  if(vet){ ok=cc.ok; rule=FM_JOIN_VET+'세 이상 노장 — 주전 자리만 있으면 갑니다'; }
+  if(clIn){ ok=true; rule='챔피언스리그에 나가는 구단에는 다른 조건 없이 갑니다'; }
+  else if(vet){ ok=cc.ok; rule=FM_JOIN_VET+'세 이상 노장 — 주전 자리만 있으면 갑니다'; }
   else { ok=n>=T[3] && (!yth || cc.ok); rule=(T[3]>=3?'세 조건을 모두 갖춘 구단에만 갑니다':'세 조건 중 두 가지 이상 갖춘 구단에 갑니다')+(yth && T[3]<3?' (21세 이하는 주전 자리가 꼭 필요)':''); }
   return {tier:T[1], min:T[0], N:N, need:vet?1:T[3], vet:vet, yth:yth, checks:[a,b,cc], ok:ok, rule:rule, n:n, name:p.n}; }
 /* ── v0.13.2 데려온 뒤: 스타 · 월드클래스의 구단 만족도 (선수 독점 막기) ──
@@ -1697,7 +1701,7 @@ function fmJoin(W, cid, pid, now, o){ o=o||{}; var c=W.clubs[cid]; if(!c || c.ai
 var FM_AMB_MOR=[15,10], FM_AMB_UP=8;
 function fmAmbCheck(W, cid, p){ var T=fmJoinTier(p); if(!T || p.age>=FM_JOIN_VET) return null; var w=W.world, h=w.hist&&w.hist['s'+(w.sn-1)]; if(!h) return null;
   var N=Math.max(1, Math.ceil(fmLg(W).length*T[2])), clOn=fmCLOn(W), a=clOn?fmCLClubs(W).indexOf(cid)>=0:true, rk=h.table?h.table.indexOf(cid):-1, tro=!!(h.champ===cid||h.cup===cid||h.cl===cid), b=(rk>=0 && rk<N) || tro;
-  return {tier:T[1], all:T[3]>=3, ok:T[3]>=3?(a&&b):(a||b), cl:a, clOn:clOn, rk:rk, N:N, top:b, tro:tro}; }
+  return {tier:T[1], all:T[3]>=3, ok:(clOn && a) || (T[3]>=3?(a&&b):(a||b)), cl:a, clOn:clOn, rk:rk, N:N, top:b, tro:tro}; }      /* v0.15: 챔스에 나가면 만족 */
 function fmAmbTxt(A){ return (A.clOn?'챔스 '+(A.cl?'✓':'✗'):'챔스 없음')+' · 상위권 '+(A.top?'✓':'✗')+' (지난 시즌 '+(A.rk>=0?(A.rk+1)+'위':'순위 없음')+', 기준 '+A.N+'위'+(A.tro?' · 우승':'')+')'; }
 function fmAmbTick(W, now){ var w=W.world; if(!w || !(w.sn>1) || !w.hist || !w.hist['s'+(w.sn-1)]) return []; var out=[], sn=w.sn;
   fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt || !c.mgr || c.ambS===sn) return; var patch={ambS:sn}, pl={}, ib={}, n=0, fresh=+c.mgr.at>(+w.sAt||0)-86400000;
@@ -1964,6 +1968,35 @@ function fmDueAlerts(W, now){ var w=W.world; if(!w || !w.clubs) return []; var s
       if(ex.length) add('mdue'+sn+'ct', 'contract', '📝 이번 시즌이 끝나면 계약이 끝나는 선수 '+ex.length+'명 — '+ex.slice(0,3).map(function(p){ return p.n; }).join(', ')+(ex.length>3?' 외 '+(ex.length-3)+'명':'')+'. 재계약하지 않으면 시즌 끝에 떠납니다'); }
     if(Object.keys(ib).length) out.push({coll:'fm_club', id:cid, patch:{inbox:ib}}); });
   return out; }
+
+/* ── 4. 파트너 효과 (v0.14.2): 실제로 함께 큰 성공을 거둔 유명 듀오가 같은 팀에서 둘 다 선발로 나오면 그 경기 동안 둘 다 핵심 능력치 +FM_DUO_B ──
+   모든 구단(감독 · AI · 해외)에 똑같이 적용. 여러 파트너가 함께 나와도 한 선수에게는 한 번만(겹치지 않음). 이름은 선수 팩 이름과 같아야 한다 */
+var FM_DUO_B=2;
+var FM_DUO=[['손흥민','해리 케인','토트넘 「손케 듀오」 — 프리미어리그 합작 47골(역대 최다)'],
+  ['리오넬 메시','루이스 수아레스','바르셀로나 MSN — 2015 트레블'],['리오넬 메시','네이마르','바르셀로나 MSN — 2015 트레블'],['루이스 수아레스','네이마르','바르셀로나 MSN — 2015 트레블'],
+  ['크리스티아누 호날두','카림 벤제마','레알 마드리드 — 챔피언스리그 우승 4회'],['비니시우스 주니오르','카림 벤제마','레알 마드리드 — 2022 챔피언스리그 우승'],['비니시우스 주니오르','주드 벨링엄','레알 마드리드 — 2024 리그 · 챔피언스리그 더블'],
+  ['루카 모드리치','카세미루','레알 마드리드 중원 — 챔피언스리그 3연패'],['모하메드 살라','사디오 마네','리버풀 — 2019 챔피언스리그 · 2020 리그 우승'],['반 다이크','알리송','리버풀 수비 — 2019 챔피언스리그 우승'],
+  ['트렌트 알렉산더아놀드','앤드류 로버트슨','리버풀 풀백 듀오 — 2019 챔피언스리그 · 2020 리그 우승'],['로베르트 레반도프스키','토마스 뮐러','바이에른 뮌헨 — 2020 트레블'],['로드리','베르나르두 실바','맨체스터 시티 — 2023 트레블'],
+  ['페드리','가비','바르셀로나 중원 — 2023 리그 우승'],['부카요 사카','마르틴 외데고르','아스널 오른쪽 공격 라인 — 주장과 에이스'],['빅터 오시멘','흐비차 크바라츠헬리아','나폴리 — 2023 세리에 A 우승']];
+var FM_DUO_AT={GK:['ref','han','one','com'], DF:['pos','ant','mar','tea'], MF:['pas','vis','dec','tea'], FW:['fin','otb','fir','tea']};
+var FM_DUO_IX=null;
+function fmDuoIx(){ if(FM_DUO_IX && FM_DUO_IX.n===((typeof FM_PACK_IDS!=='undefined'&&FM_PACK_IDS)||[]).length) return FM_DUO_IX; var by={}, ix={n:((typeof FM_PACK_IDS!=='undefined'&&FM_PACK_IDS)||[]).length, of:{}};
+  ((typeof FM_PACK_IDS!=='undefined'&&FM_PACK_IDS)||[]).forEach(function(id){ var b=FM_BASE[id]; if(b && !by[b.n]) by[b.n]=id; });
+  FM_DUO.forEach(function(d){ var a=by[d[0]], b=by[d[1]]; if(!a || !b) return; (ix.of[a]=ix.of[a]||[]).push({pid:b, why:d[2]}); (ix.of[b]=ix.of[b]||[]).push({pid:a, why:d[2]}); });
+  FM_DUO_IX=ix; return ix; }
+/* 이 선수의 파트너 [{pid, why}] */
+function fmDuoOf(id){ return (fmDuoIx().of[id]||[]).slice(); }
+function fmDuoGrp(pos){ return pos==='GK'?'GK':(['CB','LB','RB'].indexOf(pos)>=0?'DF':(['DM','CM'].indexOf(pos)>=0?'MF':'FW')); }
+function fmDuoAttrs(p){ return FM_DUO_AT[fmDuoGrp(p.pos[0])]; }
+/* 경기용 선발 목록(엔진 fmSide 의 on)에 파트너 효과를 얹는다: 같은 편 선발에 파트너가 있으면 그 선수의 능력치 사본에 +FM_DUO_B */
+function fmDuoOn(on){ var ids={}; on.forEach(function(x){ if(x) ids[x.id]=1; }); var n=0;
+  on.forEach(function(x){ if(!x) return; var ps=fmDuoOf(x.id).filter(function(d){ return ids[d.pid]; }); if(!ps.length) return;
+    var a=x.p.a.slice(); fmDuoAttrs(x.p).forEach(function(k){ var i=FM_AI[k]; a[i]=Math.min(20, a[i]+FM_DUO_B); }); x.p=Object.assign({}, x.p, {a:a}); x.p.ca=fmCA(x.p); x.duo=ps.map(function(d){ return d.pid; }); n++; });
+  return n; }
+/* 한 구단의 선발 기준 파트너 현황: on(지금 둘 다 선발) · ready(둘 다 선수단에 있지만 함께 선발은 아님) */
+function fmDuoClub(W, cid, xi, now){ var sq=fmSquad(W, cid, now), has={}, inXi={}; sq.forEach(function(p){ has[p.id]=1; }); (xi||[]).forEach(function(id){ if(id) inXi[id]=1; }); var seen={}, on=[], ready=[];
+  sq.forEach(function(p){ fmDuoOf(p.id).forEach(function(d){ if(!has[d.pid]) return; var k=p.id<d.pid?p.id+'|'+d.pid:d.pid+'|'+p.id; if(seen[k]) return; seen[k]=1; (inXi[p.id] && inXi[d.pid]?on:ready).push({a:p.id, b:d.pid, why:d.why}); }); });
+  return {on:on, ready:ready}; }
 
 /* ───────── 서버 정산 (v0.12 · Supabase Edge Function kt-fm-tick 이 fm-core.js 로 불러 씀) ─────────
    기기가 아무도 앱을 열지 않아도 5분마다: 경매 마감 · AI 구단 구매 · 분할금 · 밀린 경기(코치) · 슈퍼컵 · 컵 추첨 소식.
