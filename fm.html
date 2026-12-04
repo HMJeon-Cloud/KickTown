@@ -482,14 +482,41 @@ html{scroll-padding-top:calc(var(--toph) + 8px)}.fe-card{scroll-margin-top:calc(
 .nx-o{margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
 .nx-oh{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--ink);margin-bottom:2px}.nx-oh span{font-weight:600;color:var(--dim);font-size:11px}
 .nx-o .list>div{padding:9px 0}.nx-o .list .g i{white-space:normal;line-height:1.45}.nx-o .list .g b .tag{margin-left:4px;vertical-align:1px}
+/* v0.13.5 구단 현황 */
+.kv.st4{grid-template-columns:repeat(4,1fr);margin-bottom:12px}.kv.st4 b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st-u{font-size:11px;color:var(--dim);margin-left:1px}
+@media(max-width:430px){.kv.st4{grid-template-columns:repeat(2,1fr)}}
+.st-sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:14px 0 2px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;font-weight:800;color:var(--ink)}.st-sh span{font-size:11px;font-weight:600;color:var(--dim);line-height:1.4}
+.card>.kv.st4+.st-sh{border-top:0;padding-top:0}
+.st-l>div,.st-l>button{padding:8px 0;gap:8px}.st-l .g i{white-space:normal;line-height:1.45}.st-l .g b{white-space:normal}.st-l>*>.tag{flex:0 0 auto;max-width:42%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-pos{font-weight:600;color:var(--dim);font-size:11px;margin-left:2px}.st-go{font-style:normal;color:var(--dim);flex:0 0 auto}
+.st-dot{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--sub);align-self:flex-start;margin-top:6px}.st-dot.r{background:#ff5a78}.st-dot.y{background:var(--gold)}.st-dot.b{background:var(--blu)}
+.st-todo{border-color:rgba(232,189,80,.28)}
+.st-more{margin-top:8px}
+.st-cp{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05)}.st-cp:last-of-type{border-bottom:0}.st-cp.done{opacity:.6}
+.st-cph{display:flex;align-items:center;gap:8px;width:100%;text-align:left}.st-cph em{flex:0 0 auto;font-style:normal;font-size:11px;font-weight:800;color:var(--gold);background:rgba(232,189,80,.12);border-radius:6px;padding:2px 7px}.st-cph b{flex:1;min-width:0;font-size:13.5px}.st-cph span{color:var(--dim)}
+.st-cp p{margin:4px 0 0;font-size:11.5px;color:var(--sub);line-height:1.5}
+.st-nx{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);text-align:left;font-size:12px;color:var(--ink)}.st-nx span{flex:1;min-width:0;line-height:1.45}.st-nx b{flex:0 0 auto;font-size:12px;color:#111;background:var(--gold);border-radius:8px;padding:5px 10px}.st-nx.wait b{background:rgba(255,255,255,.08);color:var(--sub)}.st-nx.hot{border-color:rgba(255,90,120,.55)}.st-nx .tag{margin-left:4px;vertical-align:1px}
+.st-form{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.st-form>span{font-size:11.5px;color:var(--dim);font-weight:700;margin-right:2px}.st-form>i{font-style:normal;font-size:12px;color:var(--dim)}
+.st-pg .empty{padding:8px 0 4px;text-align:left;font-size:12.5px}.st-form{border-top:0;padding-top:4px}
+/* v0.14 전술 프리셋 · 선발 추천 */
+.tp-card{border-color:rgba(232,189,80,.22)}.tp-card.on{border-color:rgba(232,189,80,.6);background:linear-gradient(160deg,rgba(232,189,80,.08),var(--card) 55%)}
+.tp-chips{display:flex;gap:6px;overflow-x:auto;margin:0 -14px 8px;padding:0 14px 2px;scrollbar-width:none}.tp-chips::-webkit-scrollbar{display:none}.tp-chips .chip{flex:0 0 auto;font-size:12.5px;padding:6px 12px}.tp-chips .tp-add{border-style:dashed;color:var(--gold)}
+.tp-k{display:inline-block;min-width:16px;padding:0 4px;margin-left:3px;border-radius:8px;background:rgba(0,0,0,.25);font-size:10.5px;text-align:center}
+.tp-n{margin:2px 0 0;line-height:1.55}.tp-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tp-act .btn{flex:1 1 auto}.tp-del{color:#ff8fa1}
+.tp-sel{flex:0 0 auto;max-width:46%;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px}.tp-sel.on{border-color:var(--gold);color:var(--gold)}
+.tp-map>div{gap:8px}.tp-map .g b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-pm{display:flex;align-items:center;gap:8px;margin:0 0 2px;padding:8px 10px;border-radius:10px;background:var(--bg2);border:1px solid var(--line)}.tp-pm>span{flex:1;font-size:12.5px;font-weight:700;color:var(--sub)}.tp-pm .tp-sel{max-width:62%}
+.tp-pmn{margin:4px 0 10px}.tp-pmb{display:flex;gap:8px;margin-top:8px}
+.rot-l{border-top:1px solid var(--line)}.rot-r{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)}.rot-r .g{flex:1;min-width:0}.rot-r .g b{display:block;font-size:13.5px}.rot-r .g b i{font-style:normal;font-size:12px}.rot-r .g>i{display:block;font-style:normal;font-size:12px;color:var(--sub);line-height:1.45;margin-top:2px}
+.rot-u{margin:4px 0 0;padding-left:18px;font-size:12.5px;color:var(--sub);line-height:1.6}.rot-u b{color:var(--ink)}.rot-u.r b{color:#ff8fa1}
 
 </style>
 </head>
 <body>
 <div id="app"></div><div id="toast"></div>
-<script src="fm-players.js?v=0.13.4"></script>
+<script src="fm-players.js?v=0.14.1"></script>
 <script>
-var FM_VER='0.13.4', FM_KITS_V='ca1c811d';
+var FM_VER='0.14.1', FM_KITS_V='ca1c811d';
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -1019,6 +1046,9 @@ function fmPlFix(W, me){ var c=me&&W.clubs[me], p={pl:{}}, n=0; if(!c || c.ai) r
   if(xi.some(function(id){ return id && !has(id); })){ p.xi=xi.map(function(id){ return has(id)?id:null; }); n++; }
   if(bn.some(function(id){ return !has(id); })){ p.bn=bn.filter(has); n++; }
   ['pk','fk','ck'].forEach(function(k){ if(tk[k] && !has(tk[k])){ (p.tac=p.tac||{}).tk=(p.tac&&p.tac.tk)||{}; p.tac.tk[k]=''; n++; } }); if(t.cap && !has(t.cap)){ (p.tac=p.tac||{}).cap=''; n++; }
+  var tps=c.tps||{}; for(var tid in tps){ var tq=tps[tid]; if(!tq || !tq.tac) continue; var tx=tq.xi||[], tb=tq.bn||[];      /* v0.14: 프리셋 선발 · 교체에서도 떠난 선수를 비운다 */
+    if(tx.some(function(id){ return id && !has(id); }) || tb.some(function(id){ return !has(id); })){ (p.tps=p.tps||{})[tid]={xi:tx.map(function(id){ return has(id)?id:null; }), bn:tb.filter(has)}; n++; } }
+  for(var vk in (c.tpo||{})){ var tv=c.tpo[vk]; if(tv && !(tps[tv] && tps[tv].tac)){ (p.tpo=p.tpo||{})[vk]=null; n++; } }
   if(!Object.keys(p.pl).length) delete p.pl; return n?[{coll:'fm_club', id:me, patch:p}]:[]; }
 function fmFreeIds(W){ var o=fmOwner(W), ids=FM_PACK_IDS.filter(function(id){ return !o[id]; }); for(var s=1;s<=W.world.sn;s++) for(var i=0;i<FM_YOUTH;i++){ var id='y'+s+'_'+i; if(!o[id]) ids.push(id); } return ids; }
 function fmBudget(c){ var s=c.bud0||0, l=c.led||{}; for(var k in l) s+=(+l[k]||0); return Math.round(s*10)/10; }
@@ -1054,11 +1084,12 @@ function fmScorers(W){ var g={}, a={}, rr=(W.res&&W.res.r)||{}; for(var fid in r
 function fmSeed(W, fid){ return 'm|'+W.world.seed+'|'+W.world.sn+'|'+fid; }
 /* 구단 → 경기용 한쪽 */
 function fmSideOf(W, cid, now, o){ o=o||{}; var c=W.clubs[cid], pls=fmSquad(W,cid,now); if(c.ai||o.fresh) pls.forEach(function(p){ p.cond=c.ai?97:100; p.inj=0; if(o.fresh) p.sus=0; }); if(o.cmap) pls.forEach(function(p){ if(o.cmap[p.id]!=null) p.cond=o.cmap[p.id]; });      /* 원정 투어: 이어지는 컨디션 */
-  var S=fmSide({cid:cid, name:c.nm, col:c.col, tac:c.tac, players:pls, xi:o.xi||c.xi, bn:o.bn||c.bn, auto:!!o.auto, autoPick:!!c.ai||!!o.autoPick}); S.famT=fmFamT(c, S.tac.form); if(typeof fmSideExtra==='function') fmSideExtra(W, c, S, now, o); return S; }
+  var P=(!o.xi && o.vs && typeof fmTpFor==='function')?fmTpFor(c, o.vs):null;      /* v0.14 전술 프리셋: 이 상대에게 정해 둔 전술이 있으면 그것으로 */
+  var S=fmSide({cid:cid, name:c.nm, col:c.col, tac:P?P.tac:c.tac, players:pls, xi:o.xi||(P?P.xi:c.xi), bn:o.bn||(P?P.bn:c.bn), auto:!!o.auto, autoPick:!!c.ai||!!o.autoPick}); S.famT=fmFamT(c, S.tac.form); S.tp=P?P.id:''; S.tpN=P?P.nm:''; if(typeof fmSideExtra==='function') fmSideExtra(W, c, S, now, o); return S; }
 /* 전술 숙련도 0~1: 그 포메이션으로 치른 공식 경기 수 (8경기면 완성). AI 구단은 늘 0.8 */
 var FM_FAM_N=8;
 function fmFamT(c, form){ if(!c || c.ai) return 0.8; return fmClamp(((c.tf||{})[form]||0)/FM_FAM_N, 0, 1); }
-function fmPlay(W, fid, h, a, now, cup){ return fmMatchRun(fmMatchNew({home:fmSideOf(W,h,now,{auto:1}), away:fmSideOf(W,a,now,{auto:1}), seed:fmSeed(W,fid), cup:cup, kind:cup?'C':'L'})); }
+function fmPlay(W, fid, h, a, now, cup){ return fmMatchRun(fmMatchNew({home:fmSideOf(W,h,now,{auto:1, vs:a}), away:fmSideOf(W,a,now,{auto:1, vs:h}), seed:fmSeed(W,fid), cup:cup, kind:cup?'C':'L'})); }
 function fmResOf(M, fid, now, by){ var s=fmSummary(M), o={h:s.h,a:s.a,hg:s.hg,ag:s.ag,pk:s.pk||null,et:s.et,win:s.win,sc:s.sc,mom:s.mom,st:s.st,at:now,by:by}; if(M.agg) o.agg=M.agg; return o; }
 /* ── 성장 ── */
 function fmGrow(p, mins, rt, r, mul){ var age=p.age, gap=p.pa-p.ca; if(gap<=0.2||age>=30) return null; var af= age<=19?1.5:age<=21?1.25:age<=23?1:age<=25?.7:age<=27?.4:.2;
@@ -1068,7 +1099,7 @@ function fmGrow(p, mins, rt, r, mul){ var age=p.age, gap=p.pa-p.ca; if(gap<=0.2|
 function fmSeasonAge(p, r){ var a=p.a.slice(), age=p.age+1, ch=false, i; if(age>=31){ FM_GRP.phys.forEach(function(j){ a[j]=Math.max(1, Math.round((a[j]-(age-30)*0.22-r()*0.2)*100)/100); }); ch=true; } if(age>=34){ FM_GRP.tech.forEach(function(j){ a[j]=Math.max(1, Math.round((a[j]-0.2)*100)/100); }); }
   if(age<=24 && p.pa-p.ca>1){ var W=FM_W[p.pos[0]]; for(i=0;i<33;i++) if(W[i]>=3 && r()<.5){ a[i]=Math.min(20, Math.round((a[i]+0.15+r()*0.25)*100)/100); ch=true; } } return ch?a:null; }
 /* ── 경기 뒤 구단 패치 ── */
-function fmAfter(W, cid, si, sum, kind, fid, now){ var c=W.clubs[cid]; if(!c||c.ai) return null; var fmK=(c.tac&&c.tac.form)||'4-4-2', tfp={}; tfp[fmK]=Math.min(FM_FAM_N*2+4, ((c.tf||{})[fmK]||0)+1); var patch={pl:{}, led:{}, tf:tfp}, won=sum.win===si, draw=sum.win===-1, r=fmRng('gr|'+fid+'|'+cid+'|'+W.world.sn), wage=0, rk=fmRecK(W);
+function fmAfter(W, cid, si, sum, kind, fid, now){ var c=W.clubs[cid]; if(!c||c.ai) return null; var fmK=(sum.form&&sum.form[si])||(c.tac&&c.tac.form)||'4-4-2',      /* v0.14: 그 경기에 실제로 쓴 포메이션(프리셋)의 숙련도가 오른다 */ tfp={}; tfp[fmK]=Math.min(FM_FAM_N*2+4, ((c.tf||{})[fmK]||0)+1); var patch={pl:{}, led:{}, tf:tfp}, won=sum.win===si, draw=sum.win===-1, r=fmRng('gr|'+fid+'|'+cid+'|'+W.world.sn), wage=0, rk=fmRecK(W);
   fmSquad(W,cid,now).forEach(function(p){ var x=sum.pl[si][p.id], np={}, o=p.d.st||{}; wage+=p.w;
     if(x){ np.st={ap:(o.ap||0)+1, mn:(o.mn||0)+x.mn, g:(o.g||0)+x.g, as:(o.as||0)+x.as, rs:fmR1((o.rs||0)+x.rt), yc:(o.yc||0)+x.yc, rc:(o.rc||0)+x.rc, mom:(o.mom||0)+(sum.mom===p.id?1:0)}; np.c=[Math.max(20, fmR1(rk?x.c+(100-x.c)*rk:x.c-5)), now]; if(x.inj) np.inj=now+Math.round(x.inj*(1-0.1*(fmFac(c,'md')-1)))*3600000; if(x.rc && kind==='L') np.sus=1; }
     else if(p.sus && kind==='L') np.sus=0;
@@ -1077,7 +1108,7 @@ function fmAfter(W, cid, si, sum, kind, fid, now){ var c=W.clubs[cid]; if(!c||c.
   var k=kind+'|'+W.world.sn+'|'+fid; patch.led['w|'+k]=-fmR1(wage); if(sum.h===cid) patch.led['g|'+k]=(kind==='E'?FMR.gate_E:(kind==='C'?FMR.gate_C:FMR.gate_L))+FMR.gate_st*(fmFac(c,'st')-1); if(won) patch.led['b|'+k]=kind==='L'?FMR.win_L:FMR.win_CE; else if(draw) patch.led['b|'+k]=FMR.draw; if(typeof fmAfterExtra==='function') fmAfterExtra(W, c, si, sum, kind, patch, fid, now); if(typeof fmAfterPrep==='function') fmAfterPrep(W, c, si, sum, kind, patch); return patch; }
 function fmMsg(now, k, x){ var o={}; o['m'+now.toString(36)+Math.floor(Math.random()*1e4).toString(36)]={t:now,k:k,x:x}; return o; }
 /* 경기 결과 → 저장할 패치 목록 */
-function fmCommit(W, M, kind, fid, me, now){ var s=fmSummary(M), out=[], res={r:{}, live:{}}; res.r[fid]=fmResOf(M,fid,now,me); res.live[fid]={by:'',at:0}; out.push({coll:'fm_res', id:'s'+W.world.sn, patch:res});
+function fmCommit(W, M, kind, fid, me, now){ var s=fmSummary(M), out=[], res={r:{}, live:{}}; s.form=[M.T[0].tac&&M.T[0].tac.form, M.T[1].tac&&M.T[1].tac.form]; res.r[fid]=fmResOf(M,fid,now,me); res.live[fid]={by:'',at:0}; out.push({coll:'fm_res', id:'s'+W.world.sn, patch:res});
   [s.h,s.a].forEach(function(cid,si){ var p=fmAfter(W,cid,si,s,kind,fid,now); if(!p) return; try{ p.lx=fmLxOf(W, cid, M.T[si], now); }catch(e){} if(cid===me) p.pend={fid:'',seed:'',at:0}; else { var o=W.clubs[s.h===cid?s.a:s.h], my=si===0?s.hg:s.ag, op=si===0?s.ag:s.hg; p.inbox=fmMsg(now,'match',(kind==='C'?'컵 ':(kind==='E'?'챔피언스리그 ':'리그 '))+o.nm+'전이 진행됐습니다 — '+my+' : '+op+(s.win===si?' 승리':(s.win===-1?' 무승부':' 패배'))); } out.push({coll:'fm_club', id:cid, patch:p}); });
   return out; }
 /* 지난 공식 경기 선발 (v0.10.8 구단 보기 · 상대 분석 보고서용): 킥오프 선발 11명 [선수, 자리, 가로, 세로, 역할] · 포메이션 · 최근 5경기 포메이션 · 그 경기의 성향 6가지
@@ -1173,7 +1204,7 @@ function fmCLName(f){ return FM_CL_KR[f.st]+(f.st==='LP'?' '+(f.r+1)+'차전':(f
 function fmCLDead(W, st){ var w=W.world; return (w.sAt||0)+FM_CL_DAYS[st]*86400000*(w.set.days||21)/21; }
 /* 경기 종류별 옵션: 컵은 단판 승부, 챔스 2차전은 합계 점수로 연장 · 승부차기, 결승은 중립 */
 function fmMatchOpts(W, kind, fid){ if(kind==='C') return {cup:true}; if(kind==='E'){ var f=fmCLFx(W,fid); return f?{cup:(f.leg===2||f.st==='F'), agg:f.agg||null, neutral:f.st==='F'}:{}; } return {}; }
-function fmPlayE(W, f, now){ var o=fmMatchOpts(W,'E',f.fid); return fmMatchRun(fmMatchNew({home:fmSideOf(W,f.h,now,{auto:1}), away:fmSideOf(W,f.a,now,{auto:1}), seed:fmSeed(W,f.fid), cup:o.cup, agg:o.agg, neutral:o.neutral, kind:'E'})); }
+function fmPlayE(W, f, now){ var o=fmMatchOpts(W,'E',f.fid); return fmMatchRun(fmMatchNew({home:fmSideOf(W,f.h,now,{auto:1, vs:f.a}), away:fmSideOf(W,f.a,now,{auto:1, vs:f.h}), seed:fmSeed(W,f.fid), cup:o.cup, agg:o.agg, neutral:o.neutral, kind:'E'})); }
 /* 상금(억): 참가 5 + 리그 페이즈 승 2 · 무 0.7 + 순위 보너스 + 라운드 통과 + 우승 */
 function fmCLPrize(W, cid){ var C=fmCL(W); if(!C || C.rk[cid]==null) return 0; var rk=C.rk[cid], t=C.T[rk], p=5+t.w*2+t.d*0.7; if(C.lpDone){ if(rk<4) p+=6; else if(rk<12) p+=3; }
   C.ko.PO.forEach(function(x){ if(x.win===cid) p+=4; }); C.ko.QF.forEach(function(x){ if(x.win===cid) p+=6; }); C.ko.SF.forEach(function(x){ if(x.win===cid) p+=9; }); if(C.champ===cid) p+=25; return Math.round(p*FMR.cl_mul*10)/10; }
@@ -2223,7 +2254,7 @@ function fmTalk12(W, me, pid, act, now){ var c=W.clubs[me], d=c&&c.pl&&c.pl[pid]
   var q={pl:{}}; q.pl[pid]=np; return {patches:[{coll:'fm_club', id:me, patch:q}], msg:msg}; }
 
 /* ── 8. 스태프: 수석코치(경기 전 조언 · 전술 이해도) · 피지오(부상 기간 · 재부상) · 스카우트(추천 선수) ── */
-var FM_STAFF={co:['수석코치','경기 전 조언(예상 승률 · 상대 분석 · 전술 제안)과 전술 이해도가 빨리 오름'], ph:['피지오','부상 기간 −8%/단계 · 복귀 직후 재부상 위험 기간이 짧아짐'], sc:['스카우트','매주 추천 선수(숨은 유망주 · 가성비 즉시 전력)와 정확한 잠재력']}, FM_STAFF_COST=[0,15,35,70], FM_STAFF_W=[0,.04,.08,.14];
+var FM_STAFF={co:['수석코치','경기 전 조언(상대 분석 · 전술 제안 · 경계 대상 · 지친 선발)과 전술 이해도가 빨리 오름'], ph:['피지오','부상 기간 −8%/단계 · 복귀 직후 재부상 위험 기간이 짧아짐'], sc:['스카우트','매주 추천 선수(숨은 유망주 · 가성비 즉시 전력)와 정확한 잠재력']}, FM_STAFF_COST=[0,15,35,70], FM_STAFF_W=[0,.04,.08,.14];
 function fmStaffLv(c, k){ return fmClamp(+((c&&c.staff&&c.staff[k])||0), 0, 3); }
 function fmStaffWage(c){ var s=0; for(var k in FM_STAFF) s+=FM_STAFF_W[fmStaffLv(c,k)]; return s; }
 function fmStaffHire(W, me, k, now){ var c=W.clubs[me]; if(!c || c.ai || !FM_STAFF[k]) return {err:'고를 수 없습니다'}; var lv=fmStaffLv(c,k); if(lv>=3) return {err:'이미 최고 단계입니다'}; var cost=FM_STAFF_COST[lv+1];
@@ -2312,7 +2343,7 @@ function fmRival(W, cid){ var c=W.clubs[cid]; if(!c || c.ai) return ''; var hu=f
 function fmIsDerby(W, h, a){ return !!(fmHuman(W,h) && fmHuman(W,a) && (fmRival(W,h)===a || fmRival(W,a)===h)); }
 
 /* ── 경기 전 예상 승률 (홀짝 같다는 의견 → 결과가 어디서 왔는지 보이게) · 경기 해설 ── */
-function fmPredict(W, h, a, now, kind, n){ n=n||30; var w=0, d=0, l=0, xg=[0,0], o=fmMatchOpts(W, kind||'L', ''); for(var k=0;k<n;k++){ var M=fmMatchRun(fmMatchNew({home:fmSideOf(W,h,now,{auto:1}), away:fmSideOf(W,a,now,{auto:1}), seed:'pred|'+W.world.seed+'|'+h+'|'+a+'|'+k, kind:kind||'L', neutral:o.neutral})); var s=M.score; xg[0]+=M.st.xg[0]; xg[1]+=M.st.xg[1]; if(s[0]>s[1]) w++; else if(s[0]===s[1]) d++; else l++; }
+function fmPredict(W, h, a, now, kind, n){ n=n||30; var w=0, d=0, l=0, xg=[0,0], o=fmMatchOpts(W, kind||'L', ''); for(var k=0;k<n;k++){ var M=fmMatchRun(fmMatchNew({home:fmSideOf(W,h,now,{auto:1, vs:a}), away:fmSideOf(W,a,now,{auto:1, vs:h}), seed:'pred|'+W.world.seed+'|'+h+'|'+a+'|'+k, kind:kind||'L', neutral:o.neutral})); var s=M.score; xg[0]+=M.st.xg[0]; xg[1]+=M.st.xg[1]; if(s[0]>s[1]) w++; else if(s[0]===s[1]) d++; else l++; }
   return {w:Math.round(w/n*100), d:Math.round(d/n*100), l:Math.round(l/n*100), xg:[Math.round(xg[0]/n*10)/10, Math.round(xg[1]/n*10)/10]}; }
 function fmResNote(x, si){ if(!x || !x.st) return ''; var A=Array.isArray(x.st), xg=A?[x.st[5]/100, x.st[6]/100]:x.st.xg; if(!xg) return ''; var my=si?x.ag:x.hg, op=si?x.hg:x.ag, mx=xg[si]||0, ox=xg[1-si]||0, ps=A?(si?100-x.st[0]:x.st[0]):(x.st.pos?Math.round(x.st.pos[si]/Math.max(1,x.st.pos[0]+x.st.pos[1])*100):50), dx=mx-ox, win=my>op, lose=my<op, t;
   if(win && dx>=0.6) t='내용과 결과 모두 앞선 완승입니다'; else if(win && dx<=-0.4) t='내용은 밀렸지만 결정력으로 따낸 승리 — 운도 따랐습니다'; else if(win) t='팽팽한 흐름에서 한 끗 차로 이겼습니다';
@@ -2364,6 +2395,92 @@ function fmScoutRec(W, me, now){ var lv=fmStaffLv(W.clubs[me],'sc'); if(!lv) ret
 
 /* ── 서버 정산(16)과 기기 모두가 쓰는 '때 되면 하는 일' 묶음 ── */
 function fmTick12(W, now){ var out=[]; try{ out=out.concat(fmSuperAuto(W, now)); }catch(e){} return out; }
+
+/* ───────── v0.14 (로직): 전술 프리셋 · 선발 추천 · 마감 알림 ─────────
+   1 전술 프리셋: 구단마다 이름 붙인 전술(포메이션 · 지시 · 역할 · 키커 · 선발 · 교체 명단)을 최대 FM_TP_MAX개 저장하고,
+     상대 구단마다 하나를 정해 두면 그 상대와의 모든 경기(내가 시작 · 상대가 시작 · 코치 자동 · 서버 정산)에 그 전술로 뛴다.
+     club.tps[id] = {nm, tac, xi, bn, t} · club.tpo[상대 cid] = 프리셋 id (없으면 「기본 전술」 = club.tac · xi · bn)
+   2 선발 추천: 부상 · 징계 · 컨디션 · 경기 감각 · 출전 약속 · 출전 불만 위험까지 보고 선발 11명 · 교체 9명을 고른다
+   3 마감 알림: 공식 경기 마감(챔스 단계 · 슈퍼컵 · 리그 시즌) · 밀린 경매 · 시즌 끝 계약 만료를 받은편지함에 넣는다.
+     받은편지함 새 소식은 DB 트리거가 휴대폰 알림으로 보낸다(공식 경기 · 이적 · 거래 · 구단 소식 종류). 키가 정해져 있어 한 번만 들어간다 */
+
+/* ── 1. 전술 프리셋 ── */
+var FM_TP_MAX=5, FM_TP_NM=12;
+function fmTpList(c){ var o=(c&&c.tps)||{}, out=[]; for(var k in o){ var t=o[k]; if(t && t.tac) out.push({id:k, nm:t.nm||'프리셋', tac:t.tac, xi:t.xi||[], bn:t.bn||[], t:+t.t||0}); } return out.sort(function(a,b){ return a.t-b.t || (a.id<b.id?-1:1); }); }
+function fmTpOf(c, id){ var t=id && c && c.tps && c.tps[id]; return t && t.tac?{id:id, nm:t.nm||'프리셋', tac:t.tac, xi:t.xi||[], bn:t.bn||[], t:+t.t||0}:null; }
+/* 이 상대와 뛸 때 쓸 프리셋 (없으면 null → 기본 전술) */
+function fmTpFor(c, vs){ if(!c || c.ai || c.virt || !vs) return null; return fmTpOf(c, (c.tpo||{})[vs]); }
+function fmTpNameOk(nm){ nm=String(nm||'').trim(); if(!nm) return '이름을 적어 주세요'; if(nm.length>FM_TP_NM) return '이름은 '+FM_TP_NM+'자까지입니다'; return ''; }
+/* 새 프리셋: src(기본 또는 다른 프리셋)의 전술 · 선발을 복사 */
+function fmTpNew(W, me, nm, src, now){ var c=W.clubs[me]; if(!c || c.ai) return {err:'구단이 없습니다'}; var e=fmTpNameOk(nm); if(e) return {err:e}; nm=String(nm).trim();
+  var L=fmTpList(c); if(L.length>=FM_TP_MAX) return {err:'프리셋은 '+FM_TP_MAX+'개까지 저장할 수 있습니다'}; if(L.some(function(t){ return t.nm===nm; })) return {err:'같은 이름의 프리셋이 있습니다'};
+  var S=src?fmTpOf(c, src):null, id='t'+now.toString(36), q={tps:{}}; q.tps[id]={nm:nm, tac:JSON.parse(JSON.stringify(S?S.tac:(c.tac||FM_TAC0))), xi:(S?S.xi:(c.xi||[])).slice(0,11), bn:(S?S.bn:(c.bn||[])).slice(0,9), t:now};
+  return {patches:[{coll:'fm_club', id:me, patch:q}], id:id}; }
+function fmTpRename(W, me, id, nm){ var c=W.clubs[me]; if(!fmTpOf(c,id)) return {err:'없는 프리셋입니다'}; var e=fmTpNameOk(nm); if(e) return {err:e}; nm=String(nm).trim(); if(fmTpList(c).some(function(t){ return t.id!==id && t.nm===nm; })) return {err:'같은 이름의 프리셋이 있습니다'}; var q={tps:{}}; q.tps[id]={nm:nm}; return {patches:[{coll:'fm_club', id:me, patch:q}]}; }
+/* 지우면 그 프리셋을 쓰던 상대는 기본 전술로 */
+function fmTpDel(W, me, id){ var c=W.clubs[me]; if(!fmTpOf(c,id)) return {err:'없는 프리셋입니다'}; var q={tps:{}, tpo:{}}, n=0; q.tps[id]=null; for(var k in (c.tpo||{})) if(c.tpo[k]===id){ q.tpo[k]=null; n++; } if(!n) delete q.tpo; return {patches:[{coll:'fm_club', id:me, patch:q}], n:n}; }
+/* 상대별 자동 적용: id 가 '' 이면 기본 전술 */
+function fmTpMap(W, me, vs, id){ var c=W.clubs[me]; if(!c || c.ai) return {err:'구단이 없습니다'}; if(!W.clubs[vs] || vs===me) return {err:'상대가 없습니다'}; if(id && !fmTpOf(c,id)) return {err:'없는 프리셋입니다'}; var q={tpo:{}}; q.tpo[vs]=id||null; return {patches:[{coll:'fm_club', id:me, patch:q}]}; }
+/* 프리셋 → 기본 전술로 불러오기 / 기본 전술 → 프리셋에 덮어쓰기 */
+function fmTpLoad(W, me, id){ var c=W.clubs[me], t=fmTpOf(c,id); if(!t) return {err:'없는 프리셋입니다'}; return {patches:[{coll:'fm_club', id:me, patch:{tac:JSON.parse(JSON.stringify(t.tac)), xi:t.xi.slice(0,11), bn:t.bn.slice(0,9)}}]}; }
+function fmTpSave(W, me, id){ var c=W.clubs[me], t=fmTpOf(c,id); if(!t) return {err:'없는 프리셋입니다'}; var q={tps:{}}; q.tps[id]={tac:JSON.parse(JSON.stringify(c.tac||FM_TAC0)), xi:(c.xi||[]).slice(0,11), bn:(c.bn||[]).slice(0,9)}; return {patches:[{coll:'fm_club', id:me, patch:q}]}; }
+/* 상대별 적용 현황 [{vs, id, nm}] */
+function fmTpMaps(c){ var out=[], o=(c&&c.tpo)||{}; for(var k in o){ var t=fmTpOf(c, o[k]); if(t) out.push({vs:k, id:t.id, nm:t.nm}); } return out; }
+
+/* ── 2. 선발 추천 ── */
+/* 출전 필요도 u (0 = 없음): 약속을 지켜야 하거나 · 불만이 있거나 · 이번에 못 뛰면 불만이 생기는 선수. 이적 요청은 뛰어도 풀리지 않아 0 */
+function fmRotNeed(W, me, p, now){ var d=p.d||{}; if(d.loan || p.inj || p.sus) return {u:0, why:''};
+  if(d.prom){ var need=Math.max(0, d.prom.need-d.prom.got); if(need>0) return {u:need>=d.prom.left?3:2, why:'출전 약속 — 남은 '+d.prom.left+'경기 중 '+need+'번 더'}; }
+  if(d.req) return {u:0, why:''}; if(d.cp) return {u:2, why:'출전 불만 — 30분 이상 뛰면 풀림'};
+  var sl=fmPatience(W, me, p, now)-(d.pt||0); if(sl<=1) return {u:1.5, why:'이번에도 못 뛰면 출전 불만'}; if(sl<=2) return {u:.5, why:'2경기 안에 뛰어야 불만 없음'}; return {u:0, why:''}; }
+var FM_ROT_U=.035, FM_ROT_KEEP=1.012;      /* 출전 필요도 1당 +3.5% (약속이 위태로우면 +10%) · 지금 그 자리 선수 +1.2% */
+function fmRotScore(p, pos, u, keep){ if(!p || p.inj || p.sus) return -1; var s=fmCaAt(p.a,pos)*fmFam(p.pos,pos)*(0.72+0.28*p.cond/100)*(0.96+0.05*(p.sp!=null?p.sp:70)/100); if(p.cond<65) s*=0.94; if(p.rec) s*=0.98; s*=1+FM_ROT_U*(u||0); if(keep) s*=FM_ROT_KEEP; return s; }
+/* L: {slots, xi, bn, sq} (화면의 lineup() 과 같은 모양) → {xi, bn, rows:[{i, pos, out, inn, why, whyOut, d}], bench:[{id, why}], left:[{id, why}]} */
+function fmRotPlan(W, me, L, now){ var sq=(L.sq||[]).filter(function(p){ return !p.inj && !p.sus; }), by={}, need={}, used={}, xi=[], left=L.slots.map(function(_,i){ return i; });
+  (L.sq||[]).forEach(function(p){ by[p.id]=p; }); sq.forEach(function(p){ need[p.id]=fmRotNeed(W, me, p, now); });
+  while(left.length){ var bs=-1, bi=-1, bp=null; left.forEach(function(si){ var pos=L.slots[si][0]; sq.forEach(function(p){ if(used[p.id]) return; var s=fmRotScore(p, pos, need[p.id].u, L.xi[si]===p.id); if(s>bs){ bs=s; bi=si; bp=p; } }); }); if(!bp) break; xi[bi]=bp.id; used[bp.id]=1; left.splice(left.indexOf(bi),1); }
+  for(var i=0;i<L.slots.length;i++) if(!xi[i]) xi[i]=null;
+  var rest=sq.filter(function(p){ return !used[p.id]; }), bn=[], gk=rest.filter(function(p){ return p.pos[0]==='GK'; }).sort(function(a,b){ return b.ca-a.ca; })[0], bench=[];
+  if(gk) bn.push(gk.id);
+  rest.filter(function(p){ return need[p.id].u>0 && p.pos[0]!=='GK'; }).sort(function(a,b){ return need[b.id].u-need[a.id].u || b.ca-a.ca; }).forEach(function(p){ if(bn.length<9 && bn.indexOf(p.id)<0){ bn.push(p.id); bench.push({id:p.id, why:need[p.id].why}); } });
+  rest.slice().sort(function(a,b){ return b.ca*(0.7+0.3*b.cond/100)-a.ca*(0.7+0.3*a.cond/100); }).forEach(function(p){ if(bn.length<9 && bn.indexOf(p.id)<0 && p.pos[0]!=='GK') bn.push(p.id); });
+  var rows=[]; L.slots.forEach(function(s,i){ var o=L.xi[i], n=xi[i]; if(o===n || !n) return; var po=o?by[o]:null, pn=by[n], pos=s[0], w=need[n].u>0?need[n].why:'';
+    var wo=!po?'빈 자리':(po.inj?'부상':(po.sus?'징계':(po.cond<65?'컨디션 '+Math.round(po.cond)+'% — 쉬게':(xi.indexOf(o)>=0?'다른 자리로':''))));
+    var ca0=po?Math.round(fmCaAt(po.a,pos)*fmFam(po.pos,pos)):0, ca1=Math.round(fmCaAt(pn.a,pos)*fmFam(pn.pos,pos)), moved=!!(po && xi.indexOf(o)>=0), from=L.xi.indexOf(n);
+    if(w && po && !po.inj && !po.sus) w+=' · 이 자리 능력 '+ca0+'→'+ca1;
+    if(!w) w=from>=0?'자리 이동 ('+L.slots[from][0]+' → '+pos+')':(!po||po.inj||po.sus?'빈 자리를 채움 (이 자리 능력 '+ca1+')':(pn.cond>po.cond+6?'더 쌩쌩함 (컨디션 '+Math.round(po.cond)+'→'+Math.round(pn.cond)+'%)':(moved?'옮긴 선수 자리를 채움 (이 자리 능력 '+ca1+')':(ca1>ca0?'이 자리에 더 맞음 (능력 '+ca0+'→'+ca1+')':'컨디션 · 경기 감각 반영'))));
+    rows.push({i:i, pos:pos, out:o||null, inn:n, why:w, whyOut:wo, d:po?Math.round(fmCaAt(pn.a,pos)*fmFam(pn.pos,pos)-fmCaAt(po.a,pos)*fmFam(po.pos,pos)):0}); });
+  var lf=sq.filter(function(p){ return need[p.id].u>=1.5 && xi.indexOf(p.id)<0; }).map(function(p){ return {id:p.id, why:need[p.id].why}; });
+  return {xi:xi, bn:bn, rows:rows, bench:bench, left:lf}; }
+
+/* ── 3. 마감 알림 ── */
+var FM_DUE_EARLY=24, FM_DUE_LATE=3, FM_DUE_AU=60;      /* 공식 경기: 마감 24시간 · 3시간 전 / 경매: 마감 60분 전 */
+/* 밤에 조용히(한국 시간 0~8시)에 걸리면 그 전날 밤 11시로 당긴다 — 알림을 켠 기기 대부분이 밤에는 받지 않는다 */
+function fmDueAt(t){ var x=new Date(t+9*3600000), h=x.getUTCHours(); if(h>=8) return t; return Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate())-9*3600000-3600000; }
+function fmDueFmt(t){ var x=new Date(t+9*3600000); return (x.getUTCMonth()+1)+'/'+x.getUTCDate()+' '+('0'+x.getUTCHours()).slice(-2)+':'+('0'+x.getUTCMinutes()).slice(-2); }
+function fmDueLeft(ms){ var h=Math.floor(ms/3600000), m=Math.round((ms%3600000)/60000); return h>=1?h+'시간'+(m>=10&&h<6?' '+m+'분':''):Math.max(1,m)+'분'; }
+function fmDueAlerts(W, now){ var w=W.world; if(!w || !w.clubs) return []; var sn=w.sn||1, out=[], dl=(w.sAt||0)+(w.set&&w.set.days||21)*86400000, C=null, S=null, cup=null;
+  try{ C=fmCLOn(W)?fmCL(W):null; }catch(e){} try{ S=typeof fmSuper==='function'?fmSuper(W):null; }catch(e){} try{ cup=fmCup(W); }catch(e){ cup=[]; }
+  var fx=fmFixtures(W), au=fmAuctions(W,true);
+  fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt) return; var ib={}, inb=c.inbox||{}, add=function(key, k, x){ if(!inb[key] && !ib[key]) ib[key]={t:now, k:k, x:x}; };
+    /* 공식 경기 마감 — 이른 알림(24시간 전)과 늦은 알림(3시간 전). 늦은 알림 시각이 되면 이른 알림은 건너뛴다 */
+    var due=function(tag, dead, txt){ if(!(dead>now)) return; var r2=fmDueAt(dead-FM_DUE_LATE*3600000), r1=fmDueAt(dead-FM_DUE_EARLY*3600000);
+      if(now>=r2) add('mdue'+sn+tag+'2', 'match', '⏰ '+txt+' — '+fmDueLeft(dead-now)+' 뒤 마감 ('+fmDueFmt(dead)+'). 지나면 코치가 저장된 전술로 치릅니다');
+      else if(now>=r1) add('mdue'+sn+tag+'1', 'match', '📅 '+txt+' — 마감 '+fmDueFmt(dead)+' (약 '+fmDueLeft(dead-now)+' 남음)'); };
+    if(C && C.rk[cid]!=null){ var mine=C.all.filter(function(f){ return (f.h===cid||f.a===cid) && !f.res && f.ready && f.h && f.a; });
+      if(mine.length){ var st=mine[0].st, n=mine.filter(function(f){ return f.st===st; }).length; due('E'+st, fmCLDead(W, st), '챔피언스리그 '+FM_CL_KR[st]+(n>1?' '+n+'경기가':' 경기가')+' 남았습니다'); } }
+    if(S && (S.h===cid||S.a===cid) && !S.res) due('S', S.due, '슈퍼컵이 아직 치러지지 않았습니다');
+    var nL=fx.filter(function(f){ return (f.h===cid||f.a===cid) && !fmRes(W,f.fid); }).length, nC=0; (cup||[]).forEach(function(rd){ rd.forEach(function(t){ if((t.h===cid||t.a===cid) && t.h && t.a && !t.res && !t.bye) nC++; }); });
+    if(nL+nC) due('L', dl, (nL?'리그 '+nL+'경기':'')+(nL&&nC?' · ':'')+(nC?'컵 '+nC+'경기':'')+'가 남았습니다 (시즌 마감)');
+    /* 경매: 마감 60분 전에 아직 밀려 있으면 */
+    au.forEach(function(a){ if(!a.b[cid] || !a.top || a.top.cid===cid || !(a.end>now)) return; if(now<fmDueAt(a.end-FM_DUE_AU*60000)) return; var nm=(fmBase(a.pid)||{n:'선수'}).n;
+      add('mdueau'+a.key, 'transfer', '⏰ '+nm+' 경매 '+fmDueLeft(a.end-now)+' 뒤 마감 ('+fmDueFmt(a.end)+') — 아직 밀려 있습니다 · 최고 '+fmMoney(a.top.amt)+' / 내 입찰 '+fmMoney(a.b[cid][0])); });
+    /* 계약: 시즌 끝(마감 3일 전 또는 내 리그 경기 3개 이하)에 만료되는 선수 — 시즌에 한 번, 밤에는 미룸 */
+    var hh=new Date(now+9*3600000).getUTCHours();
+    if(hh>=8 && (dl-now<=72*3600000 || nL<=3)){ var ex=fmSquad(W, cid, now).filter(function(p){ return p.ct<=1 && !p.d.loan; }).sort(function(a,b){ return b.ca-a.ca; });
+      if(ex.length) add('mdue'+sn+'ct', 'contract', '📝 이번 시즌이 끝나면 계약이 끝나는 선수 '+ex.length+'명 — '+ex.slice(0,3).map(function(p){ return p.n; }).join(', ')+(ex.length>3?' 외 '+(ex.length-3)+'명':'')+'. 재계약하지 않으면 시즌 끝에 떠납니다'); }
+    if(Object.keys(ib).length) out.push({coll:'fm_club', id:cid, patch:{inbox:ib}}); });
+  return out; }
 
 /* ───────── 저장: Supabase(kt_docs) 또는 로컬 ───────── */
 var FMS={cfg:{url:'',key:'',team:'',names:[]}, local:true, W:null, busy:0, COLLS:['fm_world','fm_res','fm_club','fm_market','fm_fr']};
@@ -2872,7 +2989,7 @@ function vHome(){ var W=WW(), c=ME(), nx=fmNextFx(W,U.me), T=fmTable(W), my=T.fi
   var MK={adm:['승인','admOv()'], contract:['계약','U.sqSort=\'ct\';go(\'squad\')'], transfer:['이적','U.mkTab=\'au\';go(\'market\')'], youth:['유스','U.clTab=\'acad\';go(\'club\')'], friendly:['친선전','U.sub=\'fr\';go(\'match\')'], season:['시즌','U.sub=\'tb\';go(\'match\')'], match:['경기','U.sub=\'fx\';go(\'match\')'], cup:['컵','U.sub=\'cup\';go(\'match\')'], league:['리그','U.sub=\'tb\';go(\'match\')'], notice:['공지','']};
   var news=hFold('<div class="card"><div class="h">소식 <small>누르면 바로 이동</small></div>'+(ib.length?ib.map(function(m){ var k=MK[m.k]; return '<div class="msg k-'+E(m.k||'')+'"'+(k&&k[1]?' onclick="'+k[1]+'" style="cursor:pointer"':'')+'>'+(k?'<em>'+k[0]+'</em>':'')+'<b>'+E(m.x)+'</b><time>'+ago(m.t)+(k&&k[1]?' · 보기 ›':'')+'</time></div>'; }).join(''):'<div class="empty">아직 소식이 없습니다</div>')+'</div>', 'inbox');
   var au=fmAuctions(W,true).filter(function(a){ return a.b[U.me]; }), aux=au.length?'<div class="card"><div class="h">내 입찰 <span class="sp"></span><button onclick="U.mkTab=\'au\';go(\'market\')">경매 보기 ›</button></div><div class="list">'+au.map(function(a){ var lead=a.top&&a.top.cid===U.me; return '<div><span class="g"><b>'+E(fmBase(a.pid).n)+'</b><i>'+left(a.end)+' · 최고 '+fmMoney(a.top.amt)+'</i></span><span class="tag '+(lead?'ok':'r')+'">'+(lead?'최고가':'밀림')+'</span></div>'; }).join('')+'</div></div>':'';
-  return '<div class="grid g2"><div>'+hero+kv+hFold(todayCard(),'today')+msC+aux+tb+'</div><div>'+news+nwC+'<div class="card"><div class="h">바로 가기</div><div class="chips" style="margin:0"><button class="chip" onclick="guideOv()">게임 가이드</button><button class="chip" onclick="U.sub=\'cup\';go(\'match\')">컵 대회</button><button class="chip" onclick="U.sub=\'fr\';go(\'match\')">친선전 도전</button><button class="chip" onclick="U.sub=\'rk\';go(\'match\')">득점 · 감독 랭킹</button><button class="chip" onclick="chalGo(\'ld\')">도전 래더</button><button class="chip" onclick="chalGo(\'tour\')">원정 투어</button></div></div></div></div>'; }
+  return '<div class="grid g2"><div>'+hero+kv+hFold(todayCard(),'today')+msC+aux+tb+'</div><div>'+news+nwC+'<div class="card"><div class="h">바로 가기</div><div class="chips" style="margin:0"><button class="chip" onclick="U.clTab=\'st\';go(\'club\')">구단 현황</button><button class="chip" onclick="guideOv()">게임 가이드</button><button class="chip" onclick="U.sub=\'cup\';go(\'match\')">컵 대회</button><button class="chip" onclick="U.sub=\'fr\';go(\'match\')">친선전 도전</button><button class="chip" onclick="U.sub=\'rk\';go(\'match\')">득점 · 감독 랭킹</button><button class="chip" onclick="chalGo(\'ld\')">도전 래더</button><button class="chip" onclick="chalGo(\'tour\')">원정 투어</button></div></div></div></div>'; }
 function claimMs(k){ var r=fmMissionClaim(WW(),U.me,k,NOW()); if(r.err) return toast(r.err); save(r.patches).then(function(){ toast('미션 보상 '+fmMoney(r.r)+'을 받았습니다'); try{ [659,784,1047].forEach(function(f,i){ sndTone(f,i*0.09,0.35,0.05,'triangle'); }); }catch(e){} R(); }); }
 /* ───────── 선수 카드: 등급 테두리 · 능력 · 포지션 · 국적 · 실루엣(구단 색 유니폼) · 사진은 fm-faces.js 가 있을 때만 ───────── */
 var CARD_T=[[90,'legend','레전드'],[85,'black','블랙'],[78,'gold','골드'],[70,'silver','실버'],[0,'bronze','브론즈']];
@@ -3055,10 +3172,11 @@ function setAsk(pid, amt){ if(amt<0||isNaN(amt)) return; var p={pl:{}}; p.pl[pid
 function releaseP(pid){ var sq=fmSquad(WW(),U.me,NOW()); if(sq.length<=FM_SQ_MIN) return toast('선수가 '+FM_SQ_MIN+'명 이하라 방출할 수 없습니다'); if(fmAuctionOf(WW(),pid)) return toast('경매 중인 선수입니다'); if(!confirm(fmBase(pid).n+' 선수를 방출할까요? 자유계약 선수가 됩니다.')) return; var c=ME(), p={pl:{}, xi:(c.xi||[]).map(function(x){ return x===pid?null:x; }), bn:(c.bn||[]).filter(function(x){ return x!==pid; })}; p.pl[pid]=null; save(myPatch(p)).then(function(){ toast('방출했습니다'); U.ov=null; R(); }); }
 function doBid(pid){ var amt=+document.getElementById('bidAmt').value; run(FMS.load().then(housekeep)).then(function(){ var b=fmBid(WW(),U.me,pid,amt,NOW()); if(b.err){ toast(b.err); return R(); } return save(b.patches).then(function(){ toast('입찰했습니다 — '+fmMoney(amt)); R(); }); }); }
 /* ── 전술 ── */
-function lineup(){ var W=WW(), c=ME(), sq=fmSquad(W,U.me,NOW()), by={}; sq.forEach(function(p){ by[p.id]=p; }); var tac0=Object.assign({}, FM_TAC0, c.tac||{}), slots=fmSlots(tac0), form=fmIsCustom(tac0)?tac0.form:(FM_FORM[tac0.form]?tac0.form:'4-4-2'), xi=(c.xi||[]).slice(0,11), bn=(c.bn||[]).filter(function(id){ return by[id]; });
+function lineup(){ var W=WW(), c0=ME(), T=(U.tpE && typeof fmTpOf==='function')?fmTpOf(c0, U.tpE):null; if(U.tpE && !T) U.tpE=''; var c=T||c0, sq=fmSquad(W,U.me,NOW()), by={}; sq.forEach(function(p){ by[p.id]=p; }); var tac0=Object.assign({}, FM_TAC0, c.tac||{}), slots=fmSlots(tac0), form=fmIsCustom(tac0)?tac0.form:(FM_FORM[tac0.form]?tac0.form:'4-4-2'), xi=(c.xi||[]).slice(0,11), bn=(c.bn||[]).filter(function(id){ return by[id]; });      /* v0.14: 편집 대상 = 기본 전술 또는 전술 프리셋(U.tpE) */
   if(xi.filter(function(id){ return by[id]; }).length<11){ var au=fmAutoXI(sq, slots); for(var i=0;i<11;i++) if(!by[xi[i]]){ var cand=au.xi.concat(au.bn, sq.map(function(p){ return p.id; })).filter(function(id){ return id && xi.indexOf(id)<0; }); xi[i]=cand[0]||null; } }
-  bn=bn.filter(function(id){ return xi.indexOf(id)<0; }); return {sq:sq, by:by, form:form, name:fmFormNm(tac0), slots:slots, xi:xi, bn:bn, tac:tac0}; }
-function saveLineup(L){ return save(myPatch({tac:L.tac, xi:L.xi, bn:L.bn})).then(R); }
+  bn=bn.filter(function(id){ return xi.indexOf(id)<0; }); return {sq:sq, by:by, form:form, name:fmFormNm(tac0), slots:slots, xi:xi, bn:bn, tac:tac0, tp:T?T.id:''}; }
+function lineupPatch(L, tac, xi, bn){ if(L && L.tp){ var q={tps:{}}; q.tps[L.tp]={tac:tac, xi:xi, bn:bn}; return myPatch(q); } return myPatch({tac:tac, xi:xi, bn:bn}); }
+function saveLineup(L){ return save(lineupPatch(L, L.tac, L.xi, L.bn)).then(R); }
 function famHtml(form, nm){ var c=ME(), n=Math.min(FM_FAM_N, (c.tf||{})[form]||0), t=n/FM_FAM_N; return '<div class="fam"><span>전술 숙련도 · '+E(nm||form)+'</span><div class="bar"><i style="width:'+Math.round(t*100)+'%"></i></div><b>'+(t>=1?'완성':n+' / '+FM_FAM_N+'경기')+'</b></div><p class="note" style="margin:4px 0 10px">같은 포메이션으로 공식 경기를 치를수록 손발이 맞아 점유·공격이 좋아집니다 (최대 +4.5%). 포메이션을 바꾸면 그 포메이션의 숙련도부터 다시 쌓습니다.</p>'; }
 function vTac(){ var L=lineup(), S=fmSide({cid:U.me, name:'', tac:L.tac, players:L.sq, xi:L.xi, bn:L.bn}), Rt=(S.famT=fmFamT(ME(), S.tac.form), fmRate(S));
   var X={mode:'tac', L:L};
@@ -3121,12 +3239,12 @@ function resAn(W, fid, x){ if(typeof FMA==='undefined') return ''; var A=FMA.get
 function fxInfo(kind, fid, opp){ var W=WW(); if(kind==='L'){ var f=fmFixtures(W).filter(function(x){ return x.fid===fid; })[0]; return f?{h:f.h,a:f.a,t:f.x?'리그 추가 경기':(f.r+1)+'라운드'}:null; } if(kind==='E'){ var ef=fmCLFx(W,fid); return (ef&&ef.h&&ef.a)?{h:ef.h,a:ef.a,t:'챔피언스리그 '+fmCLName(ef)}:null; } if(kind==='C'){ var cup=fmCup(W), o=null; cup.forEach(function(rd,r){ rd.forEach(function(t){ if(t.fid===fid) o={h:t.h,a:t.a,t:'컵 '+fmCupName(cup,r)}; }); }); return o; } if(kind==='D') return opp?{h:U.me,a:opp,t:'도전 래더'}:null; if(kind==='T'){ var tc=fmTourCur(ME(),NOW()); return tc?{h:U.me,a:fmTourOpp(tc.st),t:'원정 투어 '+(tc.st+1)+'단계'}:null; } return {h:U.me,a:opp,t:'친선전'}; }
 function preMatch(kind, fid, opp){ var I=fxInfo(kind,fid,opp); if(!I||!I.h||!I.a) return; U.ov=function(){ var W=WW(), tl0=(kind==='T'&&typeof luCtx==='function')?luCtx('tour'):null, L=tl0?tl0.L:lineup(), bad=L.xi.filter(function(id){ var p=L.by[id]; return !p||p.inj||p.sus; }).length, o=W.clubs[I.h===U.me?I.a:I.h], os=fmSquad(W,o.id,NOW()).sort(function(a,b){ return b.ca-a.ca; }), avg=function(a){ return Math.round(a.slice(0,11).reduce(function(s,p){ return s+p.ca; },0)/11); }, mine=L.xi.map(function(id){ return L.by[id]; }).filter(Boolean), ofc=(kind==='L'||kind==='C'||kind==='E'), lim=ofc && dayLeft()<=0, tc=kind==='T'?fmTourCur(ME(),NOW()):null, cm=tc?fmTourCmap(tc):null;
     return sheet('<div class="h">'+I.t+' <small>'+(kind==='F'?'FRIENDLY':(kind==='D'?'LADDER':(kind==='T'?'TOUR':(kind==='C'?'CUP':(kind==='E'?'CHAMPIONS LEAGUE':'LEAGUE')))))+'</small></div><div class="vs"><div class="tm">'+crest(W.clubs[I.h])+'<b>'+E(clubNm(I.h))+'</b><i>'+(I.h===U.me?'선발 평균 '+avg(mine.sort(function(a,b){ return b.ca-a.ca; })):'전력 '+avg(os))+'</i></div><div class="mid">VS</div><div class="tm">'+crest(W.clubs[I.a])+'<b>'+E(clubNm(I.a))+'</b><i>'+(I.a===U.me?'선발 평균 '+avg(mine.sort(function(a,b){ return b.ca-a.ca; })):'전력 '+avg(os))+'</i></div></div>'
-      + '<p class="note">상대 '+E(o.nm)+': '+(o.ai?'AI 구단 · '+E(fmFormNm(o.tac)):E(o.mgr.n)+' 감독이 저장해 둔 라인업·전술로 코치가 지휘합니다 · 예상 '+E(cvXI(W,o.id,NOW()).f))+' · 주요 선수 '+os.slice(0,3).map(function(p){ return E(p.n); }).join(', ')+'</p><button class="btn sm w" style="margin:2px 0 8px" onclick="clubOv(\''+o.id+'\',\'an\')">상대 분석 보고서 · 구단 보기</button>'
+      + '<button class="btn sm w pm-an" style="margin:2px 0 8px" onclick="clubOv(\''+o.id+'\',\'an\')">상대 분석 보고서 · 구단 보기</button>'
       + scoutHtml(W, o.id)+preBlock(o.id, kind, fid)+(kind!=='F'?wcPre(kind):'')
       + (bad?'<p class="note" style="color:#ff8fa1">선발에 뛸 수 없는 선수가 '+bad+'명 있습니다. 그대로 시작하면 자동으로 대체됩니다.</p>':'')+(ofc?'<p class="note">내 선발 평균 컨디션 '+Math.round(mine.reduce(function(s,p){ return s+p.cond; },0)/(mine.length||1))+'% · '+tkLine()+'</p>':'')+(kind==='D'?ldPreNote(I.a):'')+(kind==='T'?'<p class="note">연전 컨디션: 원정 선발 평균 '+Math.round(mine.reduce(function(s,p){ return s+p.cond; },0)/(mine.length||1))+'%'+(tl0&&luTired(tl0.L)?' · <b style="color:#ff8fa1">지친 선발 '+luTired(tl0.L)+'명</b>':'')+' · 이기면 다음 단계, 지면 원정이 끝납니다 (비기면 연장 · 승부차기)</p>':'')+((kind==='F'||kind==='D')?'<p class="note">양 팀 모두 컨디션 100%로 뜁니다. 리그 컨디션 · 부상에는 영향이 없습니다.</p>':'')
       + (lim?'<p class="note" style="color:#ff8fa1">경기권이 없습니다. 다음 충전까지 '+dur(tkInfo().next)+' 남았습니다. (친선전 · 래더 · 원정 투어는 경기권 없이 할 수 있습니다)</p>':'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn gold w" onclick="startMatch(\''+kind+'\',\''+fid+'\',\''+(opp||'')+'\',0)">경기 보기</button><button class="btn w" onclick="startMatch(\''+kind+'\',\''+fid+'\',\''+(opp||'')+'\',1)">결과만 보기</button></div>')+(kind==='T'?'<button class="btn ghost w" style="margin-top:8px" onclick="U.ov=null;chalGo(\'tour\')">원정 선발 · 교체</button>':'<button class="btn ghost w" style="margin-top:8px" onclick="U.ov=null;go(\'tac\')">전술 · 선발 고치기</button>')); }; R(); }
 /* 경기 전 코치 리포트: 상대 전술 · 전력 비교 · 최근 흐름에서 짚을 것 */
-function scoutHtml(W, oid){ try{ var now=NOW(), oc=W.clubs[oid], X=oc.ai?null:cvXI(W,oid,now), A=fmSideOf(W,U.me,now,{}), B=oc.ai?fmSideOf(W,oid,now,{auto:1}):cvGuess(W,oid,now,FM_FORM[X.f]?X.f:cvGuessForm(oc)), ra=fmRate(A), rb=fmRate(B), t=oc.ai?B.tac:(X.st?{ment:X.st[0], press:X.st[1], line:X.st[2]}:{}), L=[], T=fmTable(W), fo=(T.filter(function(x){ return x.cid===oid; })[0]||{}).form||[];
+function scoutHtml(W, oid){ try{ var now=NOW(), oc=W.clubs[oid], X=oc.ai?null:cvXI(W,oid,now), A=fmSideOf(W,U.me,now,{vs:oid}), B=oc.ai?fmSideOf(W,oid,now,{auto:1}):cvGuess(W,oid,now,FM_FORM[X.f]?X.f:cvGuessForm(oc)), ra=fmRate(A), rb=fmRate(B), t=oc.ai?B.tac:(X.st?{ment:X.st[0], press:X.st[1], line:X.st[2]}:{}), L=[], T=fmTable(W), fo=(T.filter(function(x){ return x.cid===oid; })[0]||{}).form||[];
     var cmp=function(a,b){ var d=(a-b)/b; return d>.06?'<b style="color:#7be0a5">우세</b>':(d<-.06?'<b style="color:#ff8fa1">열세</b>':'<b>비슷</b>'); };
     L.push('공격 '+cmp(ra.att/rb.def, rb.att/ra.def)+' · 중원 '+cmp(ra.ctrl, rb.ctrl)+' · 스피드 '+cmp(ra.pace, rb.dpace));
     if(t.line===2) L.push('상대는 수비 라인을 높게 올립니다 — 빠른 공격수와 긴 패스가 통합니다.'); else if(t.line===0) L.push('상대는 깊게 내려앉습니다 — 넓게 벌리고 인내심 있게 풀어야 합니다.');
@@ -3135,7 +3253,7 @@ function scoutHtml(W, oid){ try{ var now=NOW(), oc=W.clubs[oid], X=oc.ai?null:cv
     return '<div class="scout"><em>코치 리포트</em>'+L.map(function(x){ return '<p>'+x+'</p>'; }).join('')+'</div>'; }catch(e){ return ''; } }
 function startMatch(kind, fid, opp, quick){ U.ov=null; if(!quick){ try{ sndCtx(); }catch(e){} } return run(FMS.load().then(housekeep)).then(function(){ var W=WW(), now=NOW(), I=fxInfo(kind,fid,opp); if(!I) return R(); var ofc=(kind==='L'||kind==='C'||kind==='E'), tc=null; if(kind==='F') fid='F'+now.toString(36)+U.me; if(kind==='D'){ if(!opp || opp===U.me || !W.clubs[opp]){ toast('상대가 없습니다'); return R(); } fid='D'+now.toString(36)+U.me; } if(kind==='T'){ tc=fmTourCur(ME(),now); if(!tc){ toast('진행 중인 원정이 없습니다'); return R(); } fid='T'+tc.id+'_'+tc.st; }
     if(ofc){ if(fmRes(W,fid)){ toast('이미 치러진 경기입니다'); return R(); } if(dayLeft()<=0){ toast('경기권이 없습니다 — '+dur(tkInfo().next)+' 뒤 충전'); return R(); } var lv=W.res.live[fid]; if(lv && lv.by && lv.by!==U.me && now-lv.at<15*60000){ toast('상대 감독이 지금 이 경기를 진행하고 있습니다'); return R(); } if(kind==='L'){ var nx=fmNextFx(W,U.me); if(!nx||nx.fid!==fid){ toast('먼저 치러야 할 경기가 있습니다'); return R(); } } if(kind==='E'){ var ne=fmCLNext(W,U.me); if(!ne||ne.fid!==fid){ toast('지금 치를 수 있는 챔피언스리그 경기가 아닙니다'); return R(); } } }
-    var seed=fmSeed(W,fid)+'|'+now.toString(36), fr=!ofc, mi=I.h===U.me?0:1, cmap=tc?fmTourCmap(tc):null, tl=tc&&typeof luCtx==='function'?luCtx('tour'):null, sides=[I.h,I.a].map(function(cid,i){ return fmSideOf(W,cid,now,{auto:i!==mi||!!quick, fresh:fr, cmap:(i===mi?cmap:null), xi:(i===mi&&tl)?tl.L.xi:null, bn:(i===mi&&tl)?tl.L.bn:null}); }), mo=kind==='T'?{cup:true, neutral:true}:fmMatchOpts(W,kind,fid), M=fmMatchNew({home:sides[0], away:sides[1], seed:seed, cup:!!mo.cup, agg:mo.agg, neutral:mo.neutral, kind:kind, an:1}), pre=[];
+    var seed=fmSeed(W,fid)+'|'+now.toString(36), fr=!ofc, mi=I.h===U.me?0:1, cmap=tc?fmTourCmap(tc):null, tl=tc&&typeof luCtx==='function'?luCtx('tour'):null, sides=[I.h,I.a].map(function(cid,i){ return fmSideOf(W,cid,now,{vs:i?I.h:I.a, auto:i!==mi||!!quick, fresh:fr, cmap:(i===mi?cmap:null), xi:(i===mi&&tl)?tl.L.xi:null, bn:(i===mi&&tl)?tl.L.bn:null}); }), mo=kind==='T'?{cup:true, neutral:true}:fmMatchOpts(W,kind,fid), M=fmMatchNew({home:sides[0], away:sides[1], seed:seed, cup:!!mo.cup, agg:mo.agg, neutral:mo.neutral, kind:kind, an:1}), pre=[];
     if(ofc){ var lp={live:{}}; lp.live[fid]={by:U.me, at:now}; pre=[{coll:'fm_club', id:U.me, patch:{pend:{fid:fid, seed:seed, at:now, kind:kind, h:I.h, a:I.a}, tk:fmTkUse(W,U.me,now)}}, {coll:'fm_res', id:'s'+W.world.sn, patch:lp}]; }
     return save(pre).then(function(){ U.live={M:M, kind:kind, fid:fid, my:mi, speed:1, paused:false, tab:'feed', coach:true, ball:[.5,.5], to:[.5,.5], shown:0, saved:false, base:Object.assign({}, M.T[mi].tac)}; M.T[mi].auto=true; if(!quick){ hlInit(); try{ sndAmb(0.06); sndWhistle(1); }catch(e){} } if(quick){ fmMatchRun(M); U.live.shown=M.ev.length; return finishLive(); } R(); tick(); }); }); }
 function finishLive(){ var Lv=U.live, M=Lv.M, now=NOW(); if(Lv.saved) return Promise.resolve(); Lv.saved=true; try{ sndAmb(0.02); setTimeout(function(){ sndAmb(0); }, 4000); }catch(e){}
@@ -3261,7 +3379,7 @@ function housekeep(){ var W=WW(), now=NOW(); if(!W||!W.world) return Promise.res
   var steps=[], c=U.me&&W.clubs[U.me];
   if(typeof FM_VER!=='undefined' && FM_VER && (!W.world.fmv || FMS.verCmp(W.world.fmv, FM_VER)<0)) steps.push(function(){ var w=WW().world; if(w.fmv && FMS.verCmp(w.fmv, FM_VER)>=0) return; return FMS.commit([{coll:'fm_world', id:'main', patch:{fmv:FM_VER, cmp:w.fmv?(+w.cmp||0):now+7*86400000}}]); });      /* 버전 표시 · 예전 화면과 함께 쓰는 기간 */
   if(U.me && !W.world.adm && FMS.cfg.role==='admin' && !FMS.local) steps.push(function(){ if(WW().world.adm) return; toast('이 리그의 관리자로 지정되었습니다'); return FMS.commit([{coll:'fm_world', id:'main', patch:{adm:U.me}}]); });      /* 예전 리그: 팀 앱 관리자로 처음 들어온 감독이 관리자 */
-  if(c && c.pend && c.pend.fid && !U.live){ var pd=c.pend; if(fmRes(W,pd.fid)) steps.push(function(){ return FMS.commit(myPatch({pend:{fid:'',seed:'',at:0}})); }); else if(pd.h && pd.a && W.clubs[pd.h] && W.clubs[pd.a]) steps.push(function(){ var mo=fmMatchOpts(WW(),pd.kind,pd.fid), M=fmMatchRun(fmMatchNew({home:fmSideOf(WW(),pd.h,now,{auto:1}), away:fmSideOf(WW(),pd.a,now,{auto:1}), seed:pd.seed, cup:!!mo.cup, agg:mo.agg, neutral:mo.neutral, kind:pd.kind})); toast('중단했던 경기는 코치가 마무리했습니다'); return FMS.commit(fmCommit(WW(),M,pd.kind,pd.fid,U.me,now)); }); }
+  if(c && c.pend && c.pend.fid && !U.live){ var pd=c.pend; if(fmRes(W,pd.fid)) steps.push(function(){ return FMS.commit(myPatch({pend:{fid:'',seed:'',at:0}})); }); else if(pd.h && pd.a && W.clubs[pd.h] && W.clubs[pd.a]) steps.push(function(){ var mo=fmMatchOpts(WW(),pd.kind,pd.fid), M=fmMatchRun(fmMatchNew({home:fmSideOf(WW(),pd.h,now,{auto:1, vs:pd.a}), away:fmSideOf(WW(),pd.a,now,{auto:1, vs:pd.h}), seed:pd.seed, cup:!!mo.cup, agg:mo.agg, neutral:mo.neutral, kind:pd.kind})); toast('중단했던 경기는 코치가 마무리했습니다'); return FMS.commit(fmCommit(WW(),M,pd.kind,pd.fid,U.me,now)); }); }
   if(W.world.cl0==null) steps.push(function(){ var w=WW().world; if(w.cl0!=null) return; return FMS.commit([{coll:'fm_world', id:'main', patch:{cl0:(now-(w.sAt||0)<2*86400000)?w.sn:w.sn+1}}]); });      /* 챔피언스리그: 시즌 초반이면 이번 시즌부터, 아니면 다음 시즌부터 */
   steps.push(function(){ if(U.me && typeof fmPlFix==='function') return FMS.commit(fmPlFix(WW(), U.me)); });      /* 선수 기록 조각 정리 (v0.11.8) */
   steps.push(function(){ if(typeof fmInjMig==='function') return FMS.commit(fmInjMig(WW(), now)); });      /* 부상: 시간 → 경기 수 (v0.12.5) */
@@ -3287,6 +3405,7 @@ function housekeep(){ var W=WW(), now=NOW(); if(!W||!W.world) return Promise.res
   steps.push(function(){ if(!U.me || !FMS.nulls) return; var k='fm_cpt|'+U.me, last=0; try{ last=+localStorage.getItem(k)||0; }catch(e){} if(NOW()-last<86400000) return; var W5=WW(), jobs=[], cx={sn:W5.world.sn, sAt:W5.world.sAt||0, now:NOW()}, rb=W5.resDocs&&W5.resDocs['s'+W5.world.sn]; if(FMS.nulls(W5.clubs[U.me])>=40 || FMS.foldable(W5.clubs[U.me],cx)>=20) jobs.push(FMS.compact('fm_club',U.me,40,cx)); if(FMS.nulls(W5.market)>=150) jobs.push(FMS.compact('fm_market','main',150)); if(rb && FMS.nulls(rb)>=60) jobs.push(FMS.compact('fm_res','s'+W5.world.sn,60)); try{ localStorage.setItem(k,String(NOW())); }catch(e){} return Promise.all(jobs).catch(function(){}); });      /* 지운 항목 정리 · 지난 시즌 장부 접기 (하루 한 번) */
   steps.push(function(){ if(!U.me || typeof fmAchTopUp!=='function') return; var t=fmAchTopUp(WW(), U.me, NOW()); if(t){ toast('업적 상금 상향 — 차액 '+fmMoney(t.add)+' 지급'); return FMS.commit(t.patches); } }); steps.push(achStep); steps.push(achStep);
   steps.push(function(){ var ca=fmCupAnnounce(WW(), NOW()); if(ca) return FMS.commit(ca).catch(function(){}); });      /* 컵 추첨 소식 (v0.11.1) */
+  steps.push(function(){ if(typeof fmDueAlerts!=='function') return; var da=fmDueAlerts(WW(), NOW()); if(da && da.length) return FMS.commit(da).catch(function(){}); });      /* 마감 알림 (v0.14) — 서버 정산과 같은 키라 한 번만 */
   return steps.reduce(function(p,f){ return p.then(f); }, Promise.resolve()); }
 var _view=view; view=function(){ return U.live?vLive():_view(); };
 function boot(){ var pack=window.FM_PACK; FM_REAL=!!(pack&&pack.length); if(!FM_REAL) pack=fmFakePack(520); fmLoadPack(pack);
@@ -3334,11 +3453,11 @@ function gdIco(k){ var n=(typeof NAV!=='undefined'?NAV:[]).filter(function(x){ r
 /* ── 항목마다 핵심 3줄 ── */
 var GD_KEY={
   start:function(c){ return ['감독 이름은 '+gdB('실명')+', PIN 은 다른 기기에서 들어올 때 씁니다.', '빈 AI 구단을 인수하거나, 다 찼으면 '+gdB('새 구단 창단')+'으로 신청 → 관리자 승인 뒤 시작.', '리그의 첫 감독은 바로 시작하고 관리자가 됩니다.']; },
-  screen:function(c){ return ['아래 탭 7개: 홈 · 선수단 · 전술 · 경기 · 도전 · 이적시장 · 구단. 처음이면 홈의 '+gdB('감독 체크리스트')+'부터. 홈 카드는 제목을 누르면 접고 펼 수 있습니다.', '위쪽 ↻ 로 최신 상태(열어 두면 90초마다 자동), ? 로 이 가이드.', '홈의 「오늘 할 일」만 따라가도 하루 할 일이 끝납니다.']; },
+  screen:function(c){ return ['아래 탭 7개: 홈 · 선수단 · 전술 · 경기 · 도전 · 이적시장 · 구단. 처음이면 홈의 '+gdB('감독 체크리스트')+'부터. 홈 카드는 제목을 누르면 접고 펼 수 있습니다.', '위쪽 ↻ 로 최신 상태(열어 두면 90초마다 자동), ? 로 이 가이드.', '홈의 「오늘 할 일」만 따라가도 하루 할 일이 끝납니다. 내 팀 전체 상황은 구단 › '+gdB('구단 현황')+' 한 페이지로.']; },
   season:function(c){ return ['한 시즌 '+gdB(c.days+'일')+' — 리그 · 컵 · 챔피언스리그를 함께 치르고, 시즌 2부터는 '+gdB('슈퍼컵')+'으로 시작합니다.', '리그는 홈 · 원정 두 번씩, 승 3 · 무 1. 마감이 지나면 남은 경기는 코치가 치릅니다.', '시즌이 끝나면 상금 · 시상식 → 선수 나이 +1, 계약 −1, 새 대진.']; },
-  match:function(c){ return ['공식 경기는 '+gdB('경기권')+' 1장 ('+c.tkH+'시간마다 1장, 최대 '+c.perDay+'장). 경기 준비 창에 '+gdB('예상 승률')+', 결과 창에 '+gdB('경기 해설')+'.', '경기 중 교체 5명 · 하프타임 연설 · 터치라인 지시 3번.', '경기 뒤 기자회견 — 답에 따라 사기 · 벌금이 달라집니다.']; },
-  tac:function(c){ return ['포메이션은 정해진 8가지 또는 '+gdB('직접 만들기')+'(선수를 끌어 자리 칸에 놓기).', '선수를 누르면 「바꿀 선수」 창 — 추천 순으로 골라 바로 교체, 「지친 선수 교체」로 한 번에.', '역할('+gdB('추천 역할 채우기')+') · 팀 지시 · 키커 · 주장, 같은 포메이션일수록 이해도 상승.']; },
-  push:function(c){ return ['구단 › '+gdB('휴대폰 알림')+'에서 켜면 카카오톡처럼 휴대폰 위쪽에 소식이 뜹니다.', '내 구단 소식만 이 기기로 옵니다 — 래더 도전 결과 · 경기권 · 훈련 완료 · 이적시장 등 종류를 골라 받습니다.', '아이폰은 '+gdB('홈 화면에 추가')+'한 앱에서만 받을 수 있습니다 (iOS 16.4 이상).']; },
+  match:function(c){ return ['공식 경기는 '+gdB('경기권')+' 1장 ('+c.tkH+'시간마다 1장, 최대 '+c.perDay+'장). 경기 준비 창에 '+gdB('코치 리포트')+' · 상대 분석 보고서, 결과 창에 '+gdB('경기 해설')+'.', '경기 중 교체 5명 · 하프타임 연설 · 터치라인 지시 3번.', '경기 뒤 기자회견 — 답에 따라 사기 · 벌금이 달라집니다.']; },
+  tac:function(c){ return ['포메이션은 정해진 8가지 또는 '+gdB('직접 만들기')+'(선수를 끌어 자리 칸에 놓기).', '선수를 누르면 「바꿀 선수」 창 — 추천 순으로 바로 교체. '+gdB('선발 추천')+'은 컨디션 · 부상 · 출전 불만까지 보고 한 번에.', gdB('전술 프리셋')+' — 상대마다 다른 전술을 저장해 두면 그 상대와의 모든 경기에 자동 적용(최대 '+FM_TP_MAX+'개).']; },
+  push:function(c){ return ['구단 › '+gdB('휴대폰 알림')+'에서 켜면 카카오톡처럼 휴대폰 위쪽에 소식이 뜹니다.', '내 구단 소식만 이 기기로 옵니다 — 경기 결과 · '+gdB('마감 알림')+'(경기 · 밀린 경매 · 계약 만료) · 경기권 · 훈련 완료 등 종류를 골라 받습니다.', '아이폰은 '+gdB('홈 화면에 추가')+'한 앱에서만 받을 수 있습니다 (iOS 16.4 이상).']; },
   scout:function(c){ return ['순위표 · 일정 · 래더 · 선수 정보에서 '+gdB('구단 이름')+'을 누르면 선수단 · 성적 · 전적 · 우승 기록.', gdB('분석 보고서')+' — 예상 선발(지난 공식 경기) · 강점/약점 · 위협 선수. 「상대 분석」 훈련을 하면 상세 보고서.', gdB('예산')+' · 세부 지시 · 키커 · 지금 짜 둔 선발은 아무에게도 보이지 않습니다.']; },
   prep:function(c){ return [gdB('전술 효과')+'(0~100) = 이해도 · 선수 능력 · 선수 동의 · 상대 정보.', '상대 선수 '+FM_OI_MAX+'명에게 상대별 지시, 다음 공식 경기 상대 맞춤 훈련.', '직접 치른 공식 경기는 모멘텀 · 히트맵 · 패스맵으로 다시 봅니다.']; },
   event:function(c){ return [gdB('주간 챌린지')+' — 월요일마다 쉬움 · 어려움 하나씩, 달성하면 바로 상금.', gdB('컵 추첨')+' · '+gdB('데드라인 데이')+' — 앞 라운드가 끝나면 추첨, 이적시장 마지막 24시간은 마감 시계.', gdB('시즌 시상식')+' — 시즌이 끝나면 올해의 선수 · 득점왕 · 베스트 XI · 올해의 감독.']; },
@@ -3361,7 +3480,7 @@ var GD={};
 GD.home=function(c){ var W=c.W, now=(typeof NOW==='function')?NOW():Date.now();
   var hero='<div class="gd-hero"><em>JEMIRO MANAGER · v'+E(typeof FM_VER!=='undefined'?FM_VER:'')+'</em><b>팀원끼리 한 리그에서 각자 구단을 맡아<br>시즌마다 우승을 다투는 감독 게임</b>'
     + '<div class="gd-pills"><span><i>시즌</i>'+c.days+'일</span><span><i>리그</i>'+c.n+'구단</span><span><i>경기권</i>최대 '+c.perDay+'장</span><span><i>시작 자금</i>'+gdMoney(FM_BUD0)+'</span></div></div>';
-  var news='<button class="gd-new" onclick="guideGo(\'v12\')"><span>NEW</span><b>상금 · 수입 2배 · 급여 상한 상향 · 스타 선수의 구단 선택 · 부상은 경기 수로</b><i>›</i></button>';
+  var news='<button class="gd-new" onclick="guideGo(\'v12\')"><span>NEW</span><b>0.14 — 전술 프리셋 · 상대별 자동 적용 · 선발 추천 · 마감 알림</b><i>›</i></button>';
   var find='<div class="gd-find"><input id="gdQ" type="search" placeholder="찾고 싶은 말 (예: 경기권, 셀온, 시상식)" value="'+E(U.gdq||'')+'" oninput="gdFind(this.value)"><div id="gdRes" class="gd-res"></div></div>';
   /* 하루 루틴 */
   var steps=[['경기권으로 공식 경기','홈 › 다음 경기 (리그 + 챔스 · 컵 · 슈퍼컵). '+c.tkH+'시간마다 1장 충전, 최대 '+c.perDay+'장','match'],['훈련 보내고 받기','선수단 › 훈련. 하루 '+FM_TRN_CAP+'번','train'],['도전 · 주간 챌린지','도전 탭 — 래더 · 원정 · 드래프트 (경기권 없이)','chal'],['이적시장 확인','경매 · 제안 · 구해요 (이적시장 기간)','market'],['오늘의 미션 받기','홈 — 자정 전에 「보상 받기」','goal']];
@@ -3384,7 +3503,7 @@ GD.home=function(c){ var W=c.W, now=(typeof NOW==='function')?NOW():Date.now();
     + '<div class="gd-in"><b>＋ 들어오는 돈</b><ul><li>홈 관중 · 승리 수당</li><li>시즌 · 컵 · 챔스 상금</li><li>이사회 목표 보너스</li><li>미션 · 래더 · 원정 · 드래프트</li><li>주간 챌린지 · 업적 · 시상</li><li>슈퍼컵 · 더비 보너스</li><li>선수 판매 (감독 · AI 구단)</li></ul></div>'
     + '<div class="gd-out"><b>－ 나가는 돈</b><ul><li>급여 · 스태프 급여 (공식 경기마다, 상한 있음)</li><li>이적료 · 분할금 · 계약금</li><li>임대 수수료 · 입찰 철회 위약금</li><li>스카우트</li><li>시설 투자 · 스태프 고용</li></ul></div></div></div>';
   /* 탭 지도 */
-  var tabs=[['home','홈','다음 경기 · 오늘 할 일 · 체크리스트 · 부상자 · 리그 신문 · 관전'],['squad','선수단','선수 보기 · 훈련 · 스쿼드 플래너 · 재계약 · 판매'],['tac','전술','포메이션 · 선발 · 역할 · 지시'],['match','경기','일정 · 순위 · 챔스 · 컵 · 친선 · 기록'],['chal','도전','래더 · 원정 · 주간 챌린지 · 드래프트 · 업적'],['market','이적시장','찾기 · 경매 · 구해요 · 제안 · 기록'],['club','구단','재정 · 급여 예산 · 라이벌 · 유니폼 · 시설 · 유스 · 스태프 · 계정']];
+  var tabs=[['home','홈','다음 경기 · 오늘 할 일 · 체크리스트 · 부상자 · 리그 신문 · 관전'],['squad','선수단','선수 보기 · 훈련 · 스쿼드 플래너 · 재계약 · 판매'],['tac','전술','전술 프리셋 · 포메이션 · 선발(선발 추천) · 역할 · 지시'],['match','경기','일정 · 순위 · 챔스 · 컵 · 친선 · 기록'],['chal','도전','래더 · 원정 · 주간 챌린지 · 드래프트 · 업적'],['market','이적시장','찾기 · 경매 · 구해요 · 제안 · 기록'],['club','구단','구단 현황 · 재정 · 급여 예산 · 라이벌 · 유니폼 · 시설 · 유스 · 스태프 · 계정']];
   var map='<div class="gd-card"><div class="gd-ch">어디서 하나요 <small>TABS</small></div><div class="gd-tabs">'+tabs.map(function(t){ return '<div>'+gdIco(t[0])+'<b>'+t[1]+'</b><i>'+t[2]+'</i></div>'; }).join('')+'</div></div>';
   /* 분야별 목차 */
   var toc='<div class="gd-ch gd-ch0">분야별로 보기</div><div class="gd-grp">'+GD_GROUPS.map(function(g){ return '<div class="gd-gc">'+gdIco(g[2])+'<b>'+g[1]+'</b><div>'+g[3].map(function(s){ return '<button onclick="guideGo(\''+s[0]+'\')">'+s[1]+'</button>'; }).join('')+'</div></div>'; }).join('')+'</div>';
@@ -3415,7 +3534,7 @@ GD.screen=function(c){ return gdTb(['탭','하는 일'],[
     [gdB('경기'),'일정 · 순위 · 챔스 · 컵(추첨 보기) · 친선전 · 기록(득점 · 감독 랭킹 · 시즌 시상)'],
     [gdB('도전'),'도전 래더 · 원정 투어 · 주간 챌린지 · 셔플 드래프트 · 감독 레벨과 업적'],
     [gdB('이적시장'),'선수 찾기, 관심, 스카우트, 구해요, 제안, 경매, 이적 기록, 트레이드'],
-    [gdB('구단'),'재정 · 설정(급여 예산 · 라이벌 · 구단 이름 · 색), 유니폼, 시설, 유스 아카데미, 스태프, 도움말 · 계정']])
+    [gdB('구단'),'구단 현황(첫 화면 — 지금 챙길 일, 리그 · 챔스 · 컵 · 슈퍼컵 현황, 출전 시간 · 부상 · 징계 · 계약 · 임대, 재정, 이적시장을 한 페이지에), 재정 · 설정(급여 예산 · 라이벌 · 구단 이름 · 색), 유니폼, 시설, 유스 아카데미, 스태프, 도움말 · 계정']])
   + gdUL(['위쪽 ↻ 버튼은 최신 상태를 불러옵니다(화면을 열어 두면 90초마다 자동). ? 버튼은 이 가이드입니다.',
     '휴대폰 뒤로 가기는 열린 창 → 이전 탭 → 홈 순서로 돌아가고, 홈에서 두 번 누르면 나갑니다. 경기 중에는 나가지 않습니다.']); };
 
@@ -3466,13 +3585,25 @@ GD.match=function(c){ return gdH('경기 시작')
     '답마다 효과가 다릅니다 — 선수단 사기, 특정 선수 사기, 반응이 갈리는 말, 판정 발언 벌금, 상대 감독에게 전해지는 말. 답 아래 작은 글씨로 미리 알려 주고, 「노코멘트」로 넘어갈 수도 있습니다.',
     '출전 선수의 컨디션 · 사기 · 성장, 부상 · 징계, 급여 · 관중 수입 · 승리 수당이 반영됩니다.',
     '경기 탭에서 결과를 누르면 기록과 '+gdLink('prep','경기 분석')+'을 다시 볼 수 있습니다.'])
-  + gdH('예상 승률 · 경기 해설')
-  + gdUL([gdB('예상 승률')+' — 경기 준비 창에 지금 선발 · 컨디션 · 전술로 30번 미리 돌려 본 승 · 무 · 패 확률이 나옵니다(10분마다 새로 계산). 능력 · 컨디션 · 전술이 좋을수록 오르지만, 축구라 이변은 있습니다.', gdB('경기 해설')+' — 결과 창에 기대 득점(xG) · 점유율과 한 줄 해설(완승 · 운이 따른 승리 · 지배하고도 진 경기 · 완패 …)이 나와 이긴 · 진 이유를 볼 수 있습니다.', '능력 차이가 결과에 크게 반영됩니다 — 같은 조건에서 능력 7 차이면 강팀 승률 약 76%(0.12 이전 58%).', '수석코치를 고용하면 경기 준비 창에 '+gdB('수석코치 조언')+'(전력 비교 · 역할 · 경계 대상 · 지친 선발)이 나옵니다.'])
+  + gdH('경기 해설')
+  + gdUL([gdB('경기 해설')+' — 결과 창에 기대 득점(xG) · 점유율과 한 줄 해설(완승 · 운이 따른 승리 · 지배하고도 진 경기 · 완패 …)이 나와 이긴 · 진 이유를 볼 수 있습니다.', '능력 차이가 결과에 크게 반영됩니다 — 같은 조건에서 능력 7 차이면 강팀 승률 약 76%(0.12 이전 58%).', '수석코치를 고용하면 경기 준비 창에 '+gdB('수석코치 조언')+'(전력 비교 · 역할 · 경계 대상 · 지친 선발)이 나옵니다.'])
   + gdH('관전 · 응원')
   + gdUL(['다른 감독이 실시간으로 경기 중이면 홈에 「지금 경기 중」이 뜹니다(15초마다 갱신). 눌러서 점수 · 주요 장면을 봅니다.', '👏 🔥 😱 😂 💪 응원을 누르면 경기 중인 감독 화면에 「OOO 감독: 👏」로 뜹니다. 「바로 결과」로 끝낸 경기는 중계되지 않습니다.']); };
 
 GD.tac=function(c){ var rows=FM_TAC_KEYS.map(function(k){ var x=FM_TAC_KR[k]; return [gdB(x[0]), x[1].join(' · ')]; });
-  return gdH('포메이션')
+  return gdH('전술 프리셋 · 상대별 자동 적용')
+  + gdUL(['전술 탭 맨 위 「전술 프리셋」에서 '+gdB('＋ 새 프리셋')+'을 누르면 지금 전술(포메이션 · 지시 · 역할 · 키커 · 선발 · 교체 명단)이 복사됩니다. 최대 '+FM_TP_MAX+'개, 이름은 12자까지.',
+    '칩을 눌러 고칠 전술을 고릅니다 — 「기본 전술」 또는 프리셋. 고르는 동안 전술 탭에서 바꾸는 것은 모두 그 프리셋에 바로 저장되고, 기본 전술은 그대로입니다.',
+    gdB('상대별 자동 적용')+'에서 상대 구단마다 프리셋을 고르면, 그 상대와의 모든 경기 — 내가 시작 · 상대 감독이 먼저 시작 · 마감이 지나 코치가 치르는 경기 · 친선전 · 래더까지 — 에 그 프리셋으로 뜹니다. 고르지 않은 상대는 기본 전술. (원정 투어는 따로 정한 원정 선발)',
+    '경기 준비 창의 「이 상대 전술」에서도 바로 바꿀 수 있고, 「전술 · 선발 고치기」를 누르면 그 경기에 쓸 프리셋이 열립니다.',
+    '숙련도(이해도)는 포메이션마다 따로 쌓입니다 — 프리셋으로 다른 포메이션을 쓰면 그 포메이션의 숙련도가 오르고, 처음 쓰는 포메이션은 이해도가 낮아 전술 효과가 떨어집니다.',
+    '프리셋을 지우면 그 프리셋을 쓰던 상대는 기본 전술로 돌아갑니다. 팔거나 떠난 선수는 프리셋 선발에서도 자동으로 빠지고, 경기 때 빈자리는 가장 맞는 선수로 채워집니다.'])
+  + gdH('선발 추천')
+  + gdUL(['선발 · 교체 아래 '+gdB('선발 추천')+'(또는 경기 준비 창의 「선발 추천」)을 누르면, 지금 고치는 전술의 포메이션에 맞춰 선발 11명 · 교체 9명을 다시 짠 안이 나옵니다. 바뀌는 자리마다 이유가 붙습니다.',
+    '보는 것: 이 자리 능력 · 적응도 · 컨디션 · 경기 감각 · 부상 · 징계 · 막 복귀한 선수(재부상 위험), 그리고 출전 시간 — 출전 약속을 지켜야 하거나, 출전 불만이 있거나, 이번에도 못 뛰면 불만이 생기는 선수를 조금 더 챙깁니다(능력 차이가 작을 때만).',
+    '선발에 못 든 출전 필요 선수는 교체 명단 앞쪽에 넣습니다 — 경기 중 60분 전에 넣으면 30분 이상 뛰어 「뛴 경기」로 인정됩니다. 이적을 요청한 선수는 뛰어도 풀리지 않아 따로 챙기지 않습니다.',
+    '「추천대로 적용」은 선발 · 교체 명단만 바꾸고 역할 · 지시는 그대로 둡니다. 같은 조건이면 지금 선발을 유지합니다.'])
+  + gdH('포메이션')
   + gdP(Object.keys(FM_FORM).join(' · ')+' 중에서 고릅니다. '+gdB('수비 시 포메이션')+'을 따로 정하면 공을 잃었을 때 그 대형으로 바뀝니다. 대형 차이가 클수록 체력 소모와 전환 순간의 빈틈이 커집니다.')
   + gdH('포메이션 직접 만들기')
   + gdUL(['공격 시 포메이션 목록 맨 아래 「＋ 포메이션 직접 만들기」를 고르면 편집 화면이 열립니다.',
@@ -3498,6 +3629,10 @@ GD.prep=function(c){ return gdH('전술 효과 (전술 탭 · 경기 준비)')
   + gdP('FM27 의 Tactical Effectiveness 처럼 네 가지를 합쳐 0~100으로 보여 줍니다. 높을수록 경기에서 점유 · 공격이 좋아집니다(최대 약 +6.5%).')
   + gdTb(['항목','오르는 방법'],[[gdB('전술 이해도'),'같은 포메이션으로 공식 경기를 치를수록. 지시가 복잡할수록 더 많은 경기가 필요'],[gdB('선수 능력'),'선발이 자기 자리 · 맞는 역할에 설수록'],[gdB('선수 동의'),'선수단 사기가 높을수록. 복잡한 전술은 판단력 · 팀워크 · 예측력이 낮은 선수들이 잘 따르지 않음'],[gdB('다음 경기 정보'),'상대 분석 훈련 +35 · 이번 시즌 그 상대와 붙어 봤으면 +15 · 상대 선발 스카우트 최대 +20 (기본 30)']])
   + gdUL([gdB('복잡도')+' — 기본과 다른 팀 지시(멘탈리티 제외) 7 · 기본이 아닌 역할 5 · 수비 시 포메이션 12 · 상대별 지시 5씩. 30 미만 단순, 60 미만 보통, 그 이상 복잡. 복잡한 전술은 익히는 데 오래 걸리지만 다 익히면 효과가 조금 더 큽니다.'])
+  + gdH('경기 준비 창')
+  + gdUL(['다음 경기 · 경기 일정에서 「경기 준비」를 누르면 열립니다. 위에서부터 양 팀 전력 · '+gdB('상대 분석 보고서 · 구단 보기')+' · '+gdB('이 상대 전술')+'(이 상대에게 쓸 전술 프리셋 고르기) · 코치 리포트 · 전술 효과 · 상대별 지시 · 맞춤 훈련 · 수석코치 조언(고용 시) · 주간 챌린지 조건 · 컨디션 · 경기권.',
+    '아래 '+gdB('선발 추천')+'은 이 경기에 쓸 전술(프리셋)의 선발을 다시 짜 주고, 「전술 · 선발 고치기」는 그 전술을 전술 탭에서 엽니다.',
+    '0.13.6부터 예상 승률 막대와 상대 한 줄(포메이션 · 주요 선수)은 나오지 않습니다 — 상대는 분석 보고서로 살펴보세요.'])
   + gdH('상대별 지시')
   + gdUL(['경기 준비 화면 또는 훈련 화면에서 상대 선수 '+FM_OI_MAX+'명까지 지시를 겁니다. 그 상대와의 모든 경기(공식 · 친선 · 래더)에 적용되고, 바꾸기 전까지 남습니다.',
     gdTb(['지시','효과'], Object.keys(FM_OI).map(function(k){ return [gdB(FM_OI[k][0]), FM_OI[k][1]]; })),
@@ -3553,7 +3688,7 @@ GD.chal=function(c){ return gdP('리그 경기 말고도 하루 내내 할 수 �
   + gdH('원정 투어')
   + gdUL(['가상 해외 구단과 8단계 연전. 지면 그 자리에서 끝나고, 비기면 연장 · 승부차기로 가립니다. 하루 '+FM_TOUR_RUNS+'번 도전할 수 있습니다.',
     '연전 동안 컨디션이 이어집니다(뛴 선수는 경기가 끝난 컨디션, 쉰 선수는 단계마다 +12%). 리그 컨디션 · 부상에는 영향이 없습니다.',
-    gdB('원정 선발')+' — 도전 › 원정 투어의 「선발 · 교체」에서 연전 컨디션을 보며 바꿉니다(바꾸는 방법은 전술 탭과 같음, 「지친 선수 교체」 · 「자동 선발」은 연전 컨디션 기준). 리그 선발과 따로 저장되어 리그 경기에는 영향이 없고, 「리그 선발로」를 누르면 되돌아갑니다.',
+    gdB('원정 선발')+' — 도전 › 원정 투어의 「선발 · 교체」에서 연전 컨디션을 보며 바꿉니다(바꾸는 방법은 전술 탭과 같음. 원정에는 「지친 선수 교체」 · 「자동 선발」이 있고 연전 컨디션 기준 — 전술 프리셋 · 선발 추천은 리그 쪽 전술에만). 리그 선발과 따로 저장되어 리그 경기에는 영향이 없고, 「리그 선발로」를 누르면 되돌아갑니다.',
     '단계 상금 '+FM_TOUR_PAY.map(gdMoney).join(' · ')+'과 경험치('+FMR.tour_xp+'×단계)는 하루에 한 번씩만 받습니다. 날짜가 바뀌면 진행 중인 원정은 끝납니다.'])
   + gdH('하루 상한 정리')
   + gdTb(['항목','하루 상한'],[['훈련 (경기 준비 훈련 포함)',FM_TRN_CAP+'번'],['셔플 드래프트 상금','가장 큰 한 번'],['래더 상금',gdMoney(FM_LD_CAP)],['래더 경험치',FM_LD_XPN+'경기'],['원정 투어',FM_TOUR_RUNS+'번 · 단계 상금 하루 한 번'],['오늘의 미션','3개'],['주간 챌린지','한 주에 쉬움 · 어려움 한 번씩']]); };
@@ -3591,7 +3726,7 @@ GD.player=function(c){ return gdH('선수 카드')
   + gdUL(['경기 중 다치면 '+gdB('공식 경기 몇 경기')+'를 쉬어야 하는지 정해집니다 — 타박상 1경기 · 근육 뭉침 2경기 · 햄스트링 3~4경기 · 발목 인대 5~6경기 · 무릎 7경기 이상(평균 약 3경기). 선수단 카드 · 표, 홈의 「부상자 · 복귀 예정」, 선수 상세 맨 위에 남은 경기 수가 나옵니다.', '내 구단이 공식 경기(리그 · 컵 · 챔스 · 슈퍼컵, 코치가 대신 치른 경기 포함)를 치를 때마다 1경기씩 줄어듭니다. 친선전 · 래더 · 원정은 세지 않습니다. 경기를 안 하더라도 '+gdB('경기 수 × 8시간')+'이 지나면 돌아옵니다(「늦어도」 시각).', '부상 기간은 의료 센터 단계마다 −10%, 피지오 단계마다 −8%. 복귀 뒤 공식 경기 3번(피지오 단계마다 1번 줄어듦, 최소 1번)은 다시 다치기 쉽고, 그때 다치면 30% 더 오래 쉽니다(재발).', '부상이 일어나는 빈도는 모든 구단이 같습니다(공식 경기마다 구단당 약 6~7%) — 컨디션이 낮은 선수 · 막 복귀한 선수가 더 잘 다칩니다.',
     '경고 2장이면 퇴장입니다. 리그 경기에서 퇴장당하면 다음 리그 경기 1경기에 나갈 수 없습니다.'])
   + gdH('선수 관리 — 성격 · 역할 약속 · 출전 · 경기 감각')
-  + gdUL([gdB('성격')+' — '+FM_PERS.map(function(x){ return x[1]+'('+x[2]+')'; }).join(' · ')+'.', gdB('역할 약속')+' — 주전 · 로테이션 · 백업 · 유망주(21세 이하). 재계약에서 정하고, 정하지 않으면 그 자리 순위로 정해집니다. 공식 경기에 30분 넘게 못 뛴 경기가 주전 3번 · 로테이션 5번 · 백업 9번 · 유망주 7번 이어지면(성격에 따라 ±) 출전 시간에 불만을 드러내고 사기가 떨어집니다. 3경기 더 이어지면 '+gdB('이적 요청')+'(AI 구단 제안이 자주 옴).', '불만이 있으면 선수 상세에서 대화합니다: '+gdB('출전 약속')+'(다음 공식 경기 4번 중 2번 이상 — 지키면 사기 +8, 어기면 −15와 이적 요청) · '+gdB('설득')+'(성격 · 사기에 따라, 하루 한 번) · '+gdB('이적 허락')+'(가치에 판매 등록).', gdB('경기 감각')+' 0~100 — 공식 경기에 뛰면 오르고(60분 이상 +14 · 그보다 적게 +8) 하루에 4씩 떨어집니다. 낮으면 경기력이 조금(최대 −3%) 떨어집니다. 기록이 없으면 70.', gdB('임대 보내기')+' — '+FM_LO_AGE+'세 이하를 AI 구단에 보내 시즌 끝까지 뛰게 합니다(최대 '+FM_LO_MAX+'명, 그 구단에서의 예상 출전을 보고 고름). 급여는 그 구단이 내고, 돌아올 때 뛴 경기만큼 성장합니다. 이적시장 기간에는 언제든 불러올 수 있습니다.', gdB('선수 비교')+' — 선수 정보에서 「비교할 선수로 담기」 → 다른 선수 정보에서 「…와 비교」로 능력 · 가치 · 급여 · 능력치를 나란히 봅니다.', gdB('스쿼드 플래너')+' — 선수단 › 스쿼드 플래너에서 자리 묶음별 인원(필요 인원 대비) · 나이 · 계약을, 「다음 시즌」으로 한 살 더 · 계약 끝나는 선수 빠진 모습을 봅니다.'])
+  + gdUL([gdB('성격')+' — '+FM_PERS.map(function(x){ return x[1]+'('+x[2]+')'; }).join(' · ')+'.', gdB('역할 약속')+' — 주전 · 로테이션 · 백업 · 유망주(21세 이하). 재계약에서 정하고, 정하지 않으면 그 자리 순위로 정해집니다. 공식 경기에 30분 넘게 못 뛴 경기가 주전 3번 · 로테이션 5번 · 백업 9번 · 유망주 7번 이어지면(성격에 따라 ±) 출전 시간에 불만을 드러내고 사기가 떨어집니다. 3경기 더 이어지면 '+gdB('이적 요청')+'(AI 구단 제안이 자주 옴). 선수마다 몇 경기 안에 뛰어야 불만이 없는지는 구단 › '+gdB('구단 현황')+'의 「출전 시간」에서, 선발을 짤 때는 전술 › '+gdB('선발 추천')+'이 챙깁니다.', '불만이 있으면 선수 상세에서 대화합니다: '+gdB('출전 약속')+'(다음 공식 경기 4번 중 2번 이상 — 지키면 사기 +8, 어기면 −15와 이적 요청) · '+gdB('설득')+'(성격 · 사기에 따라, 하루 한 번) · '+gdB('이적 허락')+'(가치에 판매 등록).', gdB('경기 감각')+' 0~100 — 공식 경기에 뛰면 오르고(60분 이상 +14 · 그보다 적게 +8) 하루에 4씩 떨어집니다. 낮으면 경기력이 조금(최대 −3%) 떨어집니다. 기록이 없으면 70.', gdB('임대 보내기')+' — '+FM_LO_AGE+'세 이하를 AI 구단에 보내 시즌 끝까지 뛰게 합니다(최대 '+FM_LO_MAX+'명, 그 구단에서의 예상 출전을 보고 고름). 급여는 그 구단이 내고, 돌아올 때 뛴 경기만큼 성장합니다. 이적시장 기간에는 언제든 불러올 수 있습니다.', gdB('선수 비교')+' — 선수 정보에서 「비교할 선수로 담기」 → 다른 선수 정보에서 「…와 비교」로 능력 · 가치 · 급여 · 능력치를 나란히 봅니다.', gdB('스쿼드 플래너')+' — 선수단 › 스쿼드 플래너에서 자리 묶음별 인원(필요 인원 대비) · 나이 · 계약을, 「다음 시즌」으로 한 살 더 · 계약 끝나는 선수 빠진 모습을 봅니다.'])
   + gdH('성장 · 나이')
   + gdUL(['30세 미만이고 잠재력까지 여유가 있으면 공식 경기를 치를 때마다 성장합니다. 어릴수록, 많이 뛸수록, 평점이 높을수록 빠르고, 훈련장 단계마다 +15%입니다.',
     '선수 상세의 '+gdB('훈련 초점')+'으로 어느 능력치가 주로 오를지 정합니다.',
@@ -3661,6 +3796,12 @@ GD.market=function(c){ var W0=FM_WIN[0], W1=FM_WIN[1];
 GD.push=function(c){ return gdP('구단 탭 › '+gdB('휴대폰 알림')+'에서 「알림 켜기」를 누르고 허용하면, 이 기기로 접속한 구단의 소식이 휴대폰 위쪽에 뜹니다. 다른 감독에게는 내 구단 소식이 가지 않고, 기기마다 따로 켜고 끕니다. 알림을 누르면 그 화면(래더 · 이적시장 · 훈련 등)으로 바로 갑니다.')
   + gdTb(['알림','언제'], PUSH_CATS.map(function(x){ return [gdB(x[1]), x[2]]; }))
   + gdUL([gdB('모두에게 가는 소식')+' — 리그 공지 · 셔플 드래프트 방 열림 · 이적시장 열림 · 데드라인 데이 · 리그 마감 하루 전 · 매일 아침 8시 오늘 할 일(월요일엔 새 주간 챌린지)은 알림을 켠 모든 감독에게 갑니다. 나머지는 내 구단 소식만.', '관리자는 감독 승인 · 관리 › '+gdB('전체 공지')+'로 모든 감독에게 공지를 보낼 수 있습니다(홈 › 소식에도 올라갑니다).', gdB('밤에는 조용히')+' — 켜 두면 한국 시간 0시 ~ 8시에는 보내지 않고, 그사이 생긴 모두에게 가는 소식은 아침 8시에 보냅니다(기본으로 켜짐).', '한꺼번에 소식이 3건 이상 오면 한 알림으로 묶어 보냅니다. 경기권 알림은 새것이 오면 앞의 것을 바꿉니다.', '이 기기에서 나가면 그 기기 알림도 꺼집니다.'])
+  + gdH('마감 알림')
+  + gdUL(['놓치기 쉬운 마감을 미리 알려 줍니다. 홈 › 소식에도 남고, 알림을 켰으면 휴대폰으로도 옵니다.',
+    gdB('공식 경기')+' — 챔스 단계(리그 페이즈 · 플레이오프 · 8강 · 4강 · 결승) · 슈퍼컵 · 리그 시즌 마감 24시간 전과 3시간 전, 그때까지 치를 경기가 남아 있으면. 마감이 지나면 코치가 저장된 전술(상대별 프리셋)로 치릅니다. 「공식 경기」 종류로 받습니다.',
+    gdB('경매')+' — 입찰한 경매가 60분 안에 끝나는데 아직 밀려 있으면 한 번. 「내 거래」 종류로 받습니다.',
+    gdB('계약')+' — 시즌 마감 3일 전(또는 내 리그 경기가 3개 이하로 남았을 때) 이번 시즌 끝에 계약이 끝나는 선수 목록. 「구단 소식」 종류로 받습니다.',
+    '알림 시각이 밤(0시 ~ 8시)에 걸리면 그 전날 밤 11시에 미리 보냅니다. 같은 알림은 한 번만 옵니다(앱을 아무도 열지 않아도 서버가 5분마다 확인).'])
   + gdH('아이폰')
   + gdUL(['iOS 16.4 이상, '+gdB('홈 화면에 추가')+'한 앱에서만 받을 수 있습니다: Safari 공유 버튼 → 홈 화면에 추가 → 홈 화면의 FC JEMIRO 아이콘으로 열기 → 매니저 모드 › 구단 › 휴대폰 알림.', '알림이 오지 않으면 아이폰 설정 › 알림 › FC JEMIRO 에서 허용돼 있는지, 집중 모드가 켜져 있지 않은지 확인하세요.'])
   + gdH('안드로이드')
@@ -3675,6 +3816,7 @@ GD.scout=function(c){ return gdP('FM 처럼 다른 감독의 구단을 들여다
   + gdUL([gdB('예산')+'(어느 구단도 다른 구단 예산을 볼 수 없습니다)', '세부 팀 지시의 정확한 값 · 상대별 지시 · 경기 준비 훈련 내용', '키커 · 주장, 원정 투어 선발, 지금 저장해 둔 선발']); };
 GD.money=function(c){ var n=c.n;
   return gdP('상금 · 수당 · 감독 경험치는 리그마다 관리자가 정합니다 — 구단 탭 › '+gdB('상금 · 경험치 한눈에')+'에서 지금 값을 모두 볼 수 있습니다(관리자는 같은 화면에서 바꿈). 아래 표도 지금 값입니다.')
+  + gdP('구단 탭 첫 화면 '+gdB('구단 현황')+'에 쓸 수 있는 예산(이적 예산 − 입찰에 묶인 금액) · 급여 예산 · 남은 분할 이적료가 함께 나옵니다.')
   + gdP('구단은 '+gdB(gdMoney(FM_BUD0))+'으로 시작합니다. 이적 예산 = 시작 자금 + 지금까지의 모든 수입 − 지출이며, 구단 탭 › 재정에서 항목별로 볼 수 있습니다.')
   + gdH('수입')
   + gdTb(['항목','금액'],[
@@ -3738,13 +3880,17 @@ GD.faq=function(c){ var q=function(a,b){ return '<details class="gdq"><summary>'
   + q('다른 감독이 내 예산이나 지금 짜 둔 선발을 볼 수 있나요?','아니요. 예산은 누구에게도 보이지 않고, 예상 선발은 지난 공식 경기 선발입니다. 다만 상대가 「상대 분석」 훈련을 하면 내 선수들의 정확한 능력치와 선발 역할 · 세부 성향(지난 공식 경기 기준)이 보입니다.')
   + q('휴대폰 알림이 오지 않아요.','구단 › 휴대폰 알림에서 「켜짐」인지, 받을 알림 종류가 켜져 있는지 보세요. 아이폰은 홈 화면에 추가한 앱에서만 받을 수 있고, 설정 › 알림에서 허용돼 있어야 합니다. 밤 0시 ~ 8시에는 「밤에는 조용히」가 켜져 있으면 보내지 않습니다. 「시험 알림」으로 확인할 수 있습니다.')
   + q('부상 선수는 언제 돌아오나요?','선수단 카드 · 표의 「부상 2경기」, 홈의 「부상자 · 복귀 예정」, 선수 상세 맨 위에 부상 종류와 남은 공식 경기 수가 나옵니다. 공식 경기를 치를 때마다 1경기씩 줄고, 경기를 안 해도 「늦어도」 시각에는 돌아옵니다. 복귀 뒤 공식 경기 3번은 다시 다치기 쉽습니다.')
-  + q('경기 결과가 운 같아요(홀짝 같아요).','0.12부터 능력 · 컨디션 · 전술이 결과에 더 크게 반영됩니다. 경기 준비 창의 예상 승률과 결과 창의 경기 해설(기대 득점 · 점유율)로 실력 차인지 운인지 볼 수 있습니다. 그래도 축구라 이변은 있습니다.')
+  + q('경기 결과가 운 같아요(홀짝 같아요).','0.12부터 능력 · 컨디션 · 전술이 결과에 더 크게 반영됩니다. 결과 창의 경기 해설(기대 득점 · 점유율)로 실력 차인지 운인지 볼 수 있습니다. 그래도 축구라 이변은 있습니다.')
   + q('입찰을 취소할 수 있나요?','마감 1시간 전까지 선수 정보 또는 이적시장 › 경매의 「내 입찰」에서 철회할 수 있습니다. 최고 입찰자면 위약금 5%(최소 0.5억), 이미 밀려난 입찰은 무료입니다.')
   + q('판매 등록했는데 AI 구단이 안 사 가요.','등록가가 가치의 1.1배 이하이고, 그 선수를 원하는 AI 구단이 있어야 합니다(그 자리 로테이션보다 나은 선수나 유망주). 그보다 약한 선수는 그 자리 인원이 모자란 AI 구단이 있을 때만, 등록가가 가치의 70% 이하면 백업으로 삽니다. 선수 상세에 「늦어도 언제까지 이적」 또는 사지 않는 이유가 나옵니다. 이적시장이 열려 있을 때만 삽니다.')
   + q('데려온 스타가 실망 · 이적 요청을 해요.','스타 · 월드클래스는 시즌이 바뀔 때마다 구단 수준(새 시즌 챔스 출전 · 지난 시즌 상위권)을 봅니다. 1시즌 못 갖추면 실망(사기 −'+FM_AMB_MOR[0]+'), 2시즌 연속이면 이적 요청과 재계약 거부입니다. 말로는 풀리지 않고, 다음 시즌 시작 때 조건을 갖추면 풀립니다. 그 전에 팔고 싶으면 선수 정보 › 이적 허락.')
   + q('좋은 선수가 우리 팀에 안 온대요.','능력 '+FM_JOIN[1][0]+' 이상 스타 · '+FM_JOIN[0][0]+' 이상 월드클래스는 ① 챔피언스리그 출전 ② 상위권 ③ 주전 자리 조건을 봅니다(월드클래스는 셋 다, 스타는 둘 이상, '+FM_JOIN_VET+'세 이상은 ③만). 선수 정보의 「선수의 구단 선택」 카드에서 무엇이 모자란지 보고, 성적을 올리거나 그 자리 선수를 정리한 뒤 다시 입찰해 보세요.')
   + q('급여 예산 때문에 영입이 안 돼요.','이사회 급여 상한을 넘기 때문입니다. 구단 › 재정의 「급여 예산」에서 여유를 보고, 급여가 높은 선수를 팔거나 · 방출 · 임대 보내기로 줄이세요. 경기장을 올리면 상한도 오릅니다.')
   + q('선수가 출전 시간에 불만이래요.','역할 약속(주전 · 로테이션 · 백업 · 유망주)만큼 공식 경기에 못 뛰면 생깁니다. 선수 상세에서 출전 약속 · 설득 · 이적 허락 중 고르세요. 재계약에서 주전 약속을 하면 불만이 사라집니다.')
+  + q('상대마다 다른 전술을 쓰고 싶어요.','전술 탭 맨 위 「전술 프리셋」 › ＋ 새 프리셋으로 전술을 복사해 고친 뒤, 「상대별 자동 적용」에서 그 상대에 프리셋을 고르세요. 그 상대와의 모든 경기 — 상대 감독이 먼저 시작하거나 마감 뒤 코치가 치르는 경기까지 — 에 그 전술로 뜹니다. 경기 준비 창의 「이 상대 전술」에서도 바꿀 수 있습니다.')
+  + q('누구를 선발로 내야 할지 모르겠어요.','선발 · 교체 아래 「선발 추천」 — 컨디션 · 부상 · 징계 · 경기 감각과 출전 불만 위험까지 보고 짠 선발과 이유가 나옵니다. 「추천대로 적용」을 누르면 선발 · 교체 명단만 바뀝니다.')
+  + q('경기 마감을 자꾸 놓쳐요.','0.14부터 챔스 단계 · 슈퍼컵 · 리그 시즌 마감 24시간 · 3시간 전에, 치를 경기가 남아 있으면 홈 › 소식과 휴대폰 알림(공식 경기)으로 알려 줍니다. 밀린 경매는 마감 60분 전, 계약 만료는 시즌 끝 3일 전.')
+  + q('내 팀 상황을 한 번에 보고 싶어요.','구단 탭 첫 화면 「구단 현황」 — 맨 위 「지금 챙길 일」(마감 임박 경기 · 선발 명단 문제 · 출전 불만 · 밀린 입찰 · 받은 제안 · 포지션 부족 · 계약 만료), 리그 · 챔스 · 컵 · 슈퍼컵 현황과 다음 경기, 선수별 「몇 경기 안에 뛰어야 불만이 없는지」, 부상 · 징계 · 컨디션, 계약 · 만족도, 임대, 재정, 이적시장(내 입찰 · 판매 · AI 구매 예정 · 제안 · 트레이드 · 스카우트 · 구해요)이 한 페이지에 있습니다. 줄을 누르면 그 일을 하는 화면으로 갑니다.')
   + q('홈 카드를 접고 싶어요 / 접힌 카드가 안 펴져요.','홈의 감독 체크리스트 · 이번 주 리그 신문 · 오늘 할 일 · 오늘의 미션 · 리그 순위 · 소식 카드는 제목 줄을 누르면 접히고, 다시 누르면 펴집니다(오른쪽 끝 화살표). 접은 상태는 기기마다 따로 기억합니다.')
   + q('경기권이 없어요.','경기권은 '+c.tkH+'시간마다 1장씩 충전됩니다(최대 '+c.perDay+'장). 그동안 친선전 · 도전 래더 · 원정 투어 · 드래프트는 경기권 없이 할 수 있습니다.')
   + q('제가 접속하지 않으면 어떻게 되나요?','상대 감독이 내 팀과의 경기를 시작하면 저장해 둔 선발 · 전술로 뜁니다. 시즌 마감이 지나면 남은 경기는 코치가 치르며, 급여 · 수입도 그대로 반영됩니다.')
@@ -4034,7 +4180,7 @@ function anCard(A, ctx){ if(!A) return ''; var t=U.anT||'mo', s=U.anS!=null?U.an
 function anCtxM(M, my){ return {nm:[M.T[0].name, M.T[1].name], col:[M.T[0].col, M.T[1].col], my:my||0}; }
 
 /* ── 경기 준비: 전술 효과 ── */
-function teCalc(opp, kind){ var W=WW(), now=NOW(), S=fmSideOf(W,U.me,now,{}), O=opp&&W.clubs[opp]?fmSideOf(W,opp,now,{auto:1}):fmSide({cid:'', name:'', tac:{}, players:[], xi:[], bn:[]}); try{ var M=fmMatchNew({home:S, away:O, seed:'te|'+U.me, kind:kind||'L'}); return S.teX||null; }catch(e){ return null; } }
+function teCalc(opp, kind){ var W=WW(), now=NOW(), S=fmSideOf(W,U.me,now,{vs:opp}), O=opp&&W.clubs[opp]?fmSideOf(W,opp,now,{auto:1}):fmSide({cid:'', name:'', tac:{}, players:[], xi:[], bn:[]}); try{ var M=fmMatchNew({home:S, away:O, seed:'te|'+U.me, kind:kind||'L'}); return S.teX||null; }catch(e){ return null; } }
 function teHtml(X, opp){ if(!X) return ''; var row=function(l,v,tip){ return '<div class="te-r"><span>'+l+'</span><div class="bar"><i style="width:'+Math.round(v*100)+'%"></i></div><b>'+Math.round(v*100)+'</b></div>'+(tip?'<p class="note tip te-t">'+tip+'</p>':''); };
   return '<div class="te"><div class="te-h"><b>전술 효과 '+Math.round(X.eff*100)+'</b><span class="tag '+(X.cx>=60?'r':(X.cx>=30?'y':'ok'))+'">복잡도 '+fmCxName(X.cx)+' '+X.cx+'</span>'+(opp?'<i>vs '+E(clubNm(opp))+'</i>':'')+'</div>'
     + row('전술 이해도', X.und, '같은 포메이션으로 공식 경기를 치를수록 오릅니다. 지시가 복잡하면 더 오래 걸립니다.')+row('선수 능력', X.abl, '자리 적응도와 역할 적합도')+row('선수 동의', X.buy, '사기가 높고, 판단력 · 팀워크 · 예측력이 좋을수록 복잡한 지시도 따릅니다.')+row('다음 경기 정보', X.info, '상대 분석 훈련 +35 · 이번 시즌 만난 적 있음 +15 · 상대 선발을 스카우트한 만큼 +20')
@@ -4354,7 +4500,7 @@ function luBench(X){ var L=X.L, m=X.mode;
   var items=L.bn.map(function(id){ var p=L.by[id]; if(!p) return ''; var bad=p.inj||p.sus; return '<button class="lu-b'+(bad?' bad':'')+'" onclick="luBenchOv(\''+m+'\',\''+id+'\')">'+posTag(p.pos[0])+'<b>'+E(luShort(p.n))+'</b>'+(bad?'<em class="r">'+(p.inj?'부상':'징계')+'</em>':luCb(p.cond)+'<em style="color:'+luCol(p.cond)+'">'+Math.round(p.cond)+'%</em>')+'</button>'; }).join('');
   return '<div class="lu-bh"><b>교체 명단</b><small>'+L.bn.length+'/'+LU_BN+'</small>'+(L.bn.length<LU_BN?'<button class="gd-a" onclick="luAddOv(\''+m+'\')">＋ 추가</button>':'')+'</div><div class="lu-bn">'+(items||'<div class="empty">교체 명단이 비어 있습니다</div>')+'</div>'; }
 function luTools(X){ var n=luTired(X.L), m=X.mode;
-  return '<div class="lu-tools"><button class="btn" onclick="'+(m==='tac'?'tacAuto()':'luAuto(\'tour\')')+'">자동 선발</button><button class="btn'+(n?' gold':'')+'" onclick="luRotOv(\''+m+'\')">지친 선수 교체'+(n?' <span class="lu-k">'+n+'</span>':'')+'</button></div>'
+  return '<div class="lu-tools">'+(m==='tac'?'<button class="btn" onclick="rotOv(0)">선발 추천</button>':'<button class="btn" onclick="luAuto(\'tour\')">자동 선발</button>')+'<button class="btn'+(n?' gold':'')+'" onclick="luRotOv(\''+m+'\')">지친 선수 교체'+(n?' <span class="lu-k">'+n+'</span>':'')+'</button></div>'
     + '<p class="note" style="margin:8px 0 0">선수를 누르면 바꿀 선수를 고를 수 있습니다. 숫자는 '+(m==='tour'?'연전 컨디션':'컨디션')+'(%), 점선은 제자리가 아닌 선수 — <span style="color:'+luCol(90)+'">'+LU_TIRED+' 이상</span> · <span style="color:'+luCol(60)+'">55~'+(LU_TIRED-1)+'</span> · <span style="color:'+luCol(40)+'">55 미만</span>.</p>'; }
 /* 편집기 한 덩어리 */
 function luEditor(X){ return luPitch(X)+luBench(X)+luTools(X); }
@@ -4469,7 +4615,7 @@ function feSave(){ var F=U.fe; if(!F) return; if(!fmFpOk(F.fp)){ toast('자리�
   for(i=1;i<11;i++){ if(F.from || !old[i] || old[i][0]!==nw[i][0]) roles[i]=''; }
   tac.form='C:'+nm; tac.fp=fp; tac.cs=null; tac.roles=roles; if(tac.oop===tac.form) tac.oop='';
   var bn=L.bn.filter(function(id){ return xi.indexOf(id)<0; }); L.xi.forEach(function(id){ if(id && xi.indexOf(id)<0 && bn.indexOf(id)<0 && bn.length<LU_BN) bn.push(id); });
-  U.fe=null; save(myPatch({tac:tac, xi:xi, bn:bn})).then(function(){ R(); toast('포메이션 '+nm+'(직접)을 저장했습니다'); }); }
+  U.fe=null; save(lineupPatch(L, tac, xi, bn)).then(function(){ R(); toast('포메이션 '+nm+'(직접)을 저장했습니다'); }); }
 
 /* ───────── 구단 보기 · 상대 분석 보고서 (v0.10.8) ─────────
    FM 처럼: 다른 구단의 선수단 · 성적 · 기록 · 주 포메이션과 성향은 누구나 본다. 예상 선발 · 강점/약점 · 위협 선수 · 득실 시간대는 분석 보고서에서.
@@ -4549,7 +4695,7 @@ function cvLink(cid, html){ return '<span class="cv-lk" onclick="event.stopPropa
    카카오톡처럼 휴대폰 위쪽에 뜨는 알림. 이 기기에서 접속한 구단(U.me)의 소식만 온다 — 다른 감독에게는 가지 않는다.
    서버: Supabase Edge Function kt-fm-push (기기 등록 · 보내기) + kt_docs 트리거(새 소식) + 5분 크론(경기권 · 훈련)
    아이폰은 홈 화면에 추가한 앱에서만 받을 수 있다(iOS 16.4 이상). 끄기 · 이 기기에서 나가기 · PIN 변경 시 그 기기 알림도 멈춘다. */
-var PUSH_CATS=[['ntc','리그 공지','관리자가 모든 감독에게 보내는 공지'],['day','오늘 할 일 · 주간 챌린지','매일 아침 8시 새 미션 · 훈련 · 경기권, 월요일엔 새 주간 챌린지 · 달성 · 주간 래더 순위'],['lg','리그 일정','이적시장 열림 · 데드라인 데이 · 리그 마감 하루 전 · 컵 추첨 · 새 감독 합류'],['dr','셔플 드래프트','누가 드래프트 방을 열면 (모두에게) · 내가 들어간 방이 시작되거나 경기가 끝나면'],['ld','도전 래더','누가 나에게 래더 도전을 하면 결과'],['fr','친선전','누가 나에게 친선전을 걸면 결과'],['match','공식 경기','상대 감독이 나와의 리그 · 컵 · 챔스 경기를 치르면 결과'],['tk','경기권','경기권이 새로 생기면 (가득 차면 따로 알려 줌)'],['trn','훈련 완료','선수 훈련이 끝나 받을 수 있을 때'],['mk','이적시장 새 매물','새 경매가 열리거나 다른 감독이 선수를 판매 목록에 올리면'],['deal','내 거래','입찰이 밀렸을 때 · 내 선수에 입찰 · 트레이드 · 영입 확정'],['club','구단 소식','시즌 · 시상식 · 계약 · 유스 · 가입 신청']];
+var PUSH_CATS=[['ntc','리그 공지','관리자가 모든 감독에게 보내는 공지'],['day','오늘 할 일 · 주간 챌린지','매일 아침 8시 새 미션 · 훈련 · 경기권, 월요일엔 새 주간 챌린지 · 달성 · 주간 래더 순위'],['lg','리그 일정','이적시장 열림 · 데드라인 데이 · 리그 마감 하루 전 · 컵 추첨 · 새 감독 합류'],['dr','셔플 드래프트','누가 드래프트 방을 열면 (모두에게) · 내가 들어간 방이 시작되거나 경기가 끝나면'],['ld','도전 래더','누가 나에게 래더 도전을 하면 결과'],['fr','친선전','누가 나에게 친선전을 걸면 결과'],['match','공식 경기','상대 감독이 나와의 리그 · 컵 · 챔스 경기를 치르면 결과 · 챔스 · 슈퍼컵 · 리그 마감 24시간 · 3시간 전 (남은 경기가 있을 때)'],['tk','경기권','경기권이 새로 생기면 (가득 차면 따로 알려 줌)'],['trn','훈련 완료','선수 훈련이 끝나 받을 수 있을 때'],['mk','이적시장 새 매물','새 경매가 열리거나 다른 감독이 선수를 판매 목록에 올리면'],['deal','내 거래','입찰이 밀렸을 때 · 밀린 경매 마감 60분 전 · 내 선수에 입찰 · 트레이드 · 영입 확정'],['club','구단 소식','시즌 · 시상식 · 계약(시즌 끝 만료 예정 알림) · 유스 · 가입 신청']];
 var PUSH_ALL=PUSH_CATS.map(function(x){ return x[0]; }), PUSH_CV=2;      /* 알림 종류가 늘면 PUSH_CV 를 올린다 — 예전에 켠 기기에도 새 종류를 켜 준다 */
 function pushFn(){ return String(FMS.cfg.url||'').replace(/\/$/,'')+'/functions/v1/kt-fm-push'; }
 function pushCall(b){ return fetch(pushFn(), {method:'POST', headers:{'Content-Type':'application/json', apikey:FMS.cfg.key||'', Authorization:'Bearer '+(FMS.cfg.key||'')}, body:JSON.stringify(b)})
@@ -4744,7 +4890,7 @@ function v12Bar(v, col){ v=Math.max(0,Math.min(100,v)); return '<span class="v12
 if(typeof LED_KR!=='undefined') Object.assign(LED_KR, {stf:'스태프', dby:'더비 보너스', scup:'슈퍼컵 상금', bonus:'계약금', cup:'컵 상금', bidx:'입찰 철회 위약금'});
 /* ── 1. 추천 역할 ── */
 function tacSuggest(){ var L=lineup(), ps=L.xi.map(function(id){ return id?L.by[id]:null; }), r=fmRoleSuggest(L.slots, ps); L.tac.roles=r; saveLineup(L).then(function(){ toast('선수에게 맞는 역할로 채웠습니다'); }); }
-var _vTac12=vTac; vTac=function(){ var h=_vTac12(), rl=(ME().tac||{}).roles||{}, set=Object.keys(rl).some(function(k){ return rl[k]; });
+var _vTac12=vTac; vTac=function(){ var h=_vTac12(), rl=(lineup().tac||{}).roles||{}, set=Object.keys(rl).some(function(k){ return rl[k]; });
   var card='<div class="card v12-tip"><div class="h">역할 <small>ROLES</small></div><p class="note" style="margin:0 0 8px">'+(set?'지금 역할이 정해져 있습니다. 선수를 바꿨다면 다시 채워 보세요.':'역할이 비어 있습니다 — 선수마다 맞는 역할을 정하면 경기력이 오릅니다.')+' 자리를 눌러 하나씩 바꿀 수도 있습니다.</p><button class="btn '+(set?'':'pri ')+'w" onclick="tacSuggest()">추천 역할 채우기</button></div>';
   return card+h; };
 
@@ -4837,8 +4983,7 @@ var _vMatch12=vMatch; vMatch=function(){ var h=_vMatch12(); if(U.sub!=='cup') re
 var V12P={};
 function v12Pred(h, a, kind){ var key=h+'|'+a+'|'+kind+'|'+Math.floor(NOW()/600000); if(!V12P[key]){ try{ V12P[key]=fmPredict(WWfresh12(), h, a, NOW(), kind, 30); }catch(e){ V12P[key]={err:1}; } } return V12P[key]; }
 function WWfresh12(){ return WW(); }
-var _preMatch12=preMatch; preMatch=function(kind, fid, opp){ _preMatch12(kind, fid, opp); var f=U.ov; if(typeof f!=='function') return; var I=fxInfo(kind, fid, opp); if(!I) return; U.ov=function(){ var h=f(); try{ var W=WW(), me=U.me, si=I.h===me?0:1, P=v12Pred(I.h, I.a, kind), co=fmStaffLv(ME(),'co'), dby=fmIsDerby(W, I.h, I.a), add='';
-    if(P && !P.err){ var w=si?P.l:P.w, l=si?P.w:P.l; add+='<div class="v12-pred"><div class="v12-pb"><i class="w" style="width:'+w+'%"></i><i class="d" style="width:'+P.d+'%"></i><i class="l" style="width:'+l+'%"></i></div><p class="note" style="margin:4px 0 0">예상 승률(지금 선발 · 컨디션으로 30번 미리 돌려 봄): <b>승 '+w+'%</b> · 무 '+P.d+'% · 패 '+l+'%'+(co?' · 기대 득점 '+P.xg[si]+' : '+P.xg[1-si]:'')+'. 축구라 이변은 있지만, 능력 · 컨디션 · 전술이 좋을수록 확률이 올라갑니다.</p></div>'; }
+var _preMatch12=preMatch; preMatch=function(kind, fid, opp){ _preMatch12(kind, fid, opp); var f=U.ov; if(typeof f!=='function') return; var I=fxInfo(kind, fid, opp); if(!I) return; U.ov=function(){ var h=f(); try{ var W=WW(), me=U.me, co=fmStaffLv(ME(),'co'), dby=fmIsDerby(W, I.h, I.a), add='';      /* v0.13.6: 예상 승률 막대 · 문구는 뺐다 */
     if(dby) add+='<div class="v12-banner b">라이벌 더비 — 이기면 승리 수당이 한 번 더, 홈이면 관중 수입 +50%</div>';
     if(co){ var o=W.clubs[I.h===me?I.a:I.h], os=fmSquad(W,o.id,NOW()).sort(function(a,b){ return b.ca-a.ca; }), mys=fmStrength(W,me,NOW()), ops=fmStrength(W,o.id,NOW()), rl=(ME().tac||{}).roles||{}, tips=[];
       tips.push(ops>mys+1?'상대가 더 강합니다 — 수비적 멘탈리티 · 낮은 라인으로 역습을 노려 보세요':(mys>ops+1?'우리가 더 강합니다 — 공격적으로 밀어붙여도 좋습니다':'전력이 비슷합니다 — 컨디션이 좋은 선수로 선발을 채우세요'));
@@ -4846,7 +4991,7 @@ var _preMatch12=preMatch; preMatch=function(kind, fid, opp){ _preMatch12(kind, f
       if(co>=2 && os[0]) tips.push('경계 대상: '+os[0].n+'('+os[0].pos[0]+' · 능력 '+Math.round(os[0].ca)+') — 상대별 지시로 마크를 붙여 보세요');
       if(co>=3){ var tired=lineup().xi.map(function(id){ return lineup().by[id]; }).filter(function(p){ return p && p.cond<70; }); if(tired.length) tips.push('지친 선발 '+tired.length+'명: '+tired.slice(0,3).map(function(p){ return p.n; }).join(', ')); }
       add+='<div class="card v12-co"><div class="h">수석코치 조언 <small>'+co+'단계</small></div><ul>'+tips.map(function(t){ return '<li>'+E(t)+'</li>'; }).join('')+'</ul></div>'; }
-    var k=h.indexOf('<p class="note">상대 '); return k>0?h.slice(0,k)+add+h.slice(k):h; }catch(e){ return h; } }; R(); };
+    var k=h.indexOf('<button class="btn sm w pm-an"'); return k>0?h.slice(0,k)+add+h.slice(k):h; }catch(e){ return h; } }; R(); };
 
 /* ── 경기 해설 (결과 창) ── */
 var _resOv12=resOv; resOv=function(fid){ _resOv12(fid); var f=U.ov; if(typeof f!=='function') return; U.ov=function(){ var h=f(); try{ var x=fmRes(WW(),fid); if(!x) return h; var si=x.a===U.me?1:0, n=fmResNote(x, si); if(!n) return h; var add='<div class="v12-banner b">'+E(n)+'</div>'; var k2=h.indexOf('<div class="sbar">'); return k2>0?h.slice(0,k2)+add+h.slice(k2):h; }catch(e){ return h; } }; R(); };
@@ -4892,19 +5037,28 @@ var _vHome12=vHome; vHome=function(){ var h=_vHome12(); if(!U.me) return h; var 
 
 /* ── 가이드: 0.12 새 기능 ── */
 (function(){ if(typeof GD_GROUPS==='undefined') return; GD_GROUPS.splice(1,0,['new','새 기능','home',[['v12','최근 업데이트']]]); GD_SECS.length=0; GD_GROUPS.forEach(function(g){ g[3].forEach(function(s){ GD_SECS.push([s[0], s[1], g[0]]); }); });
-  GD_KEY.v12=function(c){ return [gdB('0.13')+' — 상금 · 관중 수입 · 승리 수당 · 이사회 보너스 '+gdB('2배')+', 급여 상한 기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+'.', gdB('스타(능력 '+FM_JOIN[1][0]+'+) · 월드클래스('+FM_JOIN[0][0]+'+)')+'는 챔스 · 상위권 · 주전 자리 조건을 갖춘 구단에만 가고, 데려온 뒤에도 시즌마다 구단 수준을 봅니다(못 갖추면 실망 → 이적 요청).', gdB('0.12.4 ~ 0.12.5')+' — 부상은 공식 경기 수로 쉬고, 홈 카드는 제목을 눌러 접고 폅니다. 아래 표에 버전별로 정리했습니다.']; };
-  GD.v12=function(c){ return gdH('0.13 — 돈은 넉넉하게, 좋은 선수는 골라서')
+  GD_KEY.v12=function(c){ return [gdB('0.14')+' — '+gdB('전술 프리셋')+'(상대마다 다른 전술, 그 상대와의 모든 경기에 자동 적용) · '+gdB('선발 추천')+' · '+gdB('마감 알림')+'(경기 · 경매 · 계약).', gdB('0.13.4 ~ 0.13.6')+' — 홈 다음 경기에 챔스 · 컵 · 슈퍼컵까지, 구단 탭 첫 화면 '+gdB('구단 현황')+', 경기 준비 창에서 예상 승률을 뺌.', gdB('0.13')+' — 수입 2배 · 급여 상한 상향 · 스타 선수의 구단 선택 · 부상은 경기 수로. 아래 표에 버전별로 정리했습니다.']; };
+  GD.v12=function(c){ return gdH('0.14 — 상대마다 다른 전술, 놓치지 않는 마감')
+    + gdUL([gdB('전술 프리셋')+' — 전술 탭 맨 위에서 지금 전술(포메이션 · 지시 · 역할 · 키커 · 선발 · 교체 명단)을 이름 붙여 저장(최대 '+FM_TP_MAX+'개). 칩을 눌러 고칠 전술을 고르면 그 프리셋에만 저장되고 기본 전술은 그대로. '+gdLink('tac','전술'),
+      gdB('상대별 자동 적용')+' — 상대 구단마다 프리셋을 고르면 그 상대와의 모든 경기(내가 시작 · 상대 감독이 먼저 시작 · 마감 뒤 코치가 치르는 경기 · 친선 · 래더)에 그 전술로 뜁니다. 경기 준비 창 「이 상대 전술」에서도 바로 바꿈. 숙련도는 실제로 쓴 포메이션에 쌓입니다.',
+      gdB('선발 추천')+' — 선발 · 교체 아래(또는 경기 준비 창) 「선발 추천」. 부상 · 징계 · 컨디션 · 경기 감각에 더해 출전 약속 · 출전 불만 위험까지 보고 선발 11명 · 교체 9명을 짜고, 바뀌는 자리마다 이유를 보여 줍니다. 「추천대로 적용」은 선발 · 교체 명단만 바꿉니다.',
+      gdB('마감 알림')+' — 챔스 단계 · 슈퍼컵 · 리그 시즌 마감 24시간 · 3시간 전(치를 경기가 남았을 때), 밀린 경매 마감 60분 전, 시즌 끝 계약 만료 3일 전. 홈 › 소식과 휴대폰 알림으로 오고, 밤(0~8시)에 걸리면 전날 밤 11시에 미리. '+gdLink('push','휴대폰 알림')])
+    + gdH('0.13.4 ~ 0.13.6 — 내 팀을 한눈에')
+    + gdUL([gdB('구단 현황')+' — 구단 탭 첫 화면(홈 › 바로 가기에도). 지금 챙길 일 · 리그 · 챔스 · 컵 · 슈퍼컵 현황과 다음 경기 · 최근 5경기 · 선수별 「몇 경기 안에 뛰어야 불만이 없는지」 · 부상 · 징계 · 컨디션 · 계약 · 만족도 · 임대 · 재정 · 이적시장(입찰 · 판매 · AI 구매 예정 · 제안 · 트레이드 · 스카우트 · 구해요)을 한 페이지에. 줄을 누르면 그 화면으로 갑니다.',
+      gdB('홈 다음 경기')+' — 리그 아래에 챔스 · 컵 · 슈퍼컵의 다음 경기가 함께 나오고 바로 「경기 준비」. 상대 미정이면 「대기」, 마감 24시간 안이면 「마감 임박」.',
+      gdB('경기 준비 창')+' — 예상 승률 막대 · 문구와 상대 한 줄(포메이션 · 주요 선수)을 뺐습니다. 분석 보고서 · 코치 리포트 · 수석코치 조언은 그대로.'])
+    + gdH('0.13 — 돈은 넉넉하게, 좋은 선수는 골라서')
     + gdUL([gdB('수입 2배')+' — 홈 관중 수입 리그 '+fmMoney(FMR.gate_L)+'(경기장 단계마다 +'+fmMoney(FMR.gate_st)+') · 리그 승리 수당 '+fmMoney(FMR.win_L)+' · 리그 1위 상금 '+fmMoney(FMR.pz_1)+' · 컵 우승 '+fmMoney(FMR.cup_w)+' · 챔스 상금 배율 '+FMR.cl_mul+'배. 바뀐 뒤 생기는 돈부터 적용됩니다. '+gdLink('money','재정'),
       gdB('급여 상한')+' — 기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+' + 지난 시즌 1~3위 '+fmMoney(FM_WC_RK[0])+' · 4~6위 '+fmMoney(FM_WC_RK[1])+'. 구단 › 재정 「급여 예산」에서 확인. '+gdLink('contract','계약 · 급여'),
       gdB('선수의 구단 선택')+' — 스타(능력 '+FM_JOIN[1][0]+'+)는 ① 챔피언스리그 ② 상위권 ③ 주전 자리 중 둘 이상, 월드클래스('+FM_JOIN[0][0]+'+)는 셋 다 갖춘 구단에만 갑니다. '+FM_JOIN_VET+'세 이상은 주전 자리만, 21세 이하는 주전 자리가 꼭 필요. 선수 정보 「선수의 구단 선택」 카드에서 ✓ · ✗ 확인. '+gdLink('market','이적시장'),
       gdB('데려온 뒤 구단 만족도')+' (0.13.2) — 시즌이 바뀔 때 챔스 · 상위권을 못 갖추면 1시즌은 실망(사기 −'+FM_AMB_MOR[0]+'), 2시즌 연속이면 이적 요청 + 재계약 거부. 한 구단이 스타를 계속 붙잡아 둘 수 없습니다.'])
     + gdH('버전별로 바뀐 점')
-    + gdTb(['버전','바뀐 것'],[['0.13.4','홈 「다음 경기」에 리그만 나오던 것을 보완 — 리그 아래에 챔피언스리그 · 컵 · 슈퍼컵의 다음 경기가 함께 나오고 바로 「경기 준비」 가능. 상대가 아직 안 정해졌으면 「대기」, 마감 24시간 안이면 「마감 임박」 표시. 리그를 다 치러도 남은 대회 경기가 보입니다. 원정 경기 때 내 구단 옆에 「AI」가 붙던 표시 오류 수정'],['0.13.3','안정성 점검 — 챔스 토너먼트 상대가 아직 정해지지 않았을 때 챔스 화면이 열리지 않던 오류 수정 · 임대 보낸 선수도 선수단 30명 한도에 포함(시즌 끝 복귀 때 넘치지 않게) · 떠난 선수가 선발 · 벤치 · 키커 · 주장에 남던 것 자동 정리 · 오래된 경기 분석 자료 정리'],['0.13.2','데려온 스타 · 월드클래스의 구단 만족도 — 시즌이 바뀔 때 챔스 · 상위권을 못 갖추면 1시즌 실망(사기 −15) · 2시즌 연속 이적 요청 + 재계약 거부 · 다시 갖추면 풀림'],['0.13.1','게임 가이드 정리 — 「최근 업데이트」 맨 위에 0.13 핵심 요약'],['0.13.0','상금 · 관중 수입 · 승리 수당 · 이사회 보너스 2배, 챔스 상금 배율 3 → 6 · 급여 상한 기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+' · 스타(86+) · 월드클래스(89+) 선수는 챔스 · 상위권 · 주전 자리 조건을 갖춘 구단에만 감'],['0.12.5','부상 기간을 시간 → 공식 경기 수로 (평균 약 3경기, 의료 센터 · 피지오가 줄임, 늦어도 경기 수 × 8시간이면 복귀) · 지금 부상자도 새 기준으로 다시 계산 · 그 자리 선수가 모자란 AI 구단은 가치의 70% 이하 판매 등록 선수를 백업으로 삼'],['0.12.4','홈 카드 접기 · 펴기 — 제목을 누르면 접히고 다시 누르면 펴짐(감독 체크리스트 · 리그 신문 · 오늘 할 일 · 오늘의 미션 · 리그 순위 · 소식) · 홈 「리그 소식」 카드가 안 나오던 문제 수정'],['0.12.2','입찰 버튼이 좁은 화면에서 여러 줄로 깨지던 것 수정 (최소 입찰가는 아래에 따로)'],['0.12.1','입찰 철회 — 마감 1시간 전까지, 최고 입찰자면 위약금 5%'],['0.12.0','아래 내용 전부 (경기 엔진 · 선수 관리 · 급여 상한 · 스태프 · 슈퍼컵 · 더비 · 리그 신문 · 관전 · 서버 정산)'],['0.11.8','유령 선수(경기 중 팔린 선수가 되살아남) 수정 · 휴대폰 시계 차이 보정 · 이사회 목표 시즌 처음에 고정 · 재계약으로 급여 깎기 막기'],['0.11.7','상금 순서 챔스 > 리그 > 컵 · 컵 준우승 상금 추가'],['0.11.6','판매 등록 선수를 AI 구단도 삼 (가치의 1.1배 이하 · 그 선수가 필요한 구단만)']])
-    + gdH('경기와 전술')+gdUL(['능력 차이가 결과에 더 크게 반영됩니다(같은 팀에서 능력 7 차이: 강팀 승률 58% → 76%). 슈팅은 조금 늘고 슈팅마다의 득점 확률은 낮아져 이변이 줄었습니다.', '경기 준비 창: '+gdB('예상 승률')+'(지금 선발 · 컨디션으로 30번 미리 돌린 결과). 결과 창: '+gdB('경기 해설')+' — 기대 득점(xG) · 점유율로 실력이었는지 운이었는지 알려 줍니다.', '역할 효과를 줄였습니다(예전엔 역할만으로 30경기 승점 +10). 전술 › '+gdB('추천 역할 채우기')+' 한 번이면 선수에게 맞는 역할이 들어갑니다.'])
+    + gdTb(['버전','바뀐 것'],[['0.14.1','게임 가이드 최신화 — 최근 업데이트(0.14 · 0.13.4 ~ 0.13.6 요약) · 전술(프리셋 · 선발 추천) · 경기 준비 창 · 선수 관리(출전 시간 보는 곳) · 휴대폰 알림(마감 알림) · 용어 사전 · 자주 묻는 질문에 새 기능 반영. 수석코치 설명에서 예상 승률 삭제'],['0.14.0','전술 프리셋(최대 5개) · 상대별 자동 적용 — 그 상대와의 모든 경기(상대가 먼저 시작 · 코치 자동 포함)에 적용, 경기 준비 창에서 바로 선택. 선발 추천 — 컨디션 · 부상 · 징계 · 경기 감각 · 출전 불만 위험을 보고 선발 · 교체 명단을 짜고 이유를 보여 줌. 마감 알림 — 챔스 단계 · 슈퍼컵 · 리그 마감 24시간 · 3시간 전, 밀린 경매 60분 전, 시즌 끝 계약 만료(밤이면 전날 밤 11시)'],['0.13.6','경기 준비 창에서 예상 승률 막대 · 문구와 상대 한 줄(포메이션 · 주요 선수)을 뺐습니다. 「상대 분석 보고서 · 구단 보기」 버튼 · 코치 리포트 · 수석코치 조언은 그대로'],['0.13.5','구단 탭에 「구단 현황」 추가(첫 화면) — 지금 챙길 일, 리그 · 챔스 · 컵 · 슈퍼컵 현황과 다음 경기, 선수별로 몇 경기 안에 뛰어야 불만이 없는지, 부상 · 징계 · 컨디션 · 계약 · 만족도 · 임대, 재정, 이적시장(입찰 · 판매 · AI 구매 예정 · 제안 · 트레이드 · 스카우트 · 구해요)을 한 페이지에서'],['0.13.4','홈 「다음 경기」에 리그만 나오던 것을 보완 — 리그 아래에 챔피언스리그 · 컵 · 슈퍼컵의 다음 경기가 함께 나오고 바로 「경기 준비」 가능. 상대가 아직 안 정해졌으면 「대기」, 마감 24시간 안이면 「마감 임박」 표시. 리그를 다 치러도 남은 대회 경기가 보입니다. 원정 경기 때 내 구단 옆에 「AI」가 붙던 표시 오류 수정'],['0.13.3','안정성 점검 — 챔스 토너먼트 상대가 아직 정해지지 않았을 때 챔스 화면이 열리지 않던 오류 수정 · 임대 보낸 선수도 선수단 30명 한도에 포함(시즌 끝 복귀 때 넘치지 않게) · 떠난 선수가 선발 · 벤치 · 키커 · 주장에 남던 것 자동 정리 · 오래된 경기 분석 자료 정리'],['0.13.2','데려온 스타 · 월드클래스의 구단 만족도 — 시즌이 바뀔 때 챔스 · 상위권을 못 갖추면 1시즌 실망(사기 −15) · 2시즌 연속 이적 요청 + 재계약 거부 · 다시 갖추면 풀림'],['0.13.1','게임 가이드 정리 — 「최근 업데이트」 맨 위에 0.13 핵심 요약'],['0.13.0','상금 · 관중 수입 · 승리 수당 · 이사회 보너스 2배, 챔스 상금 배율 3 → 6 · 급여 상한 기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+' · 스타(86+) · 월드클래스(89+) 선수는 챔스 · 상위권 · 주전 자리 조건을 갖춘 구단에만 감'],['0.12.5','부상 기간을 시간 → 공식 경기 수로 (평균 약 3경기, 의료 센터 · 피지오가 줄임, 늦어도 경기 수 × 8시간이면 복귀) · 지금 부상자도 새 기준으로 다시 계산 · 그 자리 선수가 모자란 AI 구단은 가치의 70% 이하 판매 등록 선수를 백업으로 삼'],['0.12.4','홈 카드 접기 · 펴기 — 제목을 누르면 접히고 다시 누르면 펴짐(감독 체크리스트 · 리그 신문 · 오늘 할 일 · 오늘의 미션 · 리그 순위 · 소식) · 홈 「리그 소식」 카드가 안 나오던 문제 수정'],['0.12.2','입찰 버튼이 좁은 화면에서 여러 줄로 깨지던 것 수정 (최소 입찰가는 아래에 따로)'],['0.12.1','입찰 철회 — 마감 1시간 전까지, 최고 입찰자면 위약금 5%'],['0.12.0','아래 내용 전부 (경기 엔진 · 선수 관리 · 급여 상한 · 스태프 · 슈퍼컵 · 더비 · 리그 신문 · 관전 · 서버 정산)'],['0.11.8','유령 선수(경기 중 팔린 선수가 되살아남) 수정 · 휴대폰 시계 차이 보정 · 이사회 목표 시즌 처음에 고정 · 재계약으로 급여 깎기 막기'],['0.11.7','상금 순서 챔스 > 리그 > 컵 · 컵 준우승 상금 추가'],['0.11.6','판매 등록 선수를 AI 구단도 삼 (가치의 1.1배 이하 · 그 선수가 필요한 구단만)']])
+    + gdH('경기와 전술')+gdUL(['능력 차이가 결과에 더 크게 반영됩니다(같은 팀에서 능력 7 차이: 강팀 승률 58% → 76%). 슈팅은 조금 늘고 슈팅마다의 득점 확률은 낮아져 이변이 줄었습니다.', '결과 창: '+gdB('경기 해설')+' — 기대 득점(xG) · 점유율로 실력이었는지 운이었는지 알려 줍니다.', '역할 효과를 줄였습니다(예전엔 역할만으로 30경기 승점 +10). 전술 › '+gdB('추천 역할 채우기')+' 한 번이면 선수에게 맞는 역할이 들어갑니다.'])
     + gdH('선수')+gdUL([gdB('성격')+' — '+FM_PERS.map(function(x){ return x[1]; }).join(' · ')+'. 출전을 얼마나 참는지 · 사기가 얼마나 흔들리는지 · 재계약 요구가 달라집니다.', gdB('역할 약속')+' — 주전 · 로테이션 · 백업 · 유망주. 주전은 공식 경기 3번, 로테이션 5번, 백업 9번, 유망주 7번 연속 못 뛰면 불만(성격에 따라 ±). 불만이 이어지면 이적 요청.', '불만이 있으면 선수 상세에서 '+gdB('출전 약속')+'(다음 4경기 중 2경기) · '+gdB('설득')+' · '+gdB('이적 허락')+' 중 고릅니다. 약속을 지키면 사기 +8, 어기면 사기 −15와 이적 요청.', gdB('경기 감각')+' 0~100 — 공식 경기에 뛰면 오르고(60분 이상 +14), 하루에 4씩 떨어집니다. 낮으면 경기력이 조금(최대 −3%) 떨어집니다.', gdB('부상')+' — 종류(타박상 · 근육 뭉침 · 햄스트링 · 발목 인대 · 무릎)와 남은 공식 경기 수가 선수단 · 홈 · 선수 상세에 나옵니다(0.12.5부터 시간이 아니라 경기 수). 복귀 뒤 공식 경기 3번은 다시 다치기 쉽고, 그때 다치면 더 오래 쉽니다(재발).', gdB('임대 보내기')+' — '+FM_LO_AGE+'세 이하를 AI 구단에 보내 시즌 끝까지(최대 '+FM_LO_MAX+'명). 급여는 그쪽이 내고, 돌아올 때 뛴 만큼 성장합니다. 이적시장 기간엔 언제든 불러오기.', gdB('선수 비교')+' — 선수 정보에서 「비교할 선수로 담기」 → 다른 선수 정보에서 「비교」.', gdB('스쿼드 플래너')+' — 선수단 › 스쿼드 플래너: 자리별 인원 · 나이 · 계약, 다음 시즌 보기.'])
     + gdH('계약 · 돈')+gdUL([gdB('자유계약 선수도 나이를 먹습니다')+' — 31세부터 해마다 신체, 34세부터 기술이 떨어집니다. 노장 자유계약은 이적료가 싼 대신 급여를 많이(31세 1.15배 ~ 36세 이상 1.9배), 계약은 짧게(31~32세 2시즌 · 33세 이상 1시즌) 요구합니다.', gdB('급여 상한')+' — 이사회가 정한 경기당 급여 한도(기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+' + 지난 시즌 상위권 보너스, 시즌 처음 급여보다 '+fmMoney(FM_WC_PAD)+'은 여유). 넘으면 급여가 늘어나는 영입 · 재계약 · 트레이드 · 스태프 고용을 할 수 없습니다.', gdB('재계약')+'에서 역할 약속과 계약금(소액 · 큼)을 고릅니다. 계약금을 주면 경기당 급여 요구가 5~10% 줄어듭니다.', gdB('스태프')+' — 구단 › 스태프: 수석코치(경기 전 조언 · 2단계부터 전술 이해도 +1), 피지오(부상 기간 −8%/단계 · 재발 위험 기간 단축), 스카우트(매주 추천 선수). 고용비 '+FM_STAFF_COST.slice(1).map(fmMoney).join(' · ')+', 급여는 공식 경기마다.'])
     + gdH('리그')+gdUL([gdB('슈퍼컵')+' — 시즌 2부터 개막전: 지난 시즌 리그 우승 vs 컵 우승(같으면 리그 2위). 시즌 3일째까지 감독이 치르고, 지나면 코치가 치릅니다. 우승 상금 '+fmMoney(FMR.sc_w)+'.', gdB('라이벌 더비')+' — 구단 › 재정에서 라이벌 감독 구단을 고릅니다(안 고르면 지난 시즌 순위가 가장 가까운 감독). 더비에서 홈 관중 수입 +50%, 이기면 승리 수당 한 번 더.', gdB('주간 리그 신문')+' — 홈 › 이번 주 리그 신문: 최고의 경기 · 순위 · 오피셜 · 득점 · 부상 소식. 이미지로 카톡에 공유.', gdB('관전')+' — 다른 감독이 경기 중이면 홈에 「지금 경기 중」이 뜹니다. 눌러서 점수 · 주요 장면을 보고 응원을 보내면 상대 화면에 뜹니다.', gdB('감독 체크리스트')+' — 홈에서 놓치기 쉬운 할 일(역할 · 키커 · 훈련 · 재계약 · 급여 예산 · 스태프)을 알려 줍니다.']); };
-  if(typeof GD_WORDS!=='undefined') GD_WORDS.push(['예상 승률','경기 준비 창. 지금 선발 · 컨디션으로 30번 미리 돌린 승 · 무 · 패 확률','v12'],['경기 해설','결과 창. 기대 득점(xG) · 점유율로 이긴 · 진 이유를 한 줄로','v12'],['경기 감각','공식 경기에 뛰면 오르고 하루 4씩 떨어지는 0~100. 낮으면 경기력 조금 하락','v12'],['역할 약속','주전 · 로테이션 · 백업 · 유망주. 못 뛰고 참는 경기 수와 급여 요구가 다름','v12'],['성격','선수 기질. 출전을 참는 정도 · 사기 흔들림 · 재계약 요구가 달라짐','v12'],['급여 상한','이사회가 정한 경기당 급여 한도. 넘는 영입 · 재계약 불가','v12'],['임대 보내기','23세 이하를 AI 구단에 보내 뛰며 성장시키기','v12'],['스태프','수석코치 · 피지오 · 스카우트. 고용비와 경기당 급여','v12'],['슈퍼컵','시즌 개막전. 리그 우승 vs 컵 우승','v12'],['더비','라이벌 감독 구단과의 공식 경기. 관중 수입 · 승리 수당 보너스','v12'],['리그 신문','최근 7일 소식 모음. 이미지 공유','v12'],['관전','다른 감독의 경기를 보며 응원 보내기','v12']); })();
+  if(typeof GD_WORDS!=='undefined') GD_WORDS.push(['예상 승률','0.13.6부터 경기 준비 창에 나오지 않습니다 — 상대는 「상대 분석 보고서 · 구단 보기」로 살펴보세요','v12'],['경기 해설','결과 창. 기대 득점(xG) · 점유율로 이긴 · 진 이유를 한 줄로','v12'],['경기 감각','공식 경기에 뛰면 오르고 하루 4씩 떨어지는 0~100. 낮으면 경기력 조금 하락','v12'],['역할 약속','주전 · 로테이션 · 백업 · 유망주. 못 뛰고 참는 경기 수와 급여 요구가 다름','v12'],['성격','선수 기질. 출전을 참는 정도 · 사기 흔들림 · 재계약 요구가 달라짐','v12'],['급여 상한','이사회가 정한 경기당 급여 한도. 넘는 영입 · 재계약 불가','v12'],['임대 보내기','23세 이하를 AI 구단에 보내 뛰며 성장시키기','v12'],['스태프','수석코치 · 피지오 · 스카우트. 고용비와 경기당 급여','v12'],['슈퍼컵','시즌 개막전. 리그 우승 vs 컵 우승','v12'],['더비','라이벌 감독 구단과의 공식 경기. 관중 수입 · 승리 수당 보너스','v12'],['리그 신문','최근 7일 소식 모음. 이미지 공유','v12'],['관전','다른 감독의 경기를 보며 응원 보내기','v12']); })();
 
 /* ── 입찰 철회 (v0.12.1): 선수 정보 · 이적시장 › 경매 ── */
 function bidxTxt(I){ return I.ok?(I.top?'지금 최고 입찰자라 위약금 '+fmMoney(I.fee)+'(입찰액의 5%)을 냅니다. 바로 아래 입찰이 최고가가 됩니다.':'이미 밀려난 입찰이라 위약금 없이 뺄 수 있습니다.'):'마감 1시간 전부터는 철회할 수 없습니다.'; }
@@ -4916,6 +5070,220 @@ var _vMarket121=vMarket; vMarket=function(){ var h=_vMarket121(); if(U.mkTab!=='
   var add='<div class="card"><div class="h">내 입찰 <small>'+L.length+'건</small></div><div class="list">'+L.map(function(a){ var I=fmBidCancelInfo(W,U.me,a.pid,now); return '<div><span class="g" onclick="playerOv(\''+a.pid+'\')" style="cursor:pointer"><b>'+E(fmBase(a.pid).n)+' <span class="tag '+(I.top?'ok':'r')+'">'+(I.top?'최고가':'밀림')+'</span></b><i>내 입찰 '+fmMoney(I.amt)+' · 마감까지 '+fm12Left(I.left)+(I.ok?(I.fee?' · 철회 위약금 '+fmMoney(I.fee):' · 철회 무료'):' · 철회 불가(1시간 전)')+'</i></span>'+(I.ok?'<button class="btn sm" onclick="bidxGo(\''+a.pid+'\')">철회</button>':'')+'</div>'; }).join('')+'</div><p class="note" style="margin:6px 0 0">마감 1시간 전까지 철회할 수 있습니다. 최고 입찰자면 위약금 5%(최소 0.5억), 이미 밀려난 입찰은 무료.</p></div>';
   var k=h.indexOf('<div class="card">'); return k>=0?h.slice(0,k)+add+h.slice(k):h+add; };
 if(typeof GD_WORDS!=='undefined') GD_WORDS.push(['입찰 철회','마감 1시간 전까지 내 입찰 빼기. 최고 입찰자면 위약금 5%(최소 0.5억), 밀려난 입찰은 무료','market']);
+
+/* ───────── 구단 현황 (v0.13.5): 구단 탭 첫 화면 — 챙길 일 · 대회 · 선수 관리 · 재정 · 이적시장을 한 페이지에 ─────────
+   읽기 전용 요약 화면. 각 줄을 누르면 그 일을 하는 화면(선수 상세 · 경기 준비 · 이적시장 탭 …)으로 간다 */
+function stA(js){ return ' onclick="'+js+'"'; }
+function stRow(o){ var t=o.act?'button':'div'; return '<'+t+(o.act?stA(o.act):'')+(o.cls?' class="'+o.cls+'"':'')+'>'+(o.dot?'<i class="st-dot '+o.dot+'"></i>':'')+'<span class="g"><b>'+o.b+'</b>'+(o.i?'<i>'+o.i+'</i>':'')+'</span>'+(o.r||'')+(o.act?'<em class="st-go">›</em>':'')+'</'+t+'>'; }
+function stTag(cls, t){ return '<span class="tag'+(cls?' '+cls:'')+'">'+t+'</span>'; }
+function stSh(t, s){ return '<div class="st-sh">'+t+(s?' <span>'+s+'</span>':'')+'</div>'; }
+function stPl(id){ return "playerOv('"+id+"')"; }
+function stPosN(p){ return E(p.n)+' <small class="st-pos">'+p.pos[0]+' · '+Math.round(p.ca)+'</small>'; }
+
+/* 출전 시간: 몇 경기 안에 뛰어야 불만이 없는지 (v0.12 출전 불만 규칙 그대로 — 30분 이상 뛰어야 '뛴 경기') */
+function stPT(W, me, p, now){ var d=p.d||{};
+  if(d.loan) return {k:9, cls:'', tag:'임대', i:'임대로 데려온 선수는 출전 불만이 없습니다'};
+  var sr=fmSrOf(W,me,p,now), pat=fmPatience(W,me,p,now), pt=d.pt||0, srN=FM_SR[sr][0], base=srN+' 약속 · '+(pt?'공식 경기 '+pt+'번 연속 못 뜀':'최근 공식 경기에 뜀');
+  if(d.req) return {k:0, s:-9, cls:'r', tag:'이적 요청', i:base+' — 선수 상세에서 대화하거나 판매를 고려하세요'};
+  if(d.prom){ var need=Math.max(0,d.prom.need-d.prom.got); return {k:need>=d.prom.left?0:1, s:d.prom.left-need, cls:'b', tag:'약속 '+need+'번 더', i:'출전 약속 — 남은 공식 경기 '+d.prom.left+'번 중 '+need+'번 더 30분 이상 (못 지키면 이적 요청)'}; }
+  if(d.cp){ var lr=Math.max(1,pat+3-pt); return {k:1, s:lr-5, cls:'y', tag:'출전 불만', i:base+' — '+(lr<=1?'다음 공식 경기에도 못 뛰면':'공식 경기 '+lr+'번 더 못 뛰면')+' 이적을 요청합니다'}; }
+  var sl=Math.max(1, pat-pt);
+  if(p.inj) return {k:5, s:sl+20, cls:'', tag:'부상 중', i:base+' · 부상 중에는 세지 않습니다'};
+  return {k:sl<=1?2:(sl<=2?3:6), s:sl, cls:sl<=1?'r':(sl<=2?'y':''), tag:sl<=1?'다음 경기 출전':sl+'경기 안에', i:base+' · '+(sl<=1?'다음 공식 경기에 못 뛰면 불만':'다음 공식 경기 '+sl+'번 안에 한 번은 뛰어야 불만 없음')+' ('+pat+'번까지 참음)'}; }
+
+/* 대회별 현황 */
+function stComps(W, me, now){ var out=[], T=fmTable(W), my=T.findIndex(function(t){ return t.cid===me; }), t=T[my]||{p:0,w:0,d:0,l:0,pts:0}, nx=fmNextFx(W,me), oth=nxOther(W);
+  var pp=T.map(function(x){ return {cid:x.cid, v:x.p?x.pts/x.p:0}; }).sort(function(a,b){ return b.v-a.v; }), ppR=pp.findIndex(function(x){ return x.cid===me; })+1, left=fmFixtures(W).filter(function(f){ return (f.h===me||f.a===me) && !fmRes(W,f.fid); }).length, gl=fmGoal(W,me,now), dl=(W.world.sAt||0)+(W.world.set.days||21)*86400000;
+  var op=nx?W.clubs[nx.h===me?nx.a:nx.h]:null;
+  out.push({k:'L', nm:'리그', st:(my+1)+'위 · '+t.p+'경기 '+t.w+'승 '+t.d+'무 '+t.l+'패 · 승점 '+t.pts, sub:'경기당 승점 '+(t.p?(t.pts/t.p).toFixed(2):'-')+(t.p?' (리그 '+ppR+'위)':'')+' · 남은 '+left+'경기 · 이사회 목표 '+gl.rank+'위 이내 '+(my+1<=gl.rank?'달성 중':'미달')+' · 마감 '+fm12Fmt(dl),
+    nx:op?{t:'다음 '+(nx.x?'추가 경기':(nx.r+1)+'라운드')+' — vs '+E(op.nm)+' ('+(nx.h===me?'홈':'원정')+')'+stTp(W,op.id), act:"preMatch('L','"+nx.fid+"')", rdy:true}:null, act:"U.sub='tb';go('match')"});
+  if(fmCLOn(W)){ var C=fmCL(W), rk=C?C.rk[me]:null, e=oth.filter(function(o){ return o.k==='E'; })[0];
+    if(rk==null) out.push({k:'E', nm:'챔피언스리그', st:'이번 시즌 불참', sub:'리그가 12구단을 넘으면 지난 시즌 12위 이내 구단이 나갑니다', act:"U.sub='cl';go('match')"});
+    else { var ct=C.T[rk], out1=false, stg='';
+      if(C.lpDone) FM_CL_ST.forEach(function(s){ C.ko[s].forEach(function(x){ if(x.hi===me||x.lo===me){ stg=FM_CL_KR[s]; if(x.win && x.win!==me) out1=true; } }); });
+      var st=C.champ===me?'우승!':(out1?stg+' 탈락':(C.lpDone?(stg?stg+' 진출':(rk<12?'토너먼트 대기':'리그 페이즈 탈락')):'리그 페이즈 '+(rk+1)+'위 / '+C.T.length+' · '+ct.p+'경기 승점 '+ct.pts));
+      if(C.lpDone && rk>=12 && !stg) out1=true;
+      out.push({k:'E', nm:'챔피언스리그', st:st, sub:(C.lpDone?'':(rk<4?'지금 순위면 8강 직행':(rk<12?'지금 순위면 플레이오프':'지금 순위면 탈락권 (13위 이하)'))+' · ')+'지금까지 상금 '+fmMoney(fmCLPrize(W,me))+' (시즌 끝 지급)',
+        nx:e?{t:e.rdy?e.st+' — vs '+E(clubNm(e.h===me?e.a:e.h))+' · 마감 '+fm12Fmt(e.due)+stTp(W,e.h===me?e.a:e.h):e.st+' — 상대 미정 ('+e.wait+')', act:e.rdy?"preMatch('E','"+e.fid+"')":'', rdy:e.rdy, hot:e.rdy && e.due && e.due-now<86400000}:null, act:"U.sub='cl';go('match')", done:out1||C.champ===me}); } }
+  var cup=fmCup(W), last=null; cup.forEach(function(rd,r){ rd.forEach(function(x){ if(x.h===me||x.a===me) last={t:x, r:r}; }); });
+  if(last){ var x=last.t, nm=fmCupName(cup,last.r), cu=oth.filter(function(o){ return o.k==='C' && o.comp==='컵'; })[0], won=x.win===me, fin=last.r===cup.length-1;
+    out.push({k:'C', nm:'컵', st:won&&fin?'우승!':(x.win&&!won?nm+' 탈락':(x.bye&&won?nm+' 부전승':nm+(x.res?' 통과':' 진행 중'))), sub:'우승 '+fmMoney(FMR.cup_w)+' · 준우승 '+fmMoney(FMR.cup_r)+' · 단판 (비기면 연장 · 승부차기)',
+      nx:cu?{t:cu.rdy?cu.st+' — vs '+E(clubNm(cu.h===me?cu.a:cu.h))+' ('+(cu.h===me?'홈':'원정')+')'+stTp(W,cu.h===me?cu.a:cu.h):cu.st+' — '+(cu.h||cu.a?'상대 미정':'추첨 대기')+' ('+cu.wait+')', act:cu.rdy?"preMatch('C','"+cu.fid+"')":'', rdy:cu.rdy}:null, act:"U.sub='cup';go('match')", done:!!(x.win&&!won)||(won&&fin)}); }
+  else out.push({k:'C', nm:'컵', st:'이번 시즌 불참', sub:'시즌 도중 합류한 구단은 다음 시즌부터 나갑니다', act:"U.sub='cup';go('match')"});
+  var sc=oth.filter(function(o){ return o.fid==='S0'; })[0], S=typeof fmSuper==='function'?fmSuper(W):null;
+  if(S && (S.h===me||S.a===me)) out.push({k:'S', nm:'슈퍼컵', st:S.res?((S.res.win===0?S.res.h:S.res.a)===me?'우승!':'준우승'):'개막전 대기', sub:'우승 상금 '+fmMoney(FMR.sc_w), nx:sc?{t:'vs '+E(clubNm(sc.h===me?sc.a:sc.h))+' · 마감 '+fm12Fmt(sc.due), act:"preMatch('C','S0')", rdy:true, hot:sc.due-now<86400000}:null, act:"U.sub='cup';go('match')", done:!!S.res});
+  return out; }
+function stTp(W, vs){ try{ var t=typeof fmTpFor==='function'?fmTpFor(ME(), vs):null; return t?' · 전술 「'+E(t.nm)+'」':''; }catch(e){ return ''; } }      /* v0.14 상대별 프리셋 */
+function stForm(W, me){ var rr=(W.res&&W.res.r)||{}, L=[]; for(var f in rr){ var x=rr[f]; if(x && (x.h===me||x.a===me)) L.push(Object.assign({fid:f}, x)); } return L.sort(function(a,b){ return b.at-a.at; }).slice(0,5); }
+
+/* 이적 시장: AI 구매 상태 한 줄 */
+function stAib(W, me, pid, now){ var I=null; try{ I=fmAibInfo(W,me,pid,now); }catch(e){} if(!I) return '';
+  var w={price:'AI는 안 삼 — 가치의 1.1배('+fmMoney(I.cap)+')보다 비쌈', bkprice:'AI는 백업으로만 원함 — '+fmMoney(I.bkc||0)+' 이하면 삼', nobody:'지금 이 선수를 원하는 AI 구단이 없음', closed:'이적시장이 열리면 AI 구매 계산'+(I.next?' ('+fm12Fmt(I.next)+')':''), auction:'감독 경매가 진행 중 — 경매가 먼저', squad:'선수단 최소 인원이라 AI 구매 보류', match:'경기가 끝나면 AI 구매 계산', noat:'곧 AI 구매 시각이 정해짐', loan:''}[I.why];
+  return w!=null?w:'AI 구단이 늦어도 '+fm12Fmt(I.hi)+'까지 사 갈 예정'; }
+
+function vStatus(){ var W=WW(), c=ME(), me=U.me, now=NOW(); if(!c) return '';
+  if(!(c.seen&&c.seen.wage)) setTimeout(function(){ FMS.commit(myPatch({seen:{wage:1}})).catch(function(){}); }, 50);      /* 급여 예산이 이 화면에도 보이므로 체크리스트 「급여 예산 확인」 완료 */
+  var sq=fmSquad(W,me,now), los=fmLoOut(W,me), by={}; sq.forEach(function(p){ by[p.id]=p; });
+  var T=fmTable(W), my=T.findIndex(function(t){ return t.cid===me; }), tk=fmTk(W,me,now), cap=fmWageCap(W,me), wn=fmWageNow(W,me,now), bud=fmBudget(c), com=fmCommitted(W,me), win=fmWindow(W,now);
+  var au=fmAuctions(W,true), myB=au.filter(function(a){ return a.b[me]; }), mySel=au.filter(function(a){ return a.sel===me; }), ofs=fmOffers(W,me,now), trs=fmTrades(W,me,now), scs=fmScouting(W,me,now), rqs=fmRqs(W,now).filter(function(r){ return r.by===me; });
+  var pts=sq.map(function(p){ return {p:p, x:stPT(W,me,p,now)}; }).sort(function(a,b){ return a.x.k-b.x.k || (a.x.s||0)-(b.x.s||0) || b.p.ca-a.p.ca; });
+  var inj=sq.filter(function(p){ return p.inj; }).sort(function(a,b){ return a.inj-b.inj; }), sus=sq.filter(function(p){ return p.sus && !p.inj; }), rec=sq.filter(function(p){ return p.rec; }), lowC=sq.filter(function(p){ return !p.inj && p.cond<75; });
+  var exp=sq.filter(function(p){ return p.ct<=1 && !p.d.loan; }).sort(function(a,b){ return b.ca-a.ca; }), ct2=sq.filter(function(p){ return p.ct===2 && !p.d.loan; }).length, amb=sq.filter(function(p){ return p.d.amb>0; }), lin=sq.filter(function(p){ return p.d.loan; }), lst=sq.filter(function(p){ return p.ask>0; });
+  var xiBad=(c.xi||[]).filter(function(id){ var p=id&&by[id]; return id && (!p || p.inj || p.sus); }), plan=fmPlan(W,me,now,false).filter(function(g){ return g.short>0; }), nxo=nxOther(W), nxL=fmNextFx(W,me);
+
+  /* ── 지금 챙길 일 ── */
+  var td=[], add=function(lv, b, i, act){ td.push({lv:lv, b:b, i:i, act:act}); };
+  nxo.forEach(function(o){ if(o.rdy && o.due && o.due-now<86400000) add('r', o.comp+' '+o.st+' — 마감 임박', '마감 '+fm12Fmt(o.due)+' · 지나면 코치가 저장된 전술로 치릅니다', "preMatch('"+o.k+"','"+o.fid+"')"); });
+  if(xiBad.length) add('r', '선발 명단에 뛸 수 없는 선수 '+xiBad.length+'명', xiBad.map(function(id){ var p=by[id]; return p?E(p.n)+(p.inj?' (부상)':' (징계)'):'떠난 선수'; }).join(', ')+' — 전술에서 바꾸세요', "go('tac')");
+  pts.forEach(function(o){ if(o.x.k<=2) add(o.x.k===0?'r':'y', E(o.p.n)+' — '+o.x.tag, o.x.i, stPl(o.p.id)); });
+  if(tk.n>=tk.cap && (nxL || nxo.some(function(o){ return o.rdy; }))) add('y', '경기권이 가득 찼습니다 ('+tk.n+'/'+tk.cap+')', '더 모아도 충전되지 않습니다 — 공식 경기를 치르세요', "go('home')");
+  if(cap && wn>cap*0.9) add(wn>cap?'r':'y', '급여 예산 '+(wn>cap?'초과':'90% 넘음')+' — '+fmPay(wn)+' / '+fmPay(cap), '급여가 늘어나는 영입 · 재계약이 막힐 수 있습니다', "U.clTab='fin';R()");
+  myB.forEach(function(a){ if(!(a.top && a.top.cid===me)) add('y', E(fmBase(a.pid).n)+' 경매 — 입찰이 밀렸습니다', '최고 '+fmMoney(a.top.amt)+' · 내 입찰 '+fmMoney(a.b[me][0])+' · '+left(a.end), stPl(a.pid)); });
+  if(ofs.length) add('b', 'AI 구단 영입 제안 '+ofs.length+'건', '오늘 자정까지 — 수락하면 바로 이적', "U.mkTab='of';go('market')");
+  trs.filter(function(t){ return t.to===me; }).forEach(function(t){ add('b', E(clubNm(t.from))+'의 트레이드 제안', '48시간 안에 수락 · 거절', "U.mkTab='of';go('market')"); });
+  amb.forEach(function(p){ add(p.d.ambR?'r':'y', E(p.n)+' — 구단 수준에 실망'+(p.d.ambR?' (재계약 거부)':''), '챔스 · 상위권 조건을 시즌 끝까지 갖추면 풀립니다', stPl(p.id)); });
+  plan.forEach(function(g){ add('y', g.n+' '+g.list.length+'/'+g.need+'명 — '+g.short+'명 부족', '부상 · 징계가 겹치면 다른 자리 선수가 메웁니다', "U.sqMode='plan';go('squad')"); });
+  if(exp.length) add('b', '이번 시즌 끝 계약 만료 '+exp.length+'명', exp.slice(0,4).map(function(p){ return E(p.n); }).join(', ')+(exp.length>4?' 외':'')+' — 재계약하지 않으면 떠납니다', "U.sqSort='ct';go('squad')");
+  if(sq.length+los.length>=FM_SQ_MAX-1) add('y', '선수단 '+(sq.length+los.length)+'/'+FM_SQ_MAX+'명 — 거의 가득', '임대 보낸 선수도 포함됩니다. 영입하려면 자리를 비우세요', "go('squad')");
+  var tdH=td.length?'<div class="list st-l">'+td.slice(0,12).map(function(x){ return stRow({dot:x.lv, b:x.b, i:x.i, act:x.act}); }).join('')+'</div>'+(td.length>12?'<p class="note" style="margin:6px 0 0">외 '+(td.length-12)+'건 — 아래 각 항목에서 확인하세요</p>':''):'<div class="empty">지금 급하게 챙길 일은 없습니다</div>';
+
+  /* ── 상단 요약 ── */
+  var kpi='<div class="kv st4"><div><b>'+(my+1)+'<span class="st-u">/'+T.length+'</span></b><i>리그 순위</i></div><div><b>'+fmMoney(Math.max(0,bud-com))+'</b><i>쓸 수 있는 예산</i></div><div><b>'+(cap?Math.round(wn/cap*100)+'%':'-')+'</b><i>급여 예산 사용</i></div><div><b>'+tk.n+'<span class="st-u">/'+tk.cap+'</span></b><i>경기권'+(tk.n<tk.cap?' · '+dur(tk.next)+' 뒤 +1':'')+'</i></div></div>';
+
+  /* ── 경기 현황 ── */
+  var cps=stComps(W,me,now), fm=stForm(W,me);
+  var gm='<div class="card"><div class="h">경기 현황 <small>ALL COMPETITIONS</small></div>'+cps.map(function(o){ var n=o.nx;
+      return '<div class="st-cp'+(o.done?' done':'')+'"><button class="st-cph"'+stA(o.act)+'><em>'+o.nm+'</em><b>'+o.st+'</b><span>›</span></button><p>'+o.sub+'</p>'+(n?(n.act?'<button class="st-nx'+(n.hot?' hot':'')+'"'+stA(n.act)+'><span>'+n.t+(n.hot?' '+stTag('r','마감 임박'):'')+'</span><b>경기 준비</b></button>':'<div class="st-nx wait"><span>'+n.t+'</span><b>대기</b></div>'):'')+'</div>'; }).join('')
+    + '<div class="st-form"><span>최근 '+fm.length+'경기</span>'+(fm.length?fm.map(function(x){ return '<button'+stA("resOv('"+x.fid+"')")+'>'+resTag(x,me)+'</button>'; }).join(''):'<i>아직 치른 공식 경기가 없습니다</i>')+'</div></div>';
+
+  /* ── 선수 관리 ── */
+  var ptShow=U.stPT?pts:pts.filter(function(o){ return o.x.k<=3; }), ptOk=pts.length-pts.filter(function(o){ return o.x.k<=3; }).length;
+  var pm='<div class="card"><div class="h">선수 관리 <small>SQUAD</small><span class="sp"></span><button onclick="go(\'squad\')">선수단 ›</button></div>'
+    + '<div class="kv st4"><div><b>'+(sq.length+los.length)+'<span class="st-u">/'+FM_SQ_MAX+'</span></b><i>선수단'+(los.length?' · 임대 보냄 '+los.length:'')+'</i></div><div><b>'+inj.length+'</b><i>부상</i></div><div><b>'+sus.length+'</b><i>징계</i></div><div><b>'+pts.filter(function(o){ return o.x.k<=1; }).length+'</b><i>불만 · 약속</i></div></div>'
+    + stSh('출전 시간', '30분 이상 뛰어야 「뛴 경기」 · 역할 약속과 성격에 따라 참는 경기 수가 다릅니다')
+    + (ptShow.length?'<div class="list st-l">'+ptShow.map(function(o){ return stRow({b:stPosN(o.p), i:o.x.i, r:stTag(o.x.cls, o.x.tag), act:stPl(o.p.id)}); }).join('')+'</div>':'<div class="empty">출전 시간이 급한 선수는 없습니다</div>')
+    + '<button class="btn sm w st-more" onclick="U.stPT=!U.stPT;R()">'+(U.stPT?'급한 선수만 보기':'전체 '+pts.length+'명 보기'+(ptOk?' (여유 있는 '+ptOk+'명 포함)':''))+'</button>'
+    + stSh('부상 · 징계 · 컨디션')
+    + ((inj.length||sus.length||rec.length||lowC.length)?'<div class="list st-l">'
+        + inj.map(function(p){ var I=fmInjInfo(p,now); return stRow({b:stPosN(p), i:E(I.type)+' — '+(I.g?'공식 경기 '+I.g+'경기 더 쉼 · 늦어도 '+fm12Fmt(I.end)+' 복귀':fm12Fmt(I.end)+' 복귀 예정'), r:stTag('r', injShort(p)), act:stPl(p.id)}); }).join('')
+        + sus.map(function(p){ return stRow({b:stPosN(p), i:'퇴장 징계 — 다음 리그 경기 1번 출전 정지', r:stTag('r','징계'), act:stPl(p.id)}); }).join('')
+        + rec.map(function(p){ return stRow({b:stPosN(p), i:'부상에서 막 복귀 — '+(p.d.injR!=null?'공식 경기 '+p.d.injR+'번':'며칠')+' 동안 재부상 위험이 높습니다', r:stTag('y','재부상 주의'), act:stPl(p.id)}); }).join('')
+        + lowC.sort(function(a,b){ return a.cond-b.cond; }).slice(0,6).map(function(p){ return stRow({b:stPosN(p), i:'컨디션 '+Math.round(p.cond)+'% · 경기 감각 '+p.sp+((c.xi||[]).indexOf(p.id)>=0?' · 지금 선발 명단':''), r:stTag((c.xi||[]).indexOf(p.id)>=0?'y':'', '컨디션 '+Math.round(p.cond)+'%'), act:stPl(p.id)}); }).join('')
+        + '</div>':'<div class="empty">부상 · 징계 · 지친 선수가 없습니다</div>')
+    + stSh('계약 · 만족도', ct2?'다음 시즌 끝 만료 '+ct2+'명':'')
+    + ((exp.length||amb.length)?'<div class="list st-l">'
+        + exp.map(function(p){ return stRow({b:stPosN(p), i:'이번 시즌 끝 계약 만료 · 경기당 '+fmPay(p.w)+' · '+p.age+'세'+(p.d.ambR?' · 실망해서 재계약 거부':''), r:stTag(p.d.ambR?'r':'y', p.d.ambR?'재계약 거부':'재계약 필요'), act:stPl(p.id)}); }).join('')
+        + amb.filter(function(p){ return exp.indexOf(p)<0; }).map(function(p){ var AM=null; try{ AM=fmAmbCheck(W,me,p); }catch(e){} return stRow({b:stPosN(p), i:'구단 수준에 실망'+(AM?' — '+fmAmbTxt(AM):''), r:stTag(p.d.ambR?'r':'y', p.d.ambR?'이적 요청':'실망'), act:stPl(p.id)}); }).join('')
+        + '</div>':'<div class="empty">이번 시즌 끝에 만료되는 계약이 없습니다</div>')
+    + stSh('임대', '보낸 선수 최대 '+FM_LO_MAX+'명 · 데려온 선수 최대 '+(typeof FM_LOAN_MAX!=='undefined'?FM_LOAN_MAX:3)+'명')
+    + ((los.length||lin.length)?'<div class="list st-l">'
+        + los.map(function(x){ var p=fmPlayer(x.id,x.d,now,W.world.sn), sh=(x.d.lo&&x.d.lo.share)||0; return stRow({b:stPosN(p), i:'임대 보냄 → '+E(clubNm(x.at))+' ('+(sh>=0.8?'주전급':(sh>=0.5?'로테이션':'가끔 출전'))+') · 시즌 끝 복귀', r:stTag('b','임대 보냄'), act:stPl(x.id)}); }).join('')
+        + lin.map(function(p){ var L=p.d.loan||{}; return stRow({b:stPosN(p), i:'임대 영입 ← '+E(clubNm(L.from))+' · 시즌 끝 복귀'+(L.opt?' · 완전 영입 옵션 '+fmMoney(L.opt):''), r:stTag('b','임대 중'), act:stPl(p.id)}); }).join('')
+        + '</div>':'<div class="empty">임대 중인 선수가 없습니다</div>')
+    + '</div>';
+
+  /* ── 재정 ── */
+  var ins=fmInsList(c), insL=fmInsLeft(c), sw=fmStaffWage(c);
+  var fn='<div class="card"><div class="h">재정 <small>FINANCE</small><span class="sp"></span><button onclick="U.clTab=\'fin\';R()">자세히 ›</button></div><div class="list st-l">'
+    + stRow({b:'이적 예산 '+fmMoney(bud), i:'입찰에 묶인 금액 '+fmMoney(com)+' · 지금 쓸 수 있는 돈 '+fmMoney(Math.max(0,bud-com))})
+    + (cap?stRow({b:'급여 '+fmPay(wn)+' / 상한 '+fmPay(cap), i:'여유 '+fmPay(Math.max(0,cap-wn))+(sw?' · 스태프 급여 '+fmPay(sw)+' 포함':'')+' · 공식 경기마다 나감', r:v12Bar(wn/cap*100, wn>cap?'#ff5a78':(wn>cap*.9?'#e8bd50':'#46c882'))}):'')
+    + (insL?stRow({b:'남은 분할 이적료 '+fmMoney(insL), i:ins[0]?'다음 '+fmMoney(ins[0].amt)+' · '+fm12Fmt(ins[0].at)+' ('+ins[0].n+'회차)':'', r:stTag('y', '남은 '+ins.length+'회')}):'')
+    + stRow({b:'선수단 가치 '+fmMoney(sq.reduce(function(a,p){ return a+fmValue(p); },0)), i:'시설 — 훈련장 '+fmFac(c,'tr')+' · 유스 '+fmFac(c,'yt')+' · 경기장 '+fmFac(c,'st')+' · 의료 '+fmFac(c,'md')+'단계', act:"U.clTab='fac';R()"})
+    + '</div></div>';
+
+  /* ── 이적시장 ── */
+  var wnT=win.open?'<b>'+(win.dd?'데드라인 데이':win.nm+' 열림')+'</b><span>'+fm12Fmt(win.end)+' 마감 · '+fm12Left(win.end-now)+' 남음</span>':'<b>이적시장 닫힘</b><span>'+(win.next?win.nm+' '+fm12Fmt(win.next)+' 열림':E(win.nm))+' · 자유계약 · 유스는 언제든</span>';
+  var mk='<div class="card"><div class="h">이적시장 <small>TRANSFERS</small><span class="sp"></span><button onclick="go(\'market\')">이적시장 ›</button></div>'
+    + '<div class="win '+(win.open?(win.dd?'dd':'on'):'off')+'">'+wnT+'</div>'
+    + stSh('내 입찰', myB.length?myB.length+'건 · 묶인 금액 '+fmMoney(com):'')
+    + (myB.length?'<div class="list st-l">'+myB.map(function(a){ var lead=a.top&&a.top.cid===me; return stRow({b:E(fmBase(a.pid).n), i:'내 입찰 '+fmMoney(a.b[me][0])+' · 최고 '+fmMoney(a.top.amt)+' · '+left(a.end), r:stTag(lead?'ok':'r', lead?'최고가':'밀림'), act:stPl(a.pid)}); }).join('')+'</div>':'<div class="empty">진행 중인 입찰이 없습니다</div>')
+    + stSh('판매', '판매 등록 '+lst.length+'명'+(mySel.length?' · 경매 '+mySel.length+'건':''))
+    + ((lst.length||mySel.length)?'<div class="list st-l">'
+        + mySel.map(function(a){ return stRow({b:E(fmBase(a.pid).n)+' 경매', i:(a.top?'최고 '+fmMoney(a.top.amt)+' ('+E(clubNm(a.top.cid))+')':'입찰 없음')+' · '+left(a.end), r:stTag('ok','경매 중'), act:stPl(a.pid)}); }).join('')
+        + lst.filter(function(p){ return !mySel.some(function(a){ return a.pid===p.id; }); }).map(function(p){ return stRow({b:stPosN(p), i:stAib(W,me,p.id,now)||'다른 감독의 입찰을 기다리는 중', r:stTag('y', fmMoney(p.ask)), act:stPl(p.id)}); }).join('')
+        + '</div>':'<div class="empty">판매 등록한 선수가 없습니다</div>')
+    + stSh('제안 · 트레이드 · 스카우트 · 구해요')
+    + '<div class="list st-l">'
+    + stRow({b:'AI 구단 영입 제안 '+ofs.length+'건', i:ofs.length?ofs.map(function(o){ return E(fmBase(o.pid).n)+' '+fmMoney(o.amt); }).join(', '):(win.open?'오늘은 들어온 제안이 없습니다':'이적시장이 열리면 들어옵니다'), r:ofs.length?stTag('b','확인'):'', act:"U.mkTab='of';go('market')"})
+    + stRow({b:'트레이드 '+trs.length+'건', i:trs.length?trs.map(function(t){ return t.to===me?E(clubNm(t.from))+'이(가) 제안':E(clubNm(t.to))+'에 제안함'; }).join(', '):'진행 중인 트레이드가 없습니다', r:trs.some(function(t){ return t.to===me; })?stTag('b','답장 필요'):'', act:"U.mkTab='of';go('market')"})
+    + stRow({b:'스카우트 '+scs.filter(function(s){ return !s.done; }).length+'명 진행 중', i:scs.length?scs.slice(0,4).map(function(s){ return E(fmBase(s.pid).n)+(s.done?' (완료)':' ('+fm12Left(s.t-now)+')'); }).join(', '):'보낸 스카우트가 없습니다', act:"U.mkTab='sc';go('market')"})
+    + stRow({b:'구해요 글 '+rqs.length+'건', i:rqs.length?rqs.map(function(r){ var n=0; try{ n=fmRpList(W,r.id).length; }catch(e){} return r.pos+' · 답장 '+n+'건'; }).join(', '):'올린 글이 없습니다', act:"U.mkTab='rq';go('market')"})
+    + '</div></div>';
+
+  return kpi+'<div class="grid g2 st-pg"><div><div class="card st-todo"><div class="h">지금 챙길 일 <small>TO DO</small><span class="sp"></span><span class="note">'+td.length+'건</span></div>'+tdH+'</div>'+gm+pm+'</div><div>'+fn+mk+'</div></div>'; }
+
+/* 구단 탭: 「구단 현황」을 첫 탭(기본)으로 */
+var _vClubSt=vClub; vClub=function(){ if(!U.me) return _vClubSt();
+  var st=!U.clTab || U.clTab==='st', keep=U.clTab; if(st) U.clTab='fin'; var h=_vClubSt(); U.clTab=keep;
+  var bar='<button class="'+(st?'on':'')+'" onclick="U.clTab=\'st\';R()">구단 현황</button>', k=h.indexOf('<div class="tabs">');
+  if(k<0) return h; var ke=k+'<div class="tabs">'.length; if(st){ var e=h.indexOf('</div>', ke), tabs=h.slice(k, e).replace(/class="on"/g,'class=""'); return tabs.slice(0,'<div class="tabs">'.length)+bar+tabs.slice('<div class="tabs">'.length)+'</div>'+vStatus(); }
+  return h.slice(0,ke)+bar+h.slice(ke); };
+
+/* ───────── v0.14 화면: 전술 프리셋 · 상대별 자동 적용 · 선발 추천 ───────── */
+function tpCur(){ var c=ME(); return (c && U.tpE && fmTpOf(c, U.tpE))?U.tpE:''; }
+function tpRun(r, ok){ if(r.err){ toast(r.err); return Promise.resolve(false); } return save(r.patches).then(function(){ if(ok) toast(ok); R(); return true; }); }
+function tpEdit(id){ U.tpE=id||''; U.sel=null; U.fe=null; R(); }
+function tpOptions(c, cur){ return '<option value="">기본 전술</option>'+fmTpList(c).map(function(t){ return '<option value="'+t.id+'" '+(cur===t.id?'selected':'')+'>'+E(t.nm)+' · '+E(fmFormNm(t.tac))+'</option>'; }).join(''); }
+function tpName(c, vs){ var t=fmTpFor(c, vs); return t?t.nm:''; }
+
+/* 전술 탭 맨 위: 프리셋 고르기(= 지금 고치는 전술) · 상대별 자동 적용 */
+function tpBar(){ var c=ME(), L=fmTpList(c), cur=tpCur(), T=cur?fmTpOf(c,cur):null, by={}; fmTpMaps(c).forEach(function(m){ (by[m.id]=by[m.id]||[]).push(m.vs); });
+  var n=fmTpMaps(c).length, chips='<div class="tp-chips"><button class="chip'+(!cur?' on':'')+'" onclick="tpEdit(\'\')">기본 전술</button>'+L.map(function(t){ return '<button class="chip'+(cur===t.id?' on':'')+'" onclick="tpEdit(\''+t.id+'\')">'+E(t.nm)+(by[t.id]?' <span class="tp-k">'+by[t.id].length+'</span>':'')+'</button>'; }).join('')+(L.length<FM_TP_MAX?'<button class="chip tp-add" onclick="tpNewOv()">＋ 새 프리셋</button>':'')+'</div>';
+  var info=T?'<p class="note tp-n">「<b>'+E(T.nm)+'</b>」 프리셋을 고치는 중 — 아래에서 바꾸는 포메이션 · 지시 · 역할 · 선발이 이 프리셋에 바로 저장됩니다. '+(by[cur]?'적용 상대: <b>'+by[cur].map(function(v){ return E(clubNm(v)); }).join(', ')+'</b>':'아직 적용한 상대가 없습니다')+'</p><div class="tp-act"><button class="btn sm" onclick="tpRenameOv()">이름 바꾸기</button><button class="btn sm" onclick="tpLoadGo()">기본 전술에 복사</button><button class="btn sm tp-del" onclick="tpDelGo()">삭제</button></div>'
+    :'<p class="note tp-n"><b>기본 전술</b> — 프리셋을 정하지 않은 상대와는 모두 이 전술로 뜹니다.'+(n?' 프리셋을 쓰는 상대 '+n+'팀.':' 상대마다 다른 전술을 쓰려면 「＋ 새 프리셋」을 만들고 「상대별 자동 적용」에서 고르세요.')+'</p>';
+  return '<div class="card tp-card'+(T?' on':'')+'"><div class="h">전술 프리셋 <small>PRESETS</small><span class="sp"></span><button onclick="tpMapOv()">상대별 자동 적용 ›</button></div>'+chips+info+'</div>'; }
+var _vTac14=vTac; vTac=function(){ var h=_vTac14(); try{ return tpBar()+h; }catch(e){ return h; } };
+
+function tpNewOv(){ var W=WW(), c=ME(); U.ov=function(){ var opp=fmLg(W).filter(function(x){ return x!==U.me; }).sort(function(a,b){ return (W.clubs[a].ai?1:0)-(W.clubs[b].ai?1:0); });
+    return sheet('<div class="h">새 전술 프리셋</div><p class="note" style="margin:0 0 10px">전술(포메이션 · 지시 · 역할 · 키커 · 선발 · 교체 명단)을 복사해 이름을 붙여 둡니다. 만든 뒤 전술 탭에서 고치고, 쓸 상대를 정하면 그 상대와의 모든 경기에 자동으로 적용됩니다. 최대 '+FM_TP_MAX+'개.</p>'
+      + '<label class="fld"><span>이름 ('+FM_TP_NM+'자까지)</span><input id="tpNm" maxlength="'+FM_TP_NM+'" placeholder="예: 강팀용, 매가전, 역습"></label>'
+      + '<label class="fld"><span>복사할 전술</span><select id="tpSrc">'+tpOptions(c, tpCur())+'</select></label>'
+      + '<label class="fld"><span>바로 적용할 상대 (선택)</span><select id="tpVs"><option value="">나중에 정하기</option>'+opp.map(function(x){ var o=W.clubs[x]; return '<option value="'+x+'">'+E(o.nm)+(o.ai?'':' · '+E(o.mgr.n)+' 감독')+'</option>'; }).join('')+'</select></label>'
+      + '<button class="btn pri w" onclick="tpNewGo()">만들기</button>'); }; R(); }
+function tpNewGo(){ var nm=(document.getElementById('tpNm')||{}).value, src=(document.getElementById('tpSrc')||{}).value||'', vs=(document.getElementById('tpVs')||{}).value||'', now=NOW(), r=fmTpNew(WW(), U.me, nm, src, now); if(r.err) return toast(r.err);
+  var ps=r.patches; if(vs){ var m=fmTpMap(WW(), U.me, vs, ''); if(!m.err){ var q={tpo:{}}; q.tpo[vs]=r.id; ps=ps.concat(myPatch(q)); } }
+  save(ps).then(function(){ U.tpE=r.id; U.ov=null; U.sel=null; toast('「'+String(nm).trim()+'」 프리셋을 만들었습니다 — 지금부터 이 프리셋을 고칩니다'+(vs?' · '+clubNm(vs)+'전에 적용':'')); if(U.tab!=='tac') go('tac'); else R(); }); }
+function tpRenameOv(){ var t=fmTpOf(ME(), tpCur()); if(!t) return; U.ov=function(){ return sheet('<div class="h">프리셋 이름 바꾸기</div><label class="fld"><span>이름 ('+FM_TP_NM+'자까지)</span><input id="tpNm" maxlength="'+FM_TP_NM+'" value="'+E(t.nm)+'"></label><button class="btn pri w" onclick="tpRenameGo()">바꾸기</button>'); }; R(); }
+function tpRenameGo(){ var id=tpCur(), nm=(document.getElementById('tpNm')||{}).value; tpRun(fmTpRename(WW(), U.me, id, nm), '이름을 바꿨습니다').then(function(ok){ if(ok){ U.ov=null; R(); } }); }
+function tpLoadGo(){ var t=fmTpOf(ME(), tpCur()); if(!t || !confirm('기본 전술을 「'+t.nm+'」 프리셋과 같게 바꿀까요? (프리셋을 정하지 않은 모든 상대에게 적용)')) return; tpRun(fmTpLoad(WW(), U.me, t.id), '기본 전술에 복사했습니다'); }
+function tpDelGo(){ var t=fmTpOf(ME(), tpCur()); if(!t || !confirm('「'+t.nm+'」 프리셋을 지울까요? 이 프리셋을 쓰던 상대는 기본 전술로 뜁니다.')) return; tpRun(fmTpDel(WW(), U.me, t.id), '프리셋을 지웠습니다').then(function(ok){ if(ok){ U.tpE=''; R(); } }); }
+function tpMapGo(vs, id, quiet){ tpRun(fmTpMap(WW(), U.me, vs, id), quiet?'':(clubNm(vs)+'전 — '+(id?'「'+fmTpOf(ME(),id).nm+'」':'기본 전술'))); }
+
+/* 상대별 자동 적용 */
+function tpMapOv(){ U.ov=function(){ var W=WW(), c=ME(), L=fmTpList(c), T=fmTable(W), rk={}; T.forEach(function(t,i){ rk[t.cid]=i; });
+    var lg=fmLg(W).filter(function(x){ return x!==U.me; }).sort(function(a,b){ return (W.clubs[a].ai?1:0)-(W.clubs[b].ai?1:0) || (rk[a]||0)-(rk[b]||0); }), xs=[];
+    try{ var C=fmCLOn(W)?fmCL(W):null; if(C && C.rk[U.me]!=null) xs=C.T.map(function(t){ return t.cid; }).filter(function(x){ return W.clubs[x] && W.clubs[x].virt; }); }catch(e){}
+    var row=function(x){ var o=W.clubs[x], cur=(c.tpo||{})[x]||''; if(cur && !fmTpOf(c,cur)) cur=''; return '<div>'+crest(o)+'<span class="g"><b>'+E(o.nm)+'</b><i>'+(o.virt?'챔스 해외 구단':(o.ai?'AI 구단 · '+((rk[x]||0)+1)+'위':E(o.mgr.n)+' 감독 · '+((rk[x]||0)+1)+'위'))+'</i></span><select class="tp-sel'+(cur?' on':'')+'" onchange="tpMapGo(\''+x+'\',this.value,1)">'+tpOptions(c, cur)+'</select></div>'; };
+    if(!L.length) return sheet('<div class="h">상대별 자동 적용</div><p class="note">아직 프리셋이 없습니다. 먼저 프리셋을 만들고(포메이션 · 지시 · 선발을 상대에 맞게 고쳐 둔 전술), 여기서 상대마다 골라 두세요.</p><button class="btn pri w" onclick="tpNewOv()">＋ 새 프리셋 만들기</button>');
+    return sheet('<div class="h">상대별 자동 적용</div><p class="note" style="margin:0 0 8px">상대마다 쓸 전술을 고르면 그 상대와의 모든 경기 — 내가 시작 · 상대 감독이 먼저 시작 · 마감 뒤 코치가 치르는 경기까지 — 에 그 프리셋(선발 포함)으로 뜹니다. 고르지 않은 상대는 기본 전술.</p>'
+      + '<div class="list tp-map">'+lg.map(row).join('')+'</div>'+(xs.length?'<div class="st-sh">챔피언스리그 해외 구단</div><div class="list tp-map">'+xs.map(row).join('')+'</div>':'')); }; R(); }
+
+/* 경기 준비 창: 이 상대에게 쓸 전술 · 선발 추천 (원정 투어는 따로 선발을 쓰므로 빼고) */
+var _preMatch14=preMatch; preMatch=function(kind, fid, opp){ _preMatch14(kind, fid, opp); var f=U.ov; if(typeof f!=='function' || kind==='T') return; var I=fxInfo(kind, fid, opp); if(!I) return; var vs=I.h===U.me?I.a:I.h; U.rotBack={kind:kind, fid:fid, opp:opp||''};
+  U.ov=function(){ var c=ME(), P=fmTpFor(c, vs), keep=U.tpE, h; U.tpE=P?P.id:''; try{ h=f(); } finally{ U.tpE=keep; } if(typeof h!=='string') return h;
+    try{ var L=fmTpList(c), id=P?P.id:'', sel='<div class="tp-pm"><span>이 상대 전술</span>'+(L.length?'<select class="tp-sel'+(P?' on':'')+'" onchange="tpMapGo(\''+vs+'\',this.value,1)">'+tpOptions(c, id)+'</select>':'<b>기본 전술</b><button class="btn sm" onclick="U.ov=null;go(\'tac\');tpNewOv()">＋ 프리셋</button>')+'</div><p class="note tp-pmn">'+(P?'「'+E(P.nm)+'」 프리셋('+E(fmFormNm(P.tac))+')으로 뜹니다 — 상대가 먼저 시작하거나 코치가 치러도 같습니다.':'기본 전술로 뜹니다. 이 상대만의 전술을 쓰려면 프리셋을 골라 두세요.')+'</p>';
+      var a='상대 분석 보고서 · 구단 보기</button>', k=h.indexOf(a); if(k>0) h=h.slice(0,k+a.length)+sel+h.slice(k+a.length);
+      var fx='<button class="btn ghost w" style="margin-top:8px" onclick="U.ov=null;go(\'tac\')">전술 · 선발 고치기</button>';
+      h=h.replace(fx, '<div class="tp-pmb"><button class="btn ghost w" onclick="rotOv(1,\''+id+'\')">선발 추천</button><button class="btn ghost w" onclick="U.ov=null;U.tpE=\''+id+'\';U.sel=null;go(\'tac\')">전술 · 선발 고치기</button></div>'); }catch(e){}
+    return h; }; R(); };
+/* 경기 시작: 프리셋으로 뛰면 한 줄 알림 */
+var _startMatch14=startMatch; startMatch=function(kind, fid, opp, quick){ try{ var I=fxInfo(kind, fid, opp); if(I && kind!=='T'){ var P=fmTpFor(ME(), I.h===U.me?I.a:I.h); if(P) toast('「'+P.nm+'」 프리셋으로 뜁니다'); } }catch(e){} return _startMatch14(kind, fid, opp, quick); };
+
+/* 가이드 용어 */
+if(typeof GD_WORDS!=='undefined') GD_WORDS.push(['전술 프리셋','이름 붙여 저장한 전술(포메이션 · 지시 · 역할 · 키커 · 선발 · 교체). 최대 '+FM_TP_MAX+'개, 전술 탭 맨 위','tac'],['상대별 자동 적용','상대 구단마다 프리셋을 정해 두면 그 상대와의 모든 경기(상대가 먼저 시작 · 코치 자동 포함)에 그 전술로 뜀','tac'],['선발 추천','컨디션 · 부상 · 징계 · 경기 감각 · 출전 불만 위험을 보고 선발 11명 · 교체 9명을 짜 주는 기능. 전술 탭 · 경기 준비 창','tac'],['마감 알림','챔스 단계 · 슈퍼컵 · 리그 마감 24시간 · 3시간 전, 밀린 경매 60분 전, 시즌 끝 계약 만료를 소식 · 휴대폰으로 알림','push'],['구단 현황','구단 탭 첫 화면. 챙길 일 · 대회 · 선수 관리 · 재정 · 이적시장을 한 페이지에','money']);
+/* 선발 추천: 지금 고치는 전술(기본 또는 프리셋)의 선발 · 교체 명단을 바꾸는 안 */
+function rotOv(back, tp){ var keep=U.tpE; if(back) U.tpE=tp||''; var L=lineup(), P=fmRotPlan(WW(), U.me, L, NOW()); if(back) U.tpE=keep;
+  U.rot={tp:L.tp, back:back?U.rotBack:null}; U.ov=function(){ var by=L.by, nm=function(id){ var p=by[id]; return p?E(luShort(p.n)):'?'; }, cd=function(id){ var p=by[id]; return p?'<i style="color:'+luCol(p.cond)+'">'+Math.round(p.cond)+'%</i>':''; };
+    var rows=P.rows.map(function(r){ return '<div class="rot-r">'+posTag(r.pos)+'<span class="g"><b>'+(r.out?nm(r.out)+' '+cd(r.out):'빈 자리')+' → '+nm(r.inn)+' '+cd(r.inn)+'</b><i>'+(r.whyOut?E(r.whyOut)+' · ':'')+E(r.why)+'</i></span></div>'; }).join('');
+    var bn=P.bench.map(function(b){ return '<li><b>'+nm(b.id)+'</b> — '+E(b.why)+'</li>'; }).join(''), lf=P.left.filter(function(x){ return !P.bench.some(function(b){ return b.id===x.id; }); }).map(function(x){ return '<li><b>'+nm(x.id)+'</b> — '+E(x.why)+'</li>'; }).join('');
+    var T=L.tp?fmTpOf(ME(), L.tp):null;
+    return sheet('<div class="h">선발 추천 <small>'+(T?E(T.nm):'기본 전술')+' · '+E(L.name)+'</small></div><p class="note" style="margin:0 0 8px">부상 · 징계 · 컨디션 · 경기 감각에 더해, 출전 약속을 지켜야 하거나 이번에도 못 뛰면 불만이 생기는 선수를 조금 더 챙긴 안입니다. 역할 · 지시는 그대로이고 선발 · 교체 명단만 바꿉니다.</p>'
+      + (rows?'<div class="rot-l">'+rows+'</div>':'<div class="empty">지금 선발이 추천과 같습니다</div>')
+      + (bn?'<div class="st-sh">교체 명단에 넣음 <span>경기 중 60분 전에 넣으면 30분 이상 → 출전으로 인정</span></div><ul class="rot-u">'+bn+'</ul>':'')
+      + (lf?'<div class="st-sh">이번에도 빠지는 선수</div><ul class="rot-u r">'+lf+'</ul>':'')
+      + '<div style="display:flex;gap:8px;margin-top:12px">'+(rows||P.bn.join()!==L.bn.join()?'<button class="btn gold w" onclick="rotGo()">추천대로 적용</button>':'')+'<button class="btn w" onclick="rotBack()">'+(U.rot.back?'경기 준비로':'닫기')+'</button></div>'); }; R(); }
+function rotGo(){ var R0=U.rot||{}, keep=U.tpE; U.tpE=R0.tp||''; var L=lineup(), P=fmRotPlan(WW(), U.me, L, NOW()); U.tpE=keep; save(lineupPatch(L, L.tac, P.xi, P.bn)).then(function(){ toast('추천 선발을 적용했습니다'+(L.tp?' — 「'+fmTpOf(ME(),L.tp).nm+'」':'')); rotBack(); }); }
+function rotBack(){ var b=U.rot&&U.rot.back; U.rot=null; if(b){ U.ov=null; preMatch(b.kind, b.fid, b.opp); } else closeOv(); }
 
 </script>
 </body>
