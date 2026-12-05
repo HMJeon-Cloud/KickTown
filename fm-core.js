@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.16.2";
+var FM_VER="0.16.3";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -854,11 +854,12 @@ function fmDemand(p){ return fmR2(fmWage(p)*(1.05+(p.mor<50?.15:0)+(p.age<=23&&p
 function fmRenewFloor(p){ return fmR2((p.w||0)*(p.ct>1?1:0.8)); }
 /* 재계약 요구 급여 (v0.12): 사기 · 바이아웃 조항 · 역할 약속(주전이면 더, 백업이면 덜) · 계약금(주면 덜) · 성격 */
 function fmRenewNeed(W, me, p, rcK, o){ o=o||{}; var RC=FM_RC[rcK||0]||FM_RC[0], sr=o.sr||fmSrOf(W,me,p,o.now||0), bk=FM_BONUS[o.bk||0]?o.bk||0:0; return fmR2(Math.max(fmDemand(p)*(p.mor>=80?.92:(p.mor>=60?1:1.1))*RC[1]*fmRenewMul(p, sr, bk), fmRenewFloor(p)*FM_BONUS[bk][1]*RC[1])); }      /* 바이아웃 조항 · 계약금을 주면 지금 급여보다 낮춰도 받아들인다 */
+/* yrs = 이번 시즌 뒤로 더 뛸 시즌 수 (v0.16.3: 예전엔 이번 시즌을 포함해 세어 남은 계약 1시즌 선수의 「1시즌 재계약」이 아무것도 늘리지 않았다) → ct = yrs + 1 */
 function fmRenew(W, me, pid, yrs, wage, rcK, o){ o=o||{}; var c=W.clubs[me], d=c.pl[pid], now=o.now||0; if(!d) return {err:'내 선수가 아닙니다'}; if(d.loan) return {err:'임대 선수는 재계약할 수 없습니다'}; if(d.ambR) return {err:'구단 수준(챔스 · 상위권)에 실망해 재계약을 거부합니다 — 시즌이 끝날 때 조건을 갖추면 다시 협상할 수 있습니다'}; var p=fmPlayer(pid, d, now, W.world.sn), RC=FM_RC[rcK||0]||FM_RC[0], sr=FM_SR[o.sr]?o.sr:fmSrOf(W,me,p,now), bk=FM_BONUS[o.bk||0]?(o.bk||0):0, need=fmRenewNeed(W, me, p, rcK, {sr:sr, bk:bk, now:now}); yrs=fmClamp(Math.round(yrs),1,4);
   if(sr==='yth' && p.age>21) return {err:'유망주 약속은 21세 이하만 할 수 있습니다'};
   var np={pl:{}}; if(!(wage>=need-1e-9)){ np.pl[pid]={m:Math.max(15,p.mor-2)}; return {err:p.n+' 선수가 제안을 거절했습니다', patches:[{coll:'fm_club', id:me, patch:np}]}; }
   var bonus=fmR1(FM_BONUS[bk][0]*wage); if(bonus>0 && fmBudget(c)-fmCommitted(W,me)<bonus) return {err:'예산이 부족합니다 (계약금 '+fmMoney(bonus)+')'}; if(wage>p.w+1e-9){ var we=fmWageErr(W, me, wage-p.w, now); if(we) return {err:we}; }
-  np.pl[pid]={ct:yrs, w:fmR2(wage), m:Math.min(100,p.mor+4), rc:RC[0]?Math.ceil(fmValue(p)*RC[0]):0, sr:sr}; if(sr==='key' || d.req){ np.pl[pid].cp=null; np.pl[pid].req=0; np.pl[pid].pt=0; np.pl[pid].prom=null; }
+  np.pl[pid]={ct:yrs+1, w:fmR2(wage), m:Math.min(100,p.mor+4), rc:RC[0]?Math.ceil(fmValue(p)*RC[0]):0, sr:sr}; if(sr==='key' || d.req){ np.pl[pid].cp=null; np.pl[pid].req=0; np.pl[pid].pt=0; np.pl[pid].prom=null; }
   if(bonus>0){ np.led={}; np.led['bonus|'+pid+'|'+W.world.sn+'|'+(now||0).toString(36)]=-bonus; } return {patches:[{coll:'fm_club', id:me, patch:np}], bonus:bonus, sr:sr}; }
 /* 구단 인수 때: 계약 기간·급여를 정해 준다 */
 function fmContractsInit(W, cid, now){ var pl={}; fmSquad(W,cid,now).forEach(function(p){ pl[p.id]={ct:2+fmHash('ct|'+W.world.seed+'|'+p.id)%3, w:fmWage(p)}; }); return pl; }
