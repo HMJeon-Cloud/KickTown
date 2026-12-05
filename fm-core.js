@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.16.0";
+var FM_VER="0.16.2";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -2048,6 +2048,17 @@ function fmEffAttrs(W, cid, pid, now){ var c=cid && W.clubs[cid]; if(!c || !c.pl
   for(var i=0;i<33;i++){ base[i]=Math.round(p.a[i]); eff[i]=a1[i]*mt; d[i]=Math.round(eff[i])-base[i]; }
   var duo=[]; if(x && x.duo) duo=x.duo.slice();
   return {base:base, eff:eff, d:d, duo:duo, duoAt:(x && x.duo)?fmDuoAttrs(p):[], chem:x?x.chem||null:null, m:{c:mc, m:mm, s:ms, all:mt, cond:cond, mor:mor, sp:sp}, xi:!!x, out:!!inj}; }
+
+/* ───────── v0.16.1: 구단 지원금 (관리자) ─────────
+   관리자가 구단(감독 · AI) 예산에 돈을 넣는다. 시작 자금(bud0)에 더할 뿐 장부 줄 · 소식 · 알림 · 리그 기록은 남기지 않는다
+   (관리자가 리그 밖 단톡방에서 직접 공지하는 운영 방식 — v0.16.2) */
+var FM_GR_MAX=1000;
+function fmGrant(W, me, list, now){ if(fmAdmin(W)!==me) return {err:'관리자만 할 수 있습니다'}; var lg=fmLg(W), seen={}, L=[], i;
+  (list||[]).forEach(function(x){ var a=Math.round((+x.amt||0)*10)/10; if(a) L.push({cid:x.cid, amt:a}); });
+  if(!L.length) return {err:'지원할 금액을 적어 주세요'};
+  for(i=0;i<L.length;i++){ var x=L[i]; if(!W.clubs[x.cid] || lg.indexOf(x.cid)<0 || W.clubs[x.cid].virt) return {err:'리그 구단에만 지원할 수 있습니다'}; if(seen[x.cid]) return {err:'같은 구단이 두 번 들어 있습니다'}; seen[x.cid]=1; if(!(x.amt>0) || x.amt>FM_GR_MAX) return {err:'한 구단에 0.1억 ~ '+fmMoney(FM_GR_MAX)+'까지 지원할 수 있습니다'}; }
+  var out=L.map(function(x){ var c=W.clubs[x.cid]; return {coll:'fm_club', id:x.cid, patch:{bud0:Math.round(((+c.bud0||0)+x.amt)*10)/10}}; });
+  return {patches:out, list:L, txt:L.map(function(x){ return W.clubs[x.cid].nm+' '+fmMoney(x.amt); }).join(' · '), total:L.reduce(function(s,x){ return s+x.amt; }, 0)}; }
 
 /* ───────── 서버 정산 (v0.12 · Supabase Edge Function kt-fm-tick 이 fm-core.js 로 불러 씀) ─────────
    기기가 아무도 앱을 열지 않아도 5분마다: 경매 마감 · AI 구단 구매 · 분할금 · 밀린 경기(코치) · 슈퍼컵 · 컵 추첨 소식.
