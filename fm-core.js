@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.18.1";
+var FM_VER="0.18.2";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -2278,15 +2278,17 @@ function fmBetSettle(W, now){ var q={bet:{}}, P=fmPatchMap(), any=false, ibx={},
   Object.keys(ibx).forEach(function(cid){ out.push({coll:'fm_club', id:cid, patch:{inbox:ibx[cid]}}); }); return out; }
 
 /* ══════════ 4. 시즌 사이 이벤트 대회 — 국가대항전 (v0.18) ══════════
-   시즌이 끝나면 새 시즌 전까지 휴식기(world.set.evH 시간, 기본 FM_EV_H, 0 이면 없음)를 두고 8개국 단판 토너먼트를 연다.
+   시즌이 끝나면 새 시즌 전까지 휴식기(world.set.evH 시간 — 0 · 6 · 12 · 24 · 48, 기본 FM_EV_H=6, 0 이면 없음)를 두고 8개국 단판 토너먼트를 연다.
    · 팀: 선수 팩의 실존 선수로 짠 8개 나라(전력 상위 7 + 대한민국), 나라마다 18명. 능력치는 지금 소속 구단에서의 값(자유계약이면 기본값), 컨디션은 모두 100.
    · 감독은 나라 하나를 골라 맡는다(먼저 고른 사람 차지, 고르기 시간 pkEnd 까지). 전술은 그 감독의 구단 전술, 선발은 자동. 안 고른 나라는 AI.
    · 8강 → 4강 → 결승. 고르기 시간이 지나면 AI 끼리의 경기는 자동, 감독이 낀 경기는 감독이 시작(결과는 바로 계산)하거나 마감(end) 때 자동.
    · 우승 FM_EV_PZ[0]억 · 준우승 [1]억 · 4강 [2]억(감독이 맡은 나라만), 기록은 world.hist.s{시즌}.ev. 구단 선수의 컨디션 · 부상 · 기록에는 영향 없음.
    world.ev={sn, at, pkEnd, end, st:'on'|'done', pk:{cid:nat}, r:{fid:{h,a,hg,ag,pk,sc,at,by}}, champ} */
-var FM_EV_H=24, FM_EV_PZ=[30,15,5], FM_EV_NEED={GK:2,CB:3,LB:1,RB:1,DM:2,CM:3,AM:1,LW:1,RW:1,ST:2}, FM_EV_N=18, FM_EV_T=null;
+var FM_EV_H=6, FM_EV_HS=[0,6,12,24,48], FM_EV_PZ=[30,15,5], FM_EV_NEED={GK:2,CB:3,LB:1,RB:1,DM:2,CM:3,AM:1,LW:1,RW:1,ST:2}, FM_EV_N=18, FM_EV_T=null;
 function fmEvH(W){ var h=W.world.set&&W.world.set.evH; return h==null?FM_EV_H:(+h||0); }
-function fmSetEvH(W, me, h){ if(fmAdmin(W)!==me) return {err:'관리자만 바꿀 수 있습니다'}; h=+h||0; if([0,12,24,48].indexOf(h)<0) return {err:'없음 · 12 · 24 · 48시간 중에서 고르세요'}; return {patches:[{coll:'fm_world', id:'main', patch:{set:{evH:h}}}]}; }
+/* 나라 고르기 시간: 휴식기의 4분의 1, 2시간 ~ 6시간 (6시간 → 2 · 12 → 3 · 24 이상 → 6), 휴식기의 절반을 넘지 않는다 */
+function fmEvPkH(H){ return Math.min(6, Math.max(2, H*0.25), H/2); }
+function fmSetEvH(W, me, h){ if(fmAdmin(W)!==me) return {err:'관리자만 바꿀 수 있습니다'}; h=+h||0; if(FM_EV_HS.indexOf(h)<0) return {err:'없음 · 6 · 12 · 24 · 48시간 중에서 고르세요'}; return {patches:[{coll:'fm_world', id:'main', patch:{set:{evH:h}}}]}; }
 /* 8개 나라와 선수 명단 (선수 팩이 같으면 늘 같다) */
 function fmEvTeams(){ if(FM_EV_T && FM_EV_T.n===FM_PACK_IDS.length) return FM_EV_T.t; var by={}; FM_PACK_IDS.forEach(function(id){ var b=FM_BASE[id]; if(b && b.real) (by[b.nat]=by[b.nat]||[]).push(b); });
   var all=Object.keys(by).map(function(nat){ var L=by[nat].slice().sort(function(a,b){ return b.ca-a.ca || (a.id<b.id?-1:1); }), ids=[], used={}; if(L.length<16 || !L.some(function(b){ return b.pos[0]==='GK'; })) return null;
@@ -2313,8 +2315,8 @@ function fmEvRun(W, f, now, by){ var T=fmEvTeams(), sOf=function(n){ var t=T.fil
   var M=fmMatchRun(fmMatchNew({home:H, away:A, seed:'ev|'+W.world.seed+'|'+f.fid, cup:true, neutral:true, kind:'F'})), sc=[];
   (M.ev||[]).forEach(function(e){ if(e && e.t==='goal' && e.p) sc.push([e.m||0, e.p, e.s||0]); });
   return {h:f.h, a:f.a, hg:M.score[0], ag:M.score[1], pk:M.pk||null, sc:sc.slice(0,14), at:now, by:by||''}; }
-function fmEvStart(W, now){ var H=fmEvH(W), w=W.world, pkH=Math.min(6, H*0.25), ev={sn:w.sn, at:now, pkEnd:now+pkH*3600000, end:now+H*3600000, st:'on', pk:{}, r:{}}, out=[{coll:'fm_world', id:'main', patch:{ev:ev}}], T=fmTable(W), ch=T[0]?W.clubs[T[0].cid].nm:'';
-  fmLg(W).forEach(function(c){ if(!fmHuman(W,c)) return; var ib={}; ib['mev'+w.sn]={t:now, k:'season', x:'시즌 '+w.sn+' 종료'+(ch?' — 우승 '+ch:'')+'. 새 시즌 전까지 '+H+'시간 동안 국가대항전이 열립니다. 도전 › 대회에서 나라를 고르세요(약 '+Math.round(pkH)+'시간 안에). 우승 상금 '+fmMoney(FM_EV_PZ[0])}; out.push({coll:'fm_club', id:c, patch:{inbox:ib}}); });
+function fmEvStart(W, now){ var H=fmEvH(W), w=W.world, pkH=fmEvPkH(H), ev={sn:w.sn, at:now, pkEnd:now+pkH*3600000, end:now+H*3600000, st:'on', pk:{}, r:{}}, out=[{coll:'fm_world', id:'main', patch:{ev:ev}}], T=fmTable(W), ch=T[0]?W.clubs[T[0].cid].nm:'';
+  fmLg(W).forEach(function(c){ if(!fmHuman(W,c)) return; var ib={}; ib['mev'+w.sn]={t:now, k:'season', x:'시즌 '+w.sn+' 종료'+(ch?' — 우승 '+ch:'')+'. 새 시즌 전까지 '+H+'시간 동안 국가대항전이 열립니다. 도전 › 대회에서 나라를 고르세요('+(Math.round(pkH*10)/10)+'시간 안에). 우승 상금 '+fmMoney(FM_EV_PZ[0])}; out.push({coll:'fm_club', id:c, patch:{inbox:ib}}); });
   return out; }
 function fmEvPick(W, me, nat, now){ var E=fmEvSt(W); if(!E || E.ev.st!=='on') return {err:'지금은 대회 기간이 아닙니다'}; if(!fmHuman(W,me)) return {err:'감독만 고를 수 있습니다'}; if(!E.teams.some(function(t){ return t.nat===nat; })) return {err:'참가국이 아닙니다'};
   if(E.of[nat] && E.of[nat]!==me) return {err:'다른 감독이 먼저 골랐습니다'}; var cur=E.ev.pk&&E.ev.pk[me]; if(cur===nat) return {err:'이미 맡은 나라입니다'};
