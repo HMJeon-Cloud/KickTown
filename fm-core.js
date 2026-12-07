@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.20.0";
+var FM_VER="0.20.1";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -2365,6 +2365,10 @@ function fmEvGate(W, now){ var H=fmEvH(W); if(!(H>0)) return null; var e=fmEvNow
    · 재미로 팀컬러: 실제 소속 클럽이 「FC JEMIRO」(JMR)인 것으로 쳐서, 선발에 재미로 선수가 5 · 8 · 11명이면 팀 케미(클럽) +3 · +4 · +5 (v0.19.2 — 다른 클럽은 +1 · +2 · +3, 한 능력치 최대 +5). 국적은 대한민국.
    기본 정보는 world.hp[선수 ID]={n, pos, by, ca, sn(기준 시즌), cid(처음 배정된 구단, 없으면 ''), num, mid(팀원 ID), t, pf(사진 올림)} — 모든 화면 · 서버 정산이 여기서 선수를 알아본다.
    world.hpd = 처음 배정한 시즌. 팀원 명단을 읽는 일은 화면 쪽(v19_ui.js)이 하고, 팀원 사진은 선수 사진(fm_face)으로 올린다. */
+/* v0.20.1 명단에서 빼기: FM_HP_BAN(이름)과 world.hpx[선수 ID](관리자가 지운 선수)는 만들지 않고, 이미 만들어졌으면 fmHpClean 이 지운다
+   (구단에 있으면 선수단에서 빼고 그 구단은 다음 배정 때 다른 재미로 선수를 받는다 · 열려 있는 경매도 닫는다) */
+var FM_HP_BAN=['동축왕'];
+function fmHpOut(W, id, name){ var x=W.world.hpx; return !!((x && x[id]) || FM_HP_BAN.indexOf(String(name||'').trim())>=0); }
 var FM_HP_AGE=25, FM_HP_CA=80, FM_HP_PA=86, FM_HP_UP=1, FM_HP_CT=3, FM_HP_CL='JMR';
 var FM_HP_POS={GK:'GK',CB:'CB',LB:'LB',RB:'RB',DM:'DM',CDM:'DM',CM:'CM',AM:'AM',CAM:'AM',LW:'LW',RW:'RW',ST:'ST',CF:'ST',SS:'ST',LWB:'LB',RWB:'RB',LM:'LW',RM:'RW',DF:'CB',MF:'CM',FW:'ST'};
 function fmHpId(name){ return 'h'+fmHash('hp|'+String(name||'').trim()).toString(36); }
@@ -2378,7 +2382,7 @@ fmChemB=function(id){ var b=id && fmBase(id); return (b && (b.real || b.hp))?b:n
 /* 팀원 명단 mem=[{mid, name, num, pos}] 으로 선수를 만들고 구단에 나눠 준다 → 패치들 (할 일이 없으면 []).
    같은 상태에서는 어느 기기가 해도 같은 결과(시드 고정) */
 function fmHpDeal(W, mem, now){ fmHpClub(); var w=W.world, hp=w.hp||{}, add={}, own=fmOwner(W), first=!w.hpd, js=first?1:w.sn, seen={};
-  (mem||[]).forEach(function(m){ var nm=String((m&&m.name)||'').trim(); if(!nm) return; var id=fmHpId(nm); if(hp[id] || add[id] || seen[nm]) return; seen[nm]=1;
+  (mem||[]).forEach(function(m){ var nm=String((m&&m.name)||'').trim(); if(!nm) return; var id=fmHpId(nm); if(hp[id] || add[id] || seen[nm] || fmHpOut(W, id, nm)) return; seen[nm]=1;
     add[id]={n:nm, pos:fmHpPos(m.pos), by:FM_YEAR+fmAgeYr(js)-FM_HP_AGE, ca:Math.min(FM_HP_PA, FM_HP_CA+FM_HP_UP*Math.max(0, w.sn-js)), sn:js, cid:'', num:String(m.num==null?'':m.num).slice(0,3), mid:String(m.mid||''), t:now}; });
   var all={}, id; for(id in hp) if(hp[id]) all[id]=hp[id]; for(id in add) all[id]=add[id];
   var clubs=fmLg(W).filter(function(c){ var x=W.clubs[c]; return x && !x.virt && !x.hp; }).sort(), pool=Object.keys(all).filter(function(k){ return !all[k].cid && !own[k]; }).sort();
@@ -2393,6 +2397,16 @@ function fmHpDeal(W, mem, now){ fmHpClub(); var w=W.world, hp=w.hp||{}, add={}, 
   out.unshift({coll:'fm_world', id:'main', patch:wp}); return out; }
 /* 구단에 없는 재미로 선수도 자유계약 선수 */
 var _free19=fmFreeIds; fmFreeIds=function(W){ var ids=_free19(W), hp=W.world.hp; if(hp){ var o=fmOwner(W); for(var id in hp) if(hp[id] && !o[id] && FM_BASE[id]) ids.push(id); } return ids; };
+/* 빼야 할 재미로 선수 지우기 → 패치들 */
+function fmHpClean(W, now){ var hp=W.world.hp; if(!hp) return []; var own=fmOwner(W), wp={hp:{}}, cps={}, mp=null, n=0;
+  for(var id in hp){ var h=hp[id]; if(!h || !fmHpOut(W, id, h.n)) continue; n++; wp.hp[id]=null; var o=own[id];
+    if(o){ var c=W.clubs[o], cp=cps[o]||(cps[o]={pl:{}}); cp.pl[id]=null; if(c.hp===id) cp.hp=null; if(!c.ai) cp.inbox=Object.assign(cp.inbox||{}, fmMsg(now+n, 'league', '재미로 선수 '+h.n+'은(는) 팀원 명단에 없는 이름이라 삭제했습니다.'+(c.hp===id?' 다른 재미로 선수를 새로 받습니다.':''))); }
+    else for(var k in W.clubs){ if(W.clubs[k] && W.clubs[k].hp===id) (cps[k]=cps[k]||{}).hp=null; }
+    var a=fmAuctionOf(W, id); if(a){ mp=mp||{au:{}}; mp.au[a.key]=null; } }
+  if(!n) return []; var out=[{coll:'fm_world', id:'main', patch:wp}]; for(var cid in cps) out.push({coll:'fm_club', id:cid, patch:cps[cid]}); if(mp) out.push({coll:'fm_market', id:'main', patch:mp}); return out; }
+/* 관리자: 재미로 선수 한 명 지우기 (다시 만들지 않는다) */
+function fmHpDrop(W, me, pid, now){ if(fmAdmin(W)!==me) return {err:'관리자만 할 수 있습니다'}; var h=W.world.hp&&W.world.hp[pid]; if(!h) return {err:'재미로 선수가 아닙니다'};
+  var W2={world:Object.assign({}, W.world, {hpx:Object.assign({}, W.world.hpx||{})}), clubs:W.clubs, market:W.market, res:W.res}; W2.world.hpx[pid]=1; var ps=fmHpClean(W2, now), x={}; x[pid]=1; ps[0].patch.hpx=x; return {patches:ps, n:h.n}; }
 
 /* ══════════ v0.20: 전설 선수 ══════════
    은퇴한 전설 · 동시대 스타 97명(legends.txt 와 같은 목록). 능력은 전성기 기준 추정, 시즌 1 에 27세(출생YY 99)로 두고 그 뒤로는 여느 선수처럼 나이를 먹는다.
@@ -2406,7 +2420,7 @@ var FM_LEG=["펠레|ST,AM|99|BR|97|97|fin,dri,fla", "디에고 마라도나|AM,S
 FM_NAT.RU=FM_NAT.RU||'러시아';
 function fmLoadLegends(){ FM_LEG_IDS=[]; FM_LEG.forEach(function(line){ var f=line.split('|'); if(f.length<6) return; var id='p'+fmHash(f[0]+'|'+f[2]).toString(36); if(FM_BASE[id]) id+='x'; if(FM_BASE[id]) return;
   FM_BASE[id]={id:id, n:f[0], pos:f[1].split(','), by:(+f[2]<40?2000:1900)+(+f[2]), nat:f[3], ca:+f[4], pa:Math.max(+f[4],+f[5]), tr:f[6]?f[6].split(','):[], real:1, lg:1}; FM_LEG_IDS.push(id); }); }
-var _lp20=fmLoadPack; fmLoadPack=function(list, cl){ _lp20(list, cl); if(cl) fmLoadLegends(); };
+var _lp20=fmLoadPack; fmLoadPack=function(list, cl){ FM_LEG_IDS=[]; _lp20(list, cl); if(cl) fmLoadLegends(); };
 function fmIsLeg(id){ var b=id && FM_BASE[id]; return !!(b && b.lg); }
 function fmLegMin(id){ var b=FM_BASE[id]; return b?FM_LEG_MIN+FM_LEG_STEP*Math.max(0, Math.round(b.ca)-FM_LEG_CA0):FM_LEG_MIN; }
 /* 자유계약 목록에 전설 선수 */
@@ -2442,6 +2456,7 @@ function fmServerTick(rows, now){ var W=fmTickBuild(rows), out=[], did=[]; if(!W
   var step=function(nm, f){ var ps=[]; try{ ps=f()||[]; }catch(e){ did.push(nm+' 오류: '+(e&&e.message)); return; } ps=ps.filter(Boolean); if(!ps.length) return; did.push(nm+' '+ps.length); fmTickApply(W, ps); out=out.concat(ps); };
   step('부상 기준 변경', function(){ return typeof fmInjMig==='function'?fmInjMig(W, now):[]; });
   step('에이징 커브 복구', function(){ return typeof fmAgeMig==='function'?fmAgeMig(W, now):[]; });      /* v0.18 */
+  step('재미로 선수 정리', function(){ return typeof fmHpClean==='function'?fmHpClean(W, now):[]; });      /* v0.20.1 */
   step('경매 마감', function(){ return fmSettle(W, now); });
   step('AI 구단 구매', function(){ return typeof fmAiBuys==='function'?fmAiBuys(W, now):[]; });
   step('AI 구단 영입', function(){ return typeof fmAiShop==='function'?fmAiShop(W, now):[]; });      /* v0.18 */
