@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.20.1";
+var FM_VER="0.20.2";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -2409,17 +2409,20 @@ function fmHpDrop(W, me, pid, now){ if(fmAdmin(W)!==me) return {err:'관리자�
   var W2={world:Object.assign({}, W.world, {hpx:Object.assign({}, W.world.hpx||{})}), clubs:W.clubs, market:W.market, res:W.res}; W2.world.hpx[pid]=1; var ps=fmHpClean(W2, now), x={}; x[pid]=1; ps[0].patch.hpx=x; return {patches:ps, n:h.n}; }
 
 /* ══════════ v0.20: 전설 선수 ══════════
-   은퇴한 전설 · 동시대 스타 97명(legends.txt 와 같은 목록). 능력은 전성기 기준 추정, 시즌 1 에 27세(출생YY 99)로 두고 그 뒤로는 여느 선수처럼 나이를 먹는다.
+   은퇴한 전설 · 동시대 스타 97명(legends.txt 와 같은 목록). 능력은 전성기 기준 추정. 소속이 없는 동안은 늘 25세이고, 구단에 들어간 시즌부터 여느 선수처럼 나이를 먹는다(v0.20.2).
    · 선수 팩(FM_PACK_IDS)에는 넣지 않는다 — 새 리그의 선수단 배분 · AI 구단 보충 · 국가대항전 명단 · 스타 기준에 섞이지 않게. 기본 정보(FM_BASE)에만 real · lg 로 올린다.
    · 모두 자유계약 선수로 이적시장에 나오고, 경매로만 데려온다. 최소 입찰가 = FM_LEG_MIN(1000억) + 능력 1마다 FM_LEG_STEP(100억) (능력 84 → 1000억 … 97 → 2300억).
    · 스타 · 월드클래스의 구단 선택 조건(챔스 · 상위권 · 주전 자리)과 데려온 뒤 만족도 판정은 받지 않는다. AI 구단은 전설 선수를 영입하지 않는다(경매 맞받아치기 · 직접 영입 · 비시즌 보충 모두).
    · 데려온 뒤에는 여느 선수와 같다(급여 · 계약 · 판매 · 방출 → 다시 자유계약, 최소 입찰가도 다시 위 값). 국적 케미는 그대로 받는다.
    ID 는 선수 팩과 같은 방식('p' + 이름|출생YY 해시). 실존 선수 팩을 쓸 때만 올린다(가짜 팩으로 도는 체험판에는 없음). */
+/* v0.20.2 나이: 소속이 없는 동안은 늘 FM_LEG_AGE(25)세 — 처음 구단에 들어간 시즌에 태어난 해를 world.lgb[선수 ID] 에 굳히고 그때부터 나이를 먹는다.
+   (ID 는 예전처럼 이름|99 로 만든다 — 바뀌지 않는다) */
+var FM_LEG_AGE=25;
 var FM_LEG_MIN=1000, FM_LEG_STEP=100, FM_LEG_CA0=84, FM_LEG_IDS=[];
 var FM_LEG=["펠레|ST,AM|99|BR|97|97|fin,dri,fla", "디에고 마라도나|AM,ST|99|AR|97|97|dri,cre,fla", "호나우두|ST|99|BR|96|96|fin,spd,dri", "요한 크루이프|AM,ST|99|NL|96|96|cre,dri,pas", "호나우지뉴|LW,AM|99|BR|95|95|dri,fla,cre", "티에리 앙리|ST,LW|99|FR|95|95|spd,fin,dri", "마르코 판 바스턴|ST|99|NL|95|95|fin,aer,fla", "에우제비우|ST|99|PT|94|94|fin,spd,lon", "게르트 뮐러|ST|99|DE|94|94|fin,pos", "호마리우|ST|99|BR|94|94|fin,dri,pos", "조지 베스트|RW,LW|99|NI|94|94|dri,spd,fla", "로베르토 바조|AM,ST|99|IT|94|94|fla,set,fin", "루이스 피구|RW|99|PT|93|93|dri,cro,fla", "데니스 베르캄프|AM,ST|99|NL|93|93|fla,pas,fin", "라울|ST,AM|99|ES|93|93|fin,pos,ldr", "에덴 아자르|LW,AM|99|BE|93|93|dri,fla,cre", "가브리엘 바티스투타|ST|99|AR|93|93|fin,lon,str", "안드리 셰브첸코|ST|99|UA|93|93|fin,spd,pos", "사무엘 에투|ST|99|CM|93|93|spd,fin,dri", "아르연 로번|RW|99|NL|93|93|dri,spd,lon", "알레산드로 델 피에로|AM,ST|99|IT|92|92|fla,set,fin", "프란체스코 토티|AM,ST|99|IT|92|92|cre,lon,pas", "뤼트 판 니스텔로이|ST|99|NL|92|92|fin,pos,aer", "앨런 시어러|ST|99|EN|92|92|fin,aer,str", "디디에 드로그바|ST|99|CI|92|92|str,aer,fin", "다비드 비야|ST,LW|99|ES|92|92|fin,dri,pos", "프랑크 리베리|LW|99|FR|92|92|dri,spd,cre", "웨인 루니|ST,AM|99|EN|92|92|fin,str,lon", "라이언 긱스|LW|99|WA|92|92|dri,spd,cro", "차범근|ST,RW|99|KR|92|92|spd,fin,str", "에리크 칸토나|AM,ST|99|FR|91|91|fla,cre,ldr", "마이클 오언|ST|99|EN|91|91|spd,fin", "페르난도 토레스|ST|99|ES|91|91|spd,fin,pos", "미로슬라프 클로제|ST|99|DE|91|91|aer,fin,pos", "안정환|ST,AM|99|KR|87|87|fla,fin,dri", "황선홍|ST|99|KR|86|86|fin,aer,pos", "이동국|ST|99|KR|85|85|fin,lon,str", "박주영|ST|99|KR|85|85|fin,set,fla", "설기현|LW,ST|99|KR|84|84|str,cro,sta", "이천수|RW,LW|99|KR|84|84|spd,set,dri", "지네딘 지단|AM,CM|99|FR|96|96|fla,cre,pas", "미셸 플라티니|AM|99|FR|95|95|cre,set,fin", "차비 에르난데스|CM|99|ES|94|94|pas,cre,pos", "안드레스 이니에스타|CM,AM|99|ES|94|94|dri,pas,fla", "카카|AM|99|BR|94|94|spd,dri,lon", "로타어 마테우스|CM,DM|99|DE|94|94|sta,lon,ldr", "안드레아 피를로|DM,CM|99|IT|93|93|pas,set,cre", "스티븐 제라드|CM|99|EN|93|93|lon,sta,ldr", "토니 크로스|CM|99|DE|93|93|pas,set,cre", "파벨 네드베드|LW,CM|99|CZ|93|93|sta,lon,dri", "파트리크 비에이라|CM,DM|99|FR|93|93|str,def,sta", "폴 스콜스|CM|99|EN|92|92|pas,lon,cre", "프랭크 램파드|CM|99|EN|92|92|lon,fin,sta", "세르히오 부스케츠|DM|99|ES|92|92|pos,pas,def", "사비 알론소|DM,CM|99|ES|92|92|pas,lon,pos", "클라렌스 세도르프|CM,AM|99|NL|92|92|str,lon,pas", "로이 킨|CM,DM|99|IE|92|92|ldr,def,sta", "클로드 마켈렐레|DM|99|FR|92|92|def,pos,sta", "야야 투레|CM,DM|99|CI|92|92|str,lon,dri", "바스티안 슈바인슈타이거|CM,DM|99|DE|92|92|sta,pas,ldr", "미하엘 발라크|CM,AM|99|DE|92|92|lon,aer,ldr", "데이비드 베컴|RW,CM|99|EN|92|92|cro,set,pas", "에드가 다비즈|DM,CM|99|NL|91|91|def,sta,dri", "박지성|CM,LW|99|KR|89|89|sta,pos,def", "유상철|CM,CB|99|KR|86|86|sta,lon,aer", "구자철|AM,CM|99|KR|84|84|pas,lon,cre", "프란츠 베켄바워|CB,DM|99|DE|96|96|def,pas,ldr", "파올로 말디니|LB,CB|99|IT|95|95|def,pos,ldr", "프랑코 바레시|CB|99|IT|95|95|def,pos,ldr", "알레산드로 네스타|CB|99|IT|94|94|def,pos,spd", "파비오 칸나바로|CB|99|IT|93|93|def,aer,pos", "카를레스 푸욜|CB,RB|99|ES|93|93|def,ldr,aer", "필립 람|RB,LB|99|DE|93|93|pos,pas,sta", "호베르투 카를루스|LB|99|BR|93|93|spd,lon,set", "카푸|RB|99|BR|93|93|sta,spd,cro", "하비에르 사네티|RB,DM|99|AR|93|93|sta,def,ldr", "리오 퍼디난드|CB|99|EN|92|92|def,pas,spd", "네마냐 비디치|CB|99|RS|92|92|def,aer,str", "존 테리|CB|99|EN|92|92|def,aer,ldr", "릴리앙 튀랑|RB,CB|99|FR|92|92|def,str,spd", "마르셀 드사이|CB,DM|99|FR|92|92|def,str,pos", "뱅상 콤파니|CB|99|BE|92|92|def,str,ldr", "마르셀루|LB|99|BR|92|92|dri,cro,fla", "애슐리 콜|LB|99|EN|91|91|def,spd,sta", "솔 캠벨|CB|99|EN|91|91|def,str,aer", "파트리스 에브라|LB|99|FR|90|90|sta,spd,def", "홍명보|CB,DM|99|KR|88|88|def,pas,ldr", "이영표|LB,RB|99|KR|87|87|sta,dri,spd", "송종국|RB,CM|99|KR|85|85|sta,def,cro", "레프 야신|GK|99|RU|96|96|ref,com,one", "잔루이지 부폰|GK|99|IT|94|94|ref,han,com", "올리버 칸|GK|99|DE|94|94|ref,com,one", "이케르 카시야스|GK|99|ES|93|93|ref,one", "피터 슈마이켈|GK|99|DK|93|93|ref,one,com", "에드윈 판 데르 사르|GK|99|NL|93|93|kic,han,com", "페트르 체흐|GK|99|CZ|93|93|ref,han", "이운재|GK|99|KR|86|86|ref,one,com"];
 FM_NAT.RU=FM_NAT.RU||'러시아';
 function fmLoadLegends(){ FM_LEG_IDS=[]; FM_LEG.forEach(function(line){ var f=line.split('|'); if(f.length<6) return; var id='p'+fmHash(f[0]+'|'+f[2]).toString(36); if(FM_BASE[id]) id+='x'; if(FM_BASE[id]) return;
-  FM_BASE[id]={id:id, n:f[0], pos:f[1].split(','), by:(+f[2]<40?2000:1900)+(+f[2]), nat:f[3], ca:+f[4], pa:Math.max(+f[4],+f[5]), tr:f[6]?f[6].split(','):[], real:1, lg:1}; FM_LEG_IDS.push(id); }); }
+  FM_BASE[id]={id:id, n:f[0], pos:f[1].split(','), by:FM_YEAR-FM_LEG_AGE, nat:f[3], ca:+f[4], pa:Math.max(+f[4],+f[5]), tr:f[6]?f[6].split(','):[], real:1, lg:1}; FM_LEG_IDS.push(id); }); }
 var _lp20=fmLoadPack; fmLoadPack=function(list, cl){ FM_LEG_IDS=[]; _lp20(list, cl); if(cl) fmLoadLegends(); };
 function fmIsLeg(id){ var b=id && FM_BASE[id]; return !!(b && b.lg); }
 function fmLegMin(id){ var b=FM_BASE[id]; return b?FM_LEG_MIN+FM_LEG_STEP*Math.max(0, Math.round(b.ca)-FM_LEG_CA0):FM_LEG_MIN; }
@@ -2433,6 +2436,15 @@ var _amb20=fmAmbCheck; fmAmbCheck=function(W, cid, p){ if(p && fmIsLeg(p.id)) re
 /* AI 구단은 전설 선수를 영입하지 않는다 */
 var _an20=fmAiNeed; fmAiNeed=function(W, cid, p, now, sq){ if(p && fmIsLeg(p.id)) return null; return _an20(W, cid, p, now, sq); };
 var _ac20=fmAiCounter; fmAiCounter=function(W, pid, amt, me, now, top){ if(fmIsLeg(pid)) return null; return _ac20(W, pid, amt, me, now, top); };
+/* 전설 선수의 태어난 해: 굳힌 값이 있으면 그 값, 없으면 지금 시즌에 25세가 되는 해 */
+function fmLegBy(W){ return FM_YEAR+fmAgeYr(W.world.sn)-FM_LEG_AGE; }
+function fmLegInject(W){ if(!W || !W.world || !FM_LEG_IDS.length) return; var g=W.world.lgb||{}, by=fmLegBy(W); FM_LEG_IDS.forEach(function(id){ var b=FM_BASE[id]; if(b) b.by=g[id]!=null?+g[id]:by; }); }
+var _xi20=fmXInject; fmXInject=function(W){ try{ fmLegInject(W); }catch(e){} return _xi20(W); };
+/* 경매가 끝나 전설 선수가 구단에 들어가면 그 시즌 기준으로 나이를 굳힌다 (어떤 길로든 구단에 있는데 굳힌 값이 없는 선수도 함께) */
+var _st20=fmSettle; fmSettle=function(W, now){ var ps=_st20(W, now)||[]; if(!FM_LEG_IDS.length) return ps; var g=W.world.lgb||{}, add={}, n=0, by=fmLegBy(W), own=fmOwner(W);
+  FM_LEG_IDS.forEach(function(id){ if(g[id]==null && own[id]){ add[id]=by; n++; } });
+  ps.forEach(function(p){ if(!p || p.coll!=='fm_club' || !p.patch || !p.patch.pl) return; for(var id in p.patch.pl) if(p.patch.pl[id] && fmIsLeg(id) && g[id]==null && add[id]==null){ add[id]=by; n++; } });
+  if(n) ps.push({coll:'fm_world', id:'main', patch:{lgb:add}}); return ps; };
 
 /* ───────── 서버 정산 (v0.12 · Supabase Edge Function kt-fm-tick 이 fm-core.js 로 불러 씀) ─────────
    기기가 아무도 앱을 열지 않아도 5분마다: 경매 마감 · AI 구단 구매 · 분할금 · 밀린 경기(코치) · 슈퍼컵 · 컵 추첨 소식.
