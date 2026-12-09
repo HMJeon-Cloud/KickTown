@@ -65,7 +65,7 @@ table.t tr.me td{background:rgba(232,189,80,.09)}table.t td.n{font-family:var(--
 .tac-row{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:8px;margin-bottom:7px}.tac-row>span{font-size:12px;color:var(--sub);font-weight:600}
 /* 능력치 */
 .attr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media(max-width:520px){.attr{grid-template-columns:1fr 1fr}}
-.attr h4{margin:0 0 5px;font-size:11px;color:var(--gold);font-weight:700;letter-spacing:.06em}.attr .a{display:flex;justify-content:space-between;font-size:12.5px;padding:2.5px 0;color:var(--sub)}.attr .a b{font-family:var(--disp);font-size:14px;color:var(--ink);min-width:20px;text-align:right}.attr .a b.a-hi{color:var(--grn)}.attr .a b.a-top{color:var(--gold)}.attr .a b.a-lo{color:var(--dim)}
+.attr h4{margin:0 0 5px;font-size:11px;color:var(--gold);font-weight:700;letter-spacing:.06em}.attr .a{display:flex;justify-content:space-between;font-size:12.5px;padding:2.5px 0;color:var(--sub)}.attr .a b{font-family:var(--disp);font-size:14px;color:var(--ink);min-width:20px;text-align:right}.attr .a b.a-hi{color:var(--grn)}.attr .a b.a-top{color:var(--gold)}.attr .a b.a-ov{color:#fff3c4;text-shadow:0 0 8px rgba(232,189,80,.9)}.attr .a b.a-lo{color:var(--dim)}
 /* 모달 */
 .ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center;padding-top:calc(var(--sat) + 6px)}@media(min-width:640px){.ov{align-items:center}}
 .sheet{width:100%;max-width:560px;max-height:min(92vh,100%);overflow-y:auto;background:var(--bg2);border-radius:20px 20px 0 0;border:1px solid var(--line);padding:16px 16px calc(18px + env(safe-area-inset-bottom))}@media(min-width:640px){.sheet{border-radius:20px}}
@@ -788,13 +788,17 @@ html{scroll-padding-top:calc(var(--toph) + 8px)}.fe-card{scroll-margin-top:calc(
 /* v0.27.1 가이드 시즌 달력 범례: 달력에 그려지지 않는 항목 */
 .gd-leg i.k5{background:#b48cff}.gd-leg i.k6{background:var(--sub)}
 
+/* v0.27.2 강화 실패 시 하락 안내 */
+.en27-risk{margin:0 0 10px;padding:9px 12px;border-radius:10px;font-size:12.5px;line-height:1.45;color:#ffb3c0;background:rgba(230,56,82,.1);border:1px solid rgba(230,56,82,.35)}.en27-risk b{color:#ff8fa1}.en27-risk.safe{color:var(--sub);background:var(--bg2);border-color:var(--line)}
+.en27-tb th,.en27-tb td{padding-left:4px;padding-right:4px;white-space:nowrap}
+
 </style>
 </head>
 <body>
 <div id="app"></div><div id="toast"></div>
-<script src="fm-players.js?v=0.27.1"></script>
+<script src="fm-players.js?v=0.27.3"></script>
 <script>
-var FM_VER='0.27.1', FM_KITS_V='ca1c811d';
+var FM_VER='0.27.3', FM_KITS_V='ca1c811d';
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -826,6 +830,13 @@ function fm20ToCa(t){ return (t+0.3)/0.2; }
 /* 한 포지션에서의 종합 능력 (1~99) */
 function fmCaAt(a, pos){ var W=FM_W[pos], s=0, w=0; for(var i=0;i<33;i++){ if(W[i]){ s+=W[i]*a[i]; w+=W[i]; } } return fm20ToCa(s/w); }
 function fmCA(p){ var b=0; for(var i=0;i<p.pos.length;i++){ var v=fmCaAt(p.a,p.pos[i])-(i?1.2:0); if(v>b) b=v; } return b; }
+/* 능력치 한도 (0.27.3): 기본 20. 강화한 선수는 강화로 오른 만큼 한도도 올라간다(+5 → 20.6) — 강화 몫은 언제나 그 위에 얹힌다.
+   성장 · 특성 · 케미 · 파트너 · 인폼은 이 한도까지만 올리고(fmAUp), 이미 한도 위에 있는 값은 내리지 않는다.
+   fmEnCa = 강화로 오른 종합 능력 — 성장은 '강화를 뺀 능력'과 잠재력을 견준다(강화했다고 덜 크지 않게) */
+function fmEnG(d){ return (d && typeof FM_EN_MAX!=='undefined')?fmClamp(Math.floor(+d.en||0), 0, FM_EN_MAX):0; }
+function fmEnCa(d){ var g=fmEnG(d); return g?FM_EN_CA[g]:0; }
+function fmACap(d){ return Math.round((20+fmEnCa(d)*0.2)*100)/100; }
+function fmAUp(v, nv, cap){ return nv<=cap?nv:Math.max(v, cap); }
 /* 나이 (0.18.1): 두 시즌에 한 살 — 시즌 1 · 2 는 같은 나이, 시즌 3 에 한 살 (홀수 시즌으로 넘어갈 때 한 살). 예전에는 시즌마다 한 살.
    가상 선수(유망주 · 아카데미 · AI 보충)는 '만들어진 시즌에 정해진 나이' 가 되도록 태어난 해(by)를 새 달력으로 잡는다. by0 = 예전 달력의 태어난 해(능력치 모양 · 기존 선수 맞춤 계산용) */
 var FM_AGE_STEP=2;
@@ -1396,13 +1407,13 @@ function fmFamT(c, form){ if(!c || c.ai) return 0.8; return fmClamp(((c.tf||{})[
 function fmPlay(W, fid, h, a, now, cup){ return fmMatchRun(fmMatchNew({home:fmSideOf(W,h,now,{auto:1, vs:a, home:1}), away:fmSideOf(W,a,now,{auto:1, vs:h}), seed:fmSeed(W,fid), cup:cup, kind:cup?'C':'L'})); }
 function fmResOf(M, fid, now, by){ var s=fmSummary(M), o={h:s.h,a:s.a,hg:s.hg,ag:s.ag,pk:s.pk||null,et:s.et,win:s.win,sc:s.sc,mom:s.mom,st:s.st,at:now,by:by}; if(M.agg) o.agg=M.agg; return o; }
 /* ── 성장 ── */
-function fmGrow(p, mins, rt, r, mul){ var age=p.age, gap=p.pa-p.ca; if(gap<=0.2||age>=30) return null; var af= age<=19?1.5:age<=21?1.25:age<=23?1:age<=25?.7:age<=27?.4:.2;
+function fmGrow(p, mins, rt, r, mul){ var age=p.age, gap=p.pa-(p.ca-fmEnCa(p.d)), cap=fmACap(p.d); if(gap<=0.2||age>=30) return null; var af= age<=19?1.5:age<=21?1.25:age<=23?1:age<=25?.7:age<=27?.4:.2;
   var gain=Math.min(gap, af*(mul||1)*(Math.min(1,gap/10)+.15)*(0.05+(mins/90)*0.1*(rt?rt/6.8:1))*(0.7+r()*0.6)), W=FM_W[p.pos[0]], sw=0, i, it=[], ws=[], foc=FM_FOCUS[p.trn];
-  for(i=0;i<33;i++){ sw+=W[i]; if(W[i] && p.a[i]<20){ it.push(i); ws.push(W[i]*(foc&&foc.indexOf(FM_AT[i])>=0?3.5:1)); } }
-  if(!it.length) return null; var a=p.a.slice(); for(var k=0;k<3;k++){ var j=r.w(it,ws); a[j]=Math.min(20, Math.round((a[j]+gain*0.2*sw/(3*W[j]))*100)/100); } return a; }
+  for(i=0;i<33;i++){ sw+=W[i]; if(W[i] && p.a[i]<cap){ it.push(i); ws.push(W[i]*(foc&&foc.indexOf(FM_AT[i])>=0?3.5:1)); } }
+  if(!it.length) return null; var a=p.a.slice(); for(var k=0;k<3;k++){ var j=r.w(it,ws); a[j]=fmAUp(a[j], Math.round((a[j]+gain*0.2*sw/(3*W[j]))*100)/100, cap); } return a; }
 /* 시즌 넘김 때의 성장 · 하락. sn1 = 새 시즌: 한 살 먹는 시즌(0.18.1 — 두 시즌에 한 번)에만 일어난다. sn1 을 안 주면 한 살 먹는 것으로 본다 */
 function fmSeasonAge(p, r, sn1){ var a=p.a.slice(), age=sn1?fmAge(p, sn1):p.age+1, ch=false, i; if(sn1 && age<=p.age) return null; if(age>=FM_VET){ FM_GRP.phys.forEach(function(j){ a[j]=Math.max(1, Math.round((a[j]-(age-FM_VET+1)*0.22-r()*0.2)*100)/100); }); ch=true; } if(age>=FM_VET_TECH){ FM_GRP.tech.forEach(function(j){ a[j]=Math.max(1, Math.round((a[j]-0.2)*100)/100); }); }
-  if(age<=24 && p.pa-p.ca>1){ var W=FM_W[p.pos[0]]; for(i=0;i<33;i++) if(W[i]>=3 && r()<.5){ a[i]=Math.min(20, Math.round((a[i]+0.15+r()*0.25)*100)/100); ch=true; } } return ch?a:null; }
+  if(age<=24 && p.pa-(p.ca-fmEnCa(p.d))>1){ var W=FM_W[p.pos[0]], cap=fmACap(p.d); for(i=0;i<33;i++) if(W[i]>=3 && r()<.5){ a[i]=fmAUp(a[i], Math.round((a[i]+0.15+r()*0.25)*100)/100, cap); ch=true; } } return ch?a:null; }
 /* ── 경기 뒤 구단 패치 ── */
 function fmAfter(W, cid, si, sum, kind, fid, now){ var c=W.clubs[cid]; if(!c||c.ai) return null; var fmK=(sum.form&&sum.form[si])||(c.tac&&c.tac.form)||'4-4-2',      /* v0.14: 그 경기에 실제로 쓴 포메이션(프리셋)의 숙련도가 오른다 */ tfp={}; tfp[fmK]=Math.min(FM_FAM_N*2+4, ((c.tf||{})[fmK]||0)+1); var patch={pl:{}, led:{}, tf:tfp}, won=sum.win===si, draw=sum.win===-1, r=fmRng('gr|'+fid+'|'+cid+'|'+W.world.sn), wage=0, rk=fmRecK(W);
   fmSquad(W,cid,now).forEach(function(p){ var x=sum.pl[si][p.id], np={}, o=p.d.st||{}; wage+=p.w;
@@ -1624,7 +1635,7 @@ function fmRollover(W, now){ var w=W.world, sn=w.sn, T=fmTable(W), cup=fmCup(W),
 
     if(!c.ai && typeof fmCnt==='function'){ p.xp=(+c.xp||0)+FMR.xp_rk*(T.length-i)+(cw===t.cid?FMR.xp_cup:0)+(clc===t.cid?FMR.xp_cl:0); var cn={}; if(i===0) cn.lgw=fmCnt(c,'lgw')+1; if(cw===t.cid) cn.cupw=fmCnt(c,'cupw')+1; if(clc && clc===t.cid) cn.clw=fmCnt(c,'clw')+1; if(Object.keys(cn).length) p.cnt=cn; }
     if(!c.ai){ var gl=fmGoal(W,t.cid,now); if(i+1<=gl.rank){ p.led['goal|'+sn]=gl.bonus; p.inbox=Object.assign(p.inbox||{}, fmMsg(now+4,'season','이사회 목표 달성('+gl.t+' · '+gl.rank+'위 이내) — 보너스 '+fmMoney(gl.bonus))); } else p.inbox=Object.assign(p.inbox||{}, fmMsg(now+4,'season','이사회 목표('+gl.t+' · '+gl.rank+'위 이내)에 미치지 못했습니다. 다음 시즌을 기약합니다.')); }
-    if(!c.ai && (AIR.rel||AIR.sign)) p.inbox=Object.assign(p.inbox||{}, fmMsg(now+7,'transfer','비시즌 이적 — AI 구단들이 노장 '+AIR.rel+'명을 내보내고 자유계약 선수 '+AIR.sign+'명을 영입했습니다. 이적시장의 이적 기록에서 확인하세요.'));
+    if(!c.ai && (AIR.rel||AIR.sign)) p.inbox=Object.assign(p.inbox||{}, fmMsg(now+7,'transfer','비시즌 이적 — AI 구단들이 노장 · 남는 선수 '+AIR.rel+'명을 내보내고 자유계약 선수 '+AIR.sign+'명을 영입했습니다. 이적시장의 이적 기록에서 확인하세요.'));
     if(!c.ai && c.press){ var pr0={}; Object.keys(c.press).forEach(function(k){ if(c.press[k]!=null) pr0[k]=null; }); if(Object.keys(pr0).length) p.press=pr0; }      /* 지난 시즌 기자회견 기록 비우기 */
     if(!c.ai && AW) fmAwardsMerge(AW, t.cid, p, c, now, sn);      /* 시즌 시상식 보상 */
     if(!c.ai) p.inbox=Object.assign(p.inbox||{}, fmMsg(now,'season','시즌 '+sn+' 종료 — 리그 '+(i+1)+'위'+(cw===t.cid?' · 컵 우승':'')+', 상금 '+fmMoney(p.led['prize|'+sn]))); out.push({coll:'fm_club', id:t.cid, patch:p}); });
@@ -1650,6 +1661,12 @@ function fmAIRefresh(W, now){ var w=W.world, sn=w.sn, own=fmOwner(W), au={}, all
   var loanOut={}; for(var oc in W.clubs){ var pl=W.clubs[oc].pl||{}; for(var lid in pl){ var d=pl[lid]; if(d && d.loan && d.loan.from) (loanOut[d.loan.from]=loanOut[d.loan.from]||[]).push(lid); } }
   fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || !c.ai || c.virt) return; var sq=fmSquad(W,cid,now), T=fmClamp(Math.round(fmStrength(W,cid,now)-1),72,FM_AIR_TMAX), no=+(String(cid).replace(/\D/g,''))||0, rel=[], have={}, o={pl:{}, n:[0,0]};
     sq.filter(function(p){ return fmAge(p, sn+1)>=FM_AI_OLD; }).sort(function(a,b){ return (b.age-a.age)||(a.ca-b.ca); }).slice(0,FM_AI_REL).forEach(function(p){ rel.push(p.id); o.pl[p.id]=null; log['x'+(now+nRel).toString(36)+p.id]={t:now, pid:p.id, from:cid, to:'', amt:0, ai:1}; nRel++; o.n[0]++; });
+    /* v0.27.3 유망주 드래프트 자리: 선수단이 (최대 인원 − 드래프트 라운드)보다 많으면 정원보다 많은 포지션의 후보 선수부터 내보낸다(약한 선수 먼저).
+       능력 상위 11명 · 임대와 얽힌 선수는 지키고, 잠재력이 큰 21세 이하는 다른 후보가 없을 때만 — 이게 없으면 시즌마다 2명씩 늘어 몇 시즌 뒤 AI 구단이 모두 가득 차 드래프트를 건너뛴다 */
+    var lim=FM_SQ_MAX-(typeof FM_RK_ROUNDS!=='undefined'?FM_RK_ROUNDS:0), rest=sq.filter(function(p){ return rel.indexOf(p.id)<0; }), top={}, nLo=(loanOut[cid]||[]).length; rest.slice().sort(function(a,b){ return (b.ca-a.ca)||(a.id<b.id?-1:1); }).slice(0,11).forEach(function(p){ top[p.id]=1; });
+    var hv={}, miss=0; rest.forEach(function(p){ hv[p.pos[0]]=(hv[p.pos[0]]||0)+1; }); (loanOut[cid]||[]).forEach(function(id){ var b=fmBase(id); if(b) hv[b.pos[0]]=(hv[b.pos[0]]||0)+1; }); Object.keys(FM_NEED).forEach(function(k){ miss+=Math.max(0, FM_NEED[k]-(hv[k]||0)); });      /* 아래에서 채울 빈 자리 수만큼 더 비운다 */
+    while(rest.length+nLo+miss>lim){ var cn={}; rest.forEach(function(p){ cn[p.pos[0]]=(cn[p.pos[0]]||0)+1; }); var pro=function(p){ return p.age<=21 && p.pa-p.ca>=6; }, dp=rest.filter(function(p){ return !top[p.id] && !p.d.loan && !p.d.lo && (cn[p.pos[0]]||0)>(FM_NEED[p.pos[0]]||0); }).sort(function(a,b){ return (pro(a)-pro(b))||(pro(a)?a.pa-b.pa:0)||(a.ca-b.ca)||(b.age-a.age)||(a.id<b.id?-1:1); })[0]; if(!dp) break;      /* 유망주는 다른 후보가 없을 때만(잠재력 낮은 선수부터) */
+      rest=rest.filter(function(p){ return p.id!==dp.id; }); rel.push(dp.id); o.pl[dp.id]=null; log['x'+(now+nRel).toString(36)+dp.id]={t:now, pid:dp.id, from:cid, to:'', amt:0, ai:1}; nRel++; o.n[0]++; }
     sq.forEach(function(p){ if(rel.indexOf(p.id)<0) have[p.pos[0]]=(have[p.pos[0]]||0)+1; }); (loanOut[cid]||[]).forEach(function(id){ var b=fmBase(id); if(b) have[b.pos[0]]=(have[b.pos[0]]||0)+1; });
     var room=FM_SQ_MAX-(sq.length-rel.length+(loanOut[cid]||[]).length);
     Object.keys(FM_NEED).forEach(function(pos){ for(var i=have[pos]||0; i<FM_NEED[pos] && room>0; i++){ var C=(pool[pos]||[]).filter(function(x){ return !taken[x.id]; }), pick=null;
@@ -1737,13 +1754,13 @@ function fmTraitsOf(d){ return ((d&&d.tl)||[]).filter(function(k){ return !!FM_T
 /* 특성 경험치 더하기 → {tx, tl, a, learned:[...]} (바뀐 게 없으면 null). a 는 능력치 배열(+1 반영) */
 function fmTraitAdd(d, pos, a, key, amt){ if(!amt || !fmTraitOk(key,pos)) return null; var tl=fmTraitsOf(d).slice(); if(tl.indexOf(key)>=0 || tl.length>=FM_TRAIT_MAX) return null;
   var tx=Object.assign({}, (d&&d.tx)||{}), v=(+tx[key]||0)+amt, out={tx:tx, tl:tl, a:a, learned:[]};
-  if(v>=FM_TRAIT_XP){ tx[key]=0; tl.push(key); var a2=(a||[]).slice(); FM_TRAITS[key][2].forEach(function(at){ var i=FM_AI[at]; if(i!=null) a2[i]=Math.min(20, Math.round(((+a2[i]||0)+1)*100)/100); }); out.a=a2; out.learned.push(key); } else tx[key]=v;
+  if(v>=FM_TRAIT_XP){ tx[key]=0; tl.push(key); var a2=(a||[]).slice(); FM_TRAITS[key][2].forEach(function(at){ var i=FM_AI[at]; if(i!=null) a2[i]=fmAUp(+a2[i]||0, Math.round(((+a2[i]||0)+1)*100)/100, fmACap(d)); }); out.a=a2; out.learned.push(key); } else tx[key]=v;
   return out; }
 /* 훈련 분야에 맞는 특성 하나 (경험치가 가장 많이 쌓인 것) */
 function fmTraitPick(d, pos, prog){ var tl=fmTraitsOf(d); if(tl.length>=FM_TRAIT_MAX) return null; var best=null, bv=-1, tx=(d&&d.tx)||{};
   Object.keys(FM_TRAITS).forEach(function(k){ if(tl.indexOf(k)>=0 || !fmTraitOk(k,pos)) return; if(prog && prog!=='auto' && FM_TRAITS[k][1]!==prog) return; var v=+tx[k]||0; if(v>bv){ bv=v; best=k; } }); return best; }
 /* 경기에서 쌓이는 특성 경험치: 골 · 도움 · 무실점 · 최우수 선수 */
-function fmTraitMatch(d, pos, a, x, cs, mom){ var cur={tx:(d&&d.tx)||{}, tl:fmTraitsOf(d), a:a}, ch=false, learned=[], add=function(k,v){ var r=fmTraitAdd({tx:cur.tx, tl:cur.tl}, pos, cur.a, k, v); if(r){ cur=r; ch=true; learned=learned.concat(r.learned); } };
+function fmTraitMatch(d, pos, a, x, cs, mom){ var cur={tx:(d&&d.tx)||{}, tl:fmTraitsOf(d), a:a}, ch=false, learned=[], add=function(k,v){ var r=fmTraitAdd({tx:cur.tx, tl:cur.tl, en:d&&d.en}, pos, cur.a, k, v); if(r){ cur=r; ch=true; learned=learned.concat(r.learned); } };
   if(x.g) add(fmTraitOk('fin',pos)?'fin':'lon', 6*x.g); if(x.as) add(fmTraitOk('pmk',pos)?'pmk':(fmTraitOk('cro',pos)?'cro':'dri'), 5*x.as);
   if(cs && x.mn>=60){ if(pos==='GK') add('gks',6); else if(pos==='CB'||pos==='DM') add('wal',4); else if(pos==='LB'||pos==='RB') add('tck',3); }
   if(mom) add('ldr',4); if(x.mn>=80 && x.rt>=7.4) add(fmTraitPick({tx:cur.tx, tl:cur.tl}, pos, 'auto')||'ldr', 3);
@@ -2832,7 +2849,7 @@ function fmDuoAttrs(p){ return FM_DUO_AT[fmDuoGrp(p.pos[0])]; }
 /* 경기용 선발 목록(엔진 fmSide 의 on)에 파트너 효과를 얹는다: 같은 편 선발에 파트너가 있으면 그 선수의 능력치 사본에 +FM_DUO_B */
 function fmDuoOn(on){ var ids={}; on.forEach(function(x){ if(x) ids[x.id]=1; }); var n=0;
   on.forEach(function(x){ if(!x) return; var ps=fmDuoOf(x.id).filter(function(d){ return ids[d.pid]; }); if(!ps.length) return;
-    var a=x.p.a.slice(); fmDuoAttrs(x.p).forEach(function(k){ var i=FM_AI[k]; a[i]=Math.min(20, a[i]+FM_DUO_B); }); x.p=Object.assign({}, x.p, {a:a}); x.p.ca=fmCA(x.p); x.duo=ps.map(function(d){ return d.pid; }); n++; });
+    var a=x.p.a.slice(); fmDuoAttrs(x.p).forEach(function(k){ var i=FM_AI[k]; a[i]=fmAUp(a[i], a[i]+FM_DUO_B, fmACap(x.p.d)); }); x.p=Object.assign({}, x.p, {a:a}); x.p.ca=fmCA(x.p); x.duo=ps.map(function(d){ return d.pid; }); n++; });
   return n; }
 /* 한 구단의 선발 기준 파트너 현황: on(지금 둘 다 선발) · ready(둘 다 선수단에 있지만 함께 선발은 아님) */
 function fmDuoClub(W, cid, xi, now){ var sq=fmSquad(W, cid, now), has={}, inXi={}; sq.forEach(function(p){ has[p.id]=1; }); (xi||[]).forEach(function(id){ if(id) inXi[id]=1; }); var seen={}, on=[], ready=[];
@@ -2878,7 +2895,7 @@ function fmChemFor(id, cnt){ var b=fmChemB(id); if(!b) return null; var pos=b.po
   return {nat:tn?{k:b.nat, n:nn, t:tn}:null, club:cs[0]||null, clubs:cs, add:add}; }
 /* 경기용 선발 목록(엔진 fmSide 의 on)에 팀 케미를 얹는다 — 능력치 사본에 더하고 x.chem 에 내역 */
 function fmChemOn(on){ var cnt=fmChemCount(on.map(function(x){ return x && x.id; })), n=0;
-  on.forEach(function(x){ if(!x) return; var c=fmChemFor(x.id, cnt); if(!c) return; var a=x.p.a.slice(); for(var k in c.add){ var i=FM_AI[k]; a[i]=Math.min(20, a[i]+c.add[k]); } x.p=Object.assign({}, x.p, {a:a}); x.p.ca=fmCA(x.p); x.chem=c; n++; });
+  on.forEach(function(x){ if(!x) return; var c=fmChemFor(x.id, cnt); if(!c) return; var a=x.p.a.slice(); for(var k in c.add){ var i=FM_AI[k]; a[i]=fmAUp(a[i], a[i]+c.add[k], fmACap(x.p.d)); } x.p=Object.assign({}, x.p, {a:a}); x.p.ca=fmCA(x.p); x.chem=c; n++; });
   return n; }
 /* 선발 기준 케미 현황 (화면용): 3명 이상 모인 국적 · 클럽 묶음 [{kind,k,n,t,next,ids}] — 많은 순 */
 function fmChemGroups(ids, min){ var cnt=fmChemCount(ids), out=[], by={nat:{}, club:{}}; min=min==null?3:min;
@@ -2964,7 +2981,7 @@ function fmAgeMig(W, now){ var out=[], sn=W.world.sn, T1=0, k;
   for(var cid in W.clubs){ var c=W.clubs[cid]; if(!c || c.virt || (+c.agf||0)>=FM_AGF) continue; var pl={}, n=0, nm=[], from=+c.agf||0, x18=!!(c.exp && T1 && c.at>T1), over=0;
     if(x18){ if(from<1) from=1; else over=1; }      /* 0.18.0 에서 만든 확장 구단: 아직 안 맞췄으면 규칙 1 그대로, 맞췄으면 덧복구를 뺀다 */
     for(var pid in (c.pl||{})){ var d=c.pl[pid]; if(!d || !d.a) continue; var b=fmBase(pid); if(!b) continue; var f=fmAgeFix(b, sn, from, over); if(!f.ph && !f.te) continue; var a=d.a.slice();
-      if(f.ph) FM_GRP.phys.forEach(function(j){ a[j]=fmClamp(Math.round((a[j]+f.ph)*100)/100, 1, 20); }); if(f.te) FM_GRP.tech.forEach(function(j){ a[j]=fmClamp(Math.round((a[j]+f.te)*100)/100, 1, 20); });
+      var cp=fmACap(d); if(f.ph) FM_GRP.phys.forEach(function(j){ a[j]=Math.max(1, fmAUp(a[j], Math.round((a[j]+f.ph)*100)/100, cp)); }); if(f.te) FM_GRP.tech.forEach(function(j){ a[j]=Math.max(1, fmAUp(a[j], Math.round((a[j]+f.te)*100)/100, cp)); });
       pl[pid]={a:a}; n++; nm.push(b.n); }
     var p={agf:FM_AGF}; if(n) p.pl=pl;
     if(!c.ai && sn>=2){ var ib={}, who=n+'명('+nm.slice(0,5).join(', ')+(n>5?' 외':'')+')', rule='나이는 두 시즌에 한 살(홀수 시즌으로 넘어갈 때)만 먹고, 능력 하락은 신체 '+FM_VET+'세 · 기술 '+FM_VET_TECH+'세부터 시작합니다';
@@ -3374,23 +3391,23 @@ function fmWeekly27(W, now){ var w=W&&W.world, wk=fmWeek(now); if(!w || !w.clubs
   return out; }
 /* 경기용 선발에 인폼 보너스 (팀 케미와 같은 자리에서 · fmSideOf 가 FM_TW_NOW 를 잡아 준다) */
 (function(){ var _so=fmSideOf; fmSideOf=function(W, cid, now, o){ var keep=FM_TW_NOW; FM_TW_NOW=fmTwSet(W, now); try{ return _so.apply(this, arguments); } finally { FM_TW_NOW=keep; } };
-  var _co=typeof fmChemOn==='function'?fmChemOn:null; fmChemOn=function(on){ var n=_co?_co.apply(this, arguments):0, S=FM_TW_NOW; if(S) on.forEach(function(x){ if(!x || !S[x.id] || x.tw) return; var a=x.p.a.map(function(v){ return Math.min(20, Math.round((v+FM_TW_ADD)*100)/100); }); x.p=Object.assign({}, x.p, {a:a}); x.p.ca=fmCA(x.p); x.tw=1; }); return n; }; })();
+  var _co=typeof fmChemOn==='function'?fmChemOn:null; fmChemOn=function(on){ var n=_co?_co.apply(this, arguments):0, S=FM_TW_NOW; if(S) on.forEach(function(x){ if(!x || !S[x.id] || x.tw) return; var cap=fmACap(x.p.d), a=x.p.a.map(function(v){ return fmAUp(v, Math.round((v+FM_TW_ADD)*100)/100, cap); }); x.p=Object.assign({}, x.p, {a:a}); x.p.ca=fmCA(x.p); x.tw=1; }); return n; }; })();
 
 /* ══════════ 2. 출석 · 시즌 패스 ══════════
-   출석: 하루 한 번(한국 시간), 앱을 열면 자동. 연속 1~7일째 보상이 커지고 7일째는 강화석 1개. 하루 거르면 1일째부터.
+   출석: 하루 한 번(한국 시간), 앱을 열면 자동. 연속 1~7일째 보상이 커지고 4일째 강화석 1개 · 7일째 2개(FM_ATT_ES, v0.27.3 — 그전에는 7일째 1개). 하루 거르면 1일째부터.
    시즌 패스: 포인트는 따로 쌓지 않고 이번 시즌 기록에서 센다 — 출석(장부 att|날짜) · 일일 미션(ms|날짜|…) · 공식 경기(결과 문서) · 주간 챌린지(wc|주|…) · 스쿼드 챌린지(sq|주|…).
    그래서 여러 기기에서 겹쳐 써도 점수가 사라지지 않고, 0.27 이전에 이번 시즌에 한 일도 그대로 들어간다. 60점마다 한 단계, 30단계 */
-var FM_ATT=[0.5,0.5,1,1,1.5,1.5,3], FM_SP_STEP=60, FM_SP_MAX=30, FM_SP_PT={att:20, ms:10, play:10, win:5, wc:30, sq:40}, FM_SP_KR={att:'출석', ms:'일일 미션', play:'공식 경기', win:'승리', wc:'주간 챌린지', sq:'스쿼드 챌린지'};
+var FM_ATT=[0.5,0.5,1,1,1.5,1.5,3], FM_ATT_ES=[0,0,0,1,0,0,2], FM_SP_STEP=60, FM_SP_MAX=30, FM_SP_PT={att:20, ms:10, play:10, win:5, wc:30, sq:40}, FM_SP_KR={att:'출석', ms:'일일 미션', play:'공식 경기', win:'승리', wc:'주간 챌린지', sq:'스쿼드 챌린지'};
 function fmAttSt(c, now){ var a=(c&&c.att)||{}, d=fmDay(now), y=fmDay(now-86400000), done=a.d===d; return {d:d, done:done, n:done?(+a.n||1):(a.d===y?(+a.n||0):0), t:+a.t||0}; }      /* n: 지금까지 이어진 연속 일수 (오늘 했으면 오늘 포함) */
-function fmAttend(W, me, now){ var c=W.clubs[me]; if(!c || c.ai) return null; var s=fmAttSt(c, now); if(s.done) return null; var n=s.n+1, i=(n-1)%7, es=i===6?1:0, p={att:{d:s.d, n:n, t:s.t+1}, led:{}}; p.led['att|'+s.d]=FM_ATT[i]; if(es) p.inv={es:fmInv(c).es+es};
+function fmAttend(W, me, now){ var c=W.clubs[me]; if(!c || c.ai) return null; var s=fmAttSt(c, now); if(s.done) return null; var n=s.n+1, i=(n-1)%7, es=FM_ATT_ES[i], p={att:{d:s.d, n:n, t:s.t+1}, led:{}}; p.led['att|'+s.d]=FM_ATT[i]; if(es) p.inv={es:fmInv(c).es+es};
   return {patches:[{coll:'fm_club', id:me, patch:p}], n:n, day:i+1, amt:FM_ATT[i], es:es}; }
 function fmSpPts(W, cid){ var c=W.clubs[cid]||{}, w=W.world, d0=fmDay(w.sAt||0), wk0=fmWeek(w.sAt||0), L=c.led||{}, o={att:0, ms:0, play:0, win:0, wc:0, sq:0}, RR=(W.res&&W.res.r)||{}, k, pt=0;
   for(k in L){ if(L[k]==null) continue; var p=k.split('|'); if(p[0]==='att' && p[1]>=d0) o.att++; else if(p[0]==='ms' && p[1]>=d0) o.ms++; else if(p[0]==='wc' && p[1]>=wk0) o.wc++; else if(p[0]==='sq' && p[1]>=wk0) o.sq++; }
   for(k in RR){ var x=RR[k]; if(!x) continue; var si=x.h===cid?0:(x.a===cid?1:-1); if(si<0) continue; o.play++; if(x.win===si) o.win++; }
   for(k in o) pt+=o[k]*FM_SP_PT[k]; return {o:o, pt:pt, tier:Math.min(FM_SP_MAX, Math.floor(pt/FM_SP_STEP))}; }
 /* 단계별 보상: m 억 · es 강화석 · tt 훈련권 · xp 경험치 · ti 칭호 · fr 금테 엠블럼 */
-function fmSpReward(t){ if(t===30) return {m:15, es:3, fr:1, ti:'개근왕'}; if(t===25) return {m:5, es:1}; if(t===20) return {m:8, es:2}; if(t===15) return {m:5, es:1, ti:'성실한 감독'}; if(t===10) return {m:5, es:1};
-  var r=t%3; return r===1?{m:2+Math.floor(t/8)}:(r===2?{tt:t>16?2:1}:(t%6===0?{es:1}:{xp:40})); }
+function fmSpReward(t){ if(t===30) return {m:15, es:6, fr:1, ti:'개근왕'}; if(t===25) return {m:5, es:2}; if(t===20) return {m:8, es:4}; if(t===15) return {m:5, es:2, ti:'성실한 감독'}; if(t===10) return {m:5, es:2};
+  var r=t%3; return r===1?{m:2+Math.floor(t/8)}:(r===2?{tt:t>16?2:1}:(t%6===0?{es:2}:{xp:40})); }
 function fmSpTxt(r){ var a=[]; if(r.m) a.push(fmMoney(r.m)); if(r.es) a.push('강화석 '+r.es); if(r.tt) a.push('훈련권 '+r.tt); if(r.xp) a.push('경험치 '+r.xp); if(r.ti) a.push('칭호 「'+r.ti+'」'); if(r.fr) a.push('금테 엠블럼'); return a.join(' · '); }
 function fmSpSt(W, cid){ var c=W.clubs[cid]||{}, sn=W.world.sn, P=fmSpPts(W,cid), g=(c.sp&&c.sp.g)||{}, got={}, can=[], t; for(t=1;t<=FM_SP_MAX;t++) if(g[sn+'_'+t]) got[t]=1; for(t=1;t<=P.tier;t++) if(!got[t]) can.push(t);
   return {pt:P.pt, o:P.o, tier:P.tier, got:got, can:can, next:P.tier>=FM_SP_MAX?0:(P.tier+1)*FM_SP_STEP-P.pt}; }
@@ -3409,47 +3426,73 @@ function fmTkToday(c, now){ var t=(c&&c.tkd)||{}; return t.d===fmDay(now)?(+t.n|
 
 /* ══════════ 3. 선수 강화 (+1 ~ +5) ══════════
    재료: 강화석 1개 또는 내 선수 1명(자유계약으로 풀려난다 — 리그에서 사라지지 않는다) + 수수료(선수 가치의 2 ~ 8%).
-   성공 확률(화면에 그대로 보여 준다) = 단계 기본 80 · 65 · 50 · 35 · 20% + 능력이 낮을수록 +(84 − 능력) × 1.5%p (−10 ~ +15)
+   성공 확률(화면에 그대로 보여 준다) = 단계 기본 90 · 80 · 70 · 60 · 50%(v0.27.3 — 그전에는 80 · 65 · 50 · 35 · 20) + 능력이 낮을수록 +(84 − 능력) × 1.5%p (−10 ~ +15)
                                       + 재료 선수가 좋을수록 (재료 능력 − (대상 능력 − 8)) × 2.5%p (−15 ~ +20) + 연속 실패마다 +5%p (최대 +25). 5 ~ 95%
-   성공하면 모든 능력치가 조금씩 올라 종합 능력이 누적 +0.5 · +1 · +1.5 · +2.2 · +3 (20을 넘지는 않는다 — 이미 높은 선수는 덜 오른다). 실패해도 단계는 내려가지 않는다.
+   성공하면 모든 능력치가 단계 몫만큼(0.1 · 0.1 · 0.1 · 0.14 · 0.16) 올라 종합 능력이 누적 +0.5 · +1 · +1.5 · +2.2 · +3.
+   v0.27.3: 강화는 20을 넘길 수 있다 — 어떤 선수든 단계 몫을 그대로 받는다(+5 면 능력치 20 → 20.6). 다른 효과의 한도도 강화 몫만큼 올라간다(core.js fmACap).
+   v0.27.2: 실패하면 한 단계 내려간다(+0에서는 그대로) — 그 단계에서 올랐던 능력치를 그대로 되돌린다.
+   0.27.2 까지는 20에 막혀 덜 오른 몫을 d.enS 에 적어 두었다 — 지금은 그 몫을 돌려주고 기록을 지운다(fmEnFix · fmEnFixClub). 기록이 없던 0.27.0 ~ 0.27.1 의 강화는 그대로 둔다.
    결과는 '시도 횟수'로 시드가 고정돼 있어 다시 열어도 같다. AI 구단은 매주 구단마다 FM_EN_AI 번, 강화석과 같은 확률로 주전을 강화한다(무료) */
-var FM_EN_MAX=5, FM_EN_CA=[0,0.5,1,1.5,2.2,3], FM_EN_P=[80,65,50,35,20], FM_EN_FEE=[0.02,0.03,0.04,0.06,0.08], FM_EN_PITY=5, FM_EN_PITY_MAX=25, FM_EN_AI=3;
+var FM_EN_MAX=5, FM_EN_CA=[0,0.5,1,1.5,2.2,3], FM_EN_P=[90,80,70,60,50], FM_EN_FEE=[0.02,0.03,0.04,0.06,0.08], FM_EN_PITY=5, FM_EN_PITY_MAX=25, FM_EN_AI=3;
 function fmEnOf(d){ return fmClamp(Math.floor(+(d&&d.en)||0), 0, FM_EN_MAX); }
 function fmEnFee(p, g){ return Math.max(1, Math.round(fmValue(p)*FM_EN_FEE[g]*2)/2); }
 function fmEnChance(p, g, mat){ var low=fmClamp((84-p.ca)*1.5, -10, 15), mb=mat?fmClamp((mat.ca-(p.ca-8))*2.5, -15, 20):0, pity=Math.min(FM_EN_PITY_MAX, (+(p.d&&p.d.ef)||0)*FM_EN_PITY); return Math.round(fmClamp(FM_EN_P[g]+low+mb+pity, 5, 95)); }
-function fmEnAttrs(a, g){ var add=(FM_EN_CA[g+1]-FM_EN_CA[g])*0.2; return a.map(function(v){ return Math.min(20, Math.round((v+add)*100)/100); }); }
+function fmEnAdd(g){ return (FM_EN_CA[g]-FM_EN_CA[g-1])*0.2; }      /* g 단계에서 능력치마다 오르는 양 */
+/* +g → +(g+1): 모든 능력치가 단계 몫만큼 오른다 (v0.27.3 — 20에 막히지 않는다) */
+function fmEnUp(a, g){ var add=fmEnAdd(g+1); return a.map(function(v){ return Math.round((v+add)*100)/100; }); }
+/* +g → +(g−1): g 단계에서 오른 만큼 되돌린다 */
+function fmEnDown(a, g){ var add=fmEnAdd(g); return a.map(function(v){ return Math.max(1, Math.round((v-add)*100)/100); }); }
+function fmEnAttrs(a, g){ return fmEnUp(a, g); }
+/* 0.27.2 까지는 강화가 20에서 막혔다 — 그때 덜 오른 몫(d.enS[단계−1] = {능력치 번호: 실제로 오른 양})을 돌려준 능력치. 돌려줄 것이 없으면 null */
+function fmEnFix(d){ var S=d&&d.enS, g=fmEnOf(d), a=null; if(!Array.isArray(S) || !d.a) return null;
+  for(var s=1; s<=Math.min(g, S.length); s++){ var x=S[s-1]; if(!x) continue; for(var i in x){ var miss=Math.round((fmEnAdd(s)-(+x[i]||0))*100)/100; if(miss>0 && d.a[i]!=null){ a=a||d.a.slice(); a[i]=Math.round((a[i]+miss)*100)/100; } } } return a; }
+function fmEnD(d){ var a=fmEnFix(d); return a?Object.assign({}, d, {a:a}):d; }      /* 덜 오른 몫을 돌려준 선수 자료 */
+/* 구단 선수단의 예전 기록을 정리한다 → {선수: {a?, enS:[]}} (없으면 null). 내 구단은 앱을 열 때, AI 구단은 주간 정산 때 */
+function fmEnFixClub(W, cid){ var c=W.clubs[cid], pl={}, n=0; if(!c || !c.pl) return null; for(var id in c.pl){ var d=c.pl[id]; if(!d || !Array.isArray(d.enS) || !d.enS.length) continue; var a=fmEnFix(d); pl[id]=a?{a:a, enS:[]}:{enS:[]}; n++; } return n?pl:null; }
+function fmEnFixMe(W, me){ var c=W.clubs[me]; if(!c || c.ai) return null; var pl=fmEnFixClub(W, me); return pl?[{coll:'fm_club', id:me, patch:{pl:pl}}]:null; }
 /* 재료로 쓸 수 없는 까닭 (없으면 '') */
 function fmEnMatErr(W, me, mat, now){ var c=W.clubs[me], d=c&&c.pl&&c.pl[mat], b=fmBase(mat); if(!d || !fmPlOk(d) || !b) return '내 선수가 아닙니다'; if(d.loan) return '임대해 온 선수는 재료로 쓸 수 없습니다'; if(b.hp) return '재미로 선수(팀원)는 재료로 쓸 수 없습니다';
   if(fmAuctionOf(W, mat)) return '경매 중인 선수입니다'; var t=c.trn||{}, k; for(k in t) if(t[k] && t[k].pid===mat) return '훈련 중인 선수입니다'; if(fmSquad(W,me,now).length<=FM_SQ_MIN) return '선수가 '+FM_SQ_MIN+'명 이하라 재료로 쓸 수 없습니다'; return ''; }
 /* 강화 미리 보기: {g 지금 단계, fee, ch 확률, gain 오를 종합 능력(대략)} */
-function fmEnInfo(W, me, pid, mat, now){ var c=W.clubs[me], d=c&&c.pl&&c.pl[pid]; if(!d || !fmPlOk(d)) return null; var p=fmPlayer(pid, d, now, W.world.sn), g=fmEnOf(d); if(g>=FM_EN_MAX) return {p:p, g:g, max:1};
-  var mp=(mat && mat!=='es' && c.pl[mat] && fmPlOk(c.pl[mat]))?fmPlayer(mat, c.pl[mat], now, W.world.sn):null, a2=fmEnAttrs(d.a, g), ca2=fmCA(Object.assign({}, p, {a:a2}));
-  return {p:p, g:g, fee:fmEnFee(p,g), ch:fmEnChance(p, g, mp), gain:Math.round((ca2-p.ca)*10)/10, ca2:ca2, mat:mp}; }
+function fmEnInfo(W, me, pid, mat, now){ var c=W.clubs[me], d=c&&c.pl&&c.pl[pid]; if(!d || !fmPlOk(d)) return null; d=fmEnD(d); var p=fmPlayer(pid, d, now, W.world.sn), g=fmEnOf(d); if(g>=FM_EN_MAX) return {p:p, g:g, max:1};
+  var mp=(mat && mat!=='es' && c.pl[mat] && fmPlOk(c.pl[mat]))?fmPlayer(mat, c.pl[mat], now, W.world.sn):null, a2=fmEnAttrs(d.a, g), ca2=fmCA(Object.assign({}, p, {a:a2})), loss=0, ca3=p.ca;
+  if(g>=1){ ca3=fmCA(Object.assign({}, p, {a:fmEnDown(d.a, g)})); loss=Math.round((p.ca-ca3)*10)/10; }      /* 실패하면 */
+  return {p:p, g:g, fee:fmEnFee(p,g), ch:fmEnChance(p, g, mp), gain:Math.round((ca2-p.ca)*10)/10, ca2:ca2, mat:mp, down:g>=1?g-1:0, loss:loss, ca3:ca3}; }
 function fmEnhance(W, me, pid, mat, now){ var c=W.clubs[me]; if(!c || c.ai) return {err:'구단이 없습니다'}; var d=c.pl&&c.pl[pid]; if(!d || !fmPlOk(d)) return {err:'내 선수가 아닙니다'}; if(d.loan) return {err:'임대해 온 선수는 강화할 수 없습니다'};
+  var old=Array.isArray(d.enS) && d.enS.length, fx=fmEnFix(d); if(fx) d=Object.assign({}, d, {a:fx});
   var p=fmPlayer(pid, d, now, W.world.sn), g=fmEnOf(d); if(g>=FM_EN_MAX) return {err:'이미 최고 단계(+'+FM_EN_MAX+')입니다'}; var fee=fmEnFee(p,g); if(fmBudget(c)-fmCommitted(W,me)<fee) return {err:'예산이 부족합니다 ('+fmMoney(fee)+' 필요)'};
   var patch={pl:{}, led:{}}, np={}, mp=null, out=[], inv=fmInv(c);
   if(mat==='es'){ if(inv.es<1) return {err:'강화석이 없습니다'}; patch.inv={es:inv.es-1}; }
   else { if(mat===pid) return {err:'강화할 선수 자신은 재료가 될 수 없습니다'}; var e=fmEnMatErr(W, me, mat, now); if(e) return {err:e}; mp=fmPlayer(mat, c.pl[mat], now, W.world.sn); patch.pl[mat]=null; patch.xi=(c.xi||[]).map(function(x){ return x===mat?null:x; }); patch.bn=(c.bn||[]).filter(function(x){ return x!==mat; });
     var lg={}; lg['x'+now.toString(36)+mat]={t:now, pid:mat, from:me, to:'', amt:0, en:1}; out.push({coll:'fm_market', id:'main', patch:{log:lg}}); }
   var ch=fmEnChance(p, g, mp), n=+d.et||0, ok=fmRng('en|'+W.world.seed+'|'+me+'|'+pid+'|'+n)()*100<ch;
-  np.et=n+1; if(ok){ np.en=g+1; np.a=fmEnAttrs(d.a, g); np.ef=0; } else np.ef=(+d.ef||0)+1;
+  np.et=n+1; if(old) np.enS=[]; if(fx) np.a=fx;      /* 예전 기록은 여기서 정리 */
+  if(ok){ np.en=g+1; np.a=fmEnUp(d.a, g); np.ef=0; }
+  else { np.ef=(+d.ef||0)+1; if(g>=1){ np.en=g-1; np.a=fmEnDown(d.a, g); } }      /* v0.27.2 실패하면 한 단계 내려간다 */
   patch.pl[pid]=np; patch.led['en|'+pid+'|'+now]=-fee; if(ok) patch.cnt={en:fmCnt(c,'en')+1};
-  out.unshift({coll:'fm_club', id:me, patch:patch}); return {patches:out, ok:ok, ch:ch, g:ok?g+1:g, fee:fee, mat:mp?mp.n:'강화석'}; }
+  out.unshift({coll:'fm_club', id:me, patch:patch}); return {patches:out, ok:ok, ch:ch, from:g, g:ok?g+1:Math.max(0,g-1), drop:!ok && g>=1, fee:fee, mat:mp?mp.n:'강화석'}; }
+/* 평균 강화석 수 (안내용): 능력 ca 인 선수를 +0 에서 +tgt 까지 강화석으로 올릴 때 — 실패 하락 · 연속 실패 보너스까지 넣은 기댓값 */
+function fmEnExp(ca, tgt){ var K=Math.ceil(FM_EN_PITY_MAX/FM_EN_PITY), E=[], g, e, it;
+  for(g=0;g<=tgt;g++){ E[g]=[]; for(e=0;e<=K;e++) E[g][e]=0; }
+  for(it=0; it<4000; it++){ var dmax=0; for(g=tgt-1; g>=0; g--) for(e=0;e<=K;e++){ var pr=fmEnChance({ca:ca, d:{ef:e}}, g, null)/100, v=1+pr*E[g+1][0]+(1-pr)*E[Math.max(0,g-1)][Math.min(K,e+1)]; dmax=Math.max(dmax, Math.abs(v-E[g][e])); E[g][e]=v; } if(dmax<1e-6) break; }
+  return E[0][0]; }
 /* AI 구단: 매주 구단마다 FM_EN_AI 번 — 선발급 11명 가운데 강화 단계가 낮은 선수부터 (같으면 능력 높은 선수) */
-function fmEnAi(W, wk, now){ var out=[]; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || !c.ai || c.virt) return; var r=fmRng('aien|'+W.world.seed+'|'+wk+'|'+cid), sq=fmSquad(W,cid,now).sort(function(a,b){ return b.ca-a.ca || (a.id<b.id?-1:1); }).slice(0,11), st={}, pl={}, any=false;
-    sq.forEach(function(p){ st[p.id]={g:fmEnOf(p.d), a:p.d.a, ca:p.ca, ef:+p.d.ef||0}; });
+function fmEnAi(W, wk, now){ var out=[]; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || !c.ai || c.virt) return; var r=fmRng('aien|'+W.world.seed+'|'+wk+'|'+cid), sq=fmSquad(W,cid,now).sort(function(a,b){ return b.ca-a.ca || (a.id<b.id?-1:1); }).slice(0,11), st={}, pl=fmEnFixClub(W, cid)||{};
+    sq.forEach(function(p){ var g0=fmEnOf(p.d), a0=(pl[p.id] && pl[p.id].a)||p.d.a; st[p.id]={g:g0, a:a0.slice(), ca:fmCA(Object.assign({}, p, {a:a0})), ef:+p.d.ef||0}; });
     for(var i=0;i<FM_EN_AI;i++){ var T=sq.filter(function(p){ return st[p.id].g<FM_EN_MAX; }).sort(function(a,b){ return st[a.id].g-st[b.id].g || st[b.id].ca-st[a.id].ca || (a.id<b.id?-1:1); })[0]; if(!T) break; var s=st[T.id], ch=fmEnChance({ca:s.ca, d:{ef:s.ef}}, s.g, null);
-      if(r()*100<ch){ s.a=fmEnAttrs(s.a, s.g); s.g++; s.ef=0; s.ca=fmCA(Object.assign({}, T, {a:s.a})); pl[T.id]={a:s.a, en:s.g, ef:0}; } else { s.ef++; pl[T.id]=Object.assign(pl[T.id]||{}, {ef:s.ef}); } any=true; }
-    if(any) out.push({cid:cid, pl:pl}); }); return out; }
+      if(r()*100<ch){ s.a=fmEnUp(s.a, s.g); s.g++; s.ef=0; }
+      else { s.ef++; if(s.g>=1){ s.a=fmEnDown(s.a, s.g); s.g--; } }      /* 감독 구단과 같이 실패하면 한 단계 아래로 */
+      s.ca=fmCA(Object.assign({}, T, {a:s.a})); pl[T.id]=Object.assign(pl[T.id]||{}, {a:s.a, en:s.g, ef:s.ef}); }
+    if(Object.keys(pl).length) out.push({cid:cid, pl:pl}); }); return out; }
 
 /* ══════════ 4. 스쿼드 챌린지 ══════════
    매주 월요일(한국 시간) 쉬움 · 보통 · 어려움 하나씩 — 모든 감독이 같은 과제. 조건에 맞는 선발(킥오프 때 11명)로 한 번 이기면 달성.
-   세는 경기는 주간 챌린지와 같다: 내가 직접 치른 공식 경기 · 도전 래더 · 원정 투어. 보상: 강화석 1 · 1 · 2개 + 상금 */
+   세는 경기는 주간 챌린지와 같다: 내가 직접 치른 공식 경기 · 도전 래더 · 원정 투어. 보상: 강화석 2 · 2 · 4개(v0.27.3 — 그전에는 1 · 1 · 2) + 상금 */
 var FM_SQC={
   kr3:{t:'국내파', d:'한국 선수 3명 이상 선발로 승리', lv:0}, u23:{t:'젊은 피', d:'23세 이하 3명 이상 선발로 승리', lv:0}, nat6:{t:'다국적 군단', d:'국적 6개 이상을 섞은 선발로 승리', lv:0}, noleg:{t:'전설 없이', d:'전설 선수 없이 승리', lv:0},
   avg2:{t:'알뜰 선발', d:'선발 평균 능력을 우리 최강 11명보다 2 이상 낮춰 승리', lv:1}, club4:{t:'옛 동료', d:'같은 클럽을 거친 선수 4명 이상 선발로 승리', lv:1}, vet3:{t:'베테랑의 품격', d:'31세 이상 3명 이상 선발로 승리', lv:1}, u21cs:{t:'무서운 신예', d:'21세 이하 2명 이상 선발로 무실점 승리', lv:1},
   avg4:{t:'2군의 반란', d:'선발 평균 능력을 우리 최강 11명보다 4 이상 낮춰 승리', lv:2}, kr5:{t:'토종 군단', d:'한국 선수 5명 이상 선발로 승리', lv:2}, nostar3:{t:'이름값 없이', d:'능력 88 이상 · 전설 없이 3골 이상 넣고 승리', lv:2}, nat9:{t:'지구 방위대', d:'국적 9개 이상을 섞은 선발로 승리', lv:2}};
-var FM_SQC_LV=['쉬움','보통','어려움'], FM_SQC_ES=[1,1,2], FM_SQC_M=[2,3,5];
+var FM_SQC_LV=['쉬움','보통','어려움'], FM_SQC_ES=[2,2,4], FM_SQC_M=[2,3,5];
 function fmSqList(W, now){ var wk=fmWeek(now), r=fmRng('sqc|'+W.world.seed+'|'+wk); return [0,1,2].map(function(lv){ var ks=Object.keys(FM_SQC).filter(function(k){ return FM_SQC[k].lv===lv; }), k=ks[r.i(ks.length)], d=FM_SQC[k]; return {k:k, w:wk, lv:lv, t:d.t, d:d.d, es:FM_SQC_ES[lv], m:FM_SQC_M[lv]}; }); }
 function fmSqSt(c, now){ var x=(c&&c.sq)||{}, wk=fmWeek(now); return x.w===wk?(x.d||{}):{}; }
 /* 선발 11명(ps)의 모습. top = 우리 최강 11명 평균 능력 */
@@ -3504,8 +3547,8 @@ function fmRkRun(W, ps, now){ var w=W.world, sn=w.sn, wp=ps.filter(function(p){ 
 /* AI 구단 유망주 성장 (시즌이 넘어갈 때): 감독 구단 선수는 경기 · 훈련으로 크지만 AI 구단 선수는 그럴 기회가 없어, 25세 이하 · 잠재력이 남은 선수를 한 시즌 벤치에서 큰 만큼 올려 준다 */
 var FM_AIG=2.2;
 function fmAiGrow(W, ps, now){ var sn=W.world.sn; ps.forEach(function(p){ if(p.coll!=='fm_club' || !p.patch.pl) return; var c=W.clubs[p.id]; if(!c || !c.ai || c.virt) return;
-    fmSquad(W, p.id, now).forEach(function(pl){ var np=p.patch.pl[pl.id]; if(np===null) return; var a0=(np&&np.a)||pl.d.a, cur=Object.assign({}, pl, {a:a0}), ca=fmCA(cur), gap=pl.pa-ca, age=fmAge(pl, sn+1); if(age>25 || gap<1) return;
-      var af=age<=19?1.5:(age<=21?1.25:(age<=23?1:.7)), r=fmRng('aig|'+W.world.seed+'|'+sn+'|'+pl.id), gain=Math.min(gap, af*(Math.min(1,gap/10)+.15)*FM_AIG*(0.7+r()*0.6)), Wt=FM_W[pl.pos[0]], a=a0.map(function(v,i){ return Wt[i]?Math.min(20, Math.round((v+gain*0.2)*100)/100):v; });
+    fmSquad(W, p.id, now).forEach(function(pl){ var np=p.patch.pl[pl.id]; if(np===null) return; var a0=(np&&np.a)||pl.d.a, cur=Object.assign({}, pl, {a:a0}), ca=fmCA(cur), gap=pl.pa-(ca-fmEnCa(pl.d)), cap=fmACap(pl.d), age=fmAge(pl, sn+1); if(age>25 || gap<1) return;
+      var af=age<=19?1.5:(age<=21?1.25:(age<=23?1:.7)), r=fmRng('aig|'+W.world.seed+'|'+sn+'|'+pl.id), gain=Math.min(gap, af*(Math.min(1,gap/10)+.15)*FM_AIG*(0.7+r()*0.6)), Wt=FM_W[pl.pos[0]], a=a0.map(function(v,i){ return Wt[i]?fmAUp(v, Math.round((v+gain*0.2)*100)/100, cap):v; });
       p.patch.pl[pl.id]=Object.assign(np||{}, {a:a}); }); }); }
 (function(){ var _ro=fmRollover; fmRollover=function(W, now){ var ps=_ro.apply(this, arguments); try{ fmAiGrow(W, ps, now); }catch(e){ if(typeof console!=='undefined') console.error(e); } try{ ps=ps.concat(fmRkRun(W, ps, now)); }catch(e2){ if(typeof console!=='undefined') console.error(e2); } return ps; }; })();
 /* 드래프트 유망주는 경매로 살 수 없다 (자유계약 선수가 아니다) */
@@ -4228,7 +4271,7 @@ function vSquad(){ if(U.sqMode==='trn') return vTrain(); var W=WW(), sq=fmSquad(
     + '<p class="note">선수 '+fmSquad(W,U.me,NOW()).length+'명 (최대 '+FM_SQ_MAX+') · 경기당 급여 '+fmMoney(wage)+' · ● 선발 · 컨디션은 시간당 약 '+FM_REC+'%씩 회복됩니다.</p>'; }
 /* ── 선수 정보 ── */
 function findPlayer(pid){ var W=WW(), o=fmOwner(W)[pid]; return {owner:o||'', p:fmPlayer(pid, o?W.clubs[o].pl[pid]:null, NOW(), W.world.sn)}; }
-function aCls(v){ return v>=16?'a-top':(v>=13?'a-hi':(v<=8?'a-lo':'')); }
+function aCls(v){ return v>20?'a-top a-ov':(v>=16?'a-top':(v>=13?'a-hi':(v<=8?'a-lo':''))); }      /* a-ov: 강화로 20을 넘긴 능력치 (0.27.3) */
 function playerOv(pid){ try{ hlLookEnd(); }catch(e){} U.ov=function(){ var W=WW(), f=findPlayer(pid), p=f.p, mine=f.owner===U.me, own=f.owner?W.clubs[f.owner]:null, gk=p.pos[0]==='GK', a=fmAuctionOf(W,pid), min=fmMinBid(W,pid,NOW()), ac=ME().acad||{}, inAc=!f.owner && ac.sn===W.world.sn && (ac.ids||[]).indexOf(pid)>=0;
     var virt=!!(own&&own.virt), kn=mine||inAc||virt||fmKnown(W,U.me,pid,f.owner,NOW()), fg=kn?null:fmFog(U.me,p), scI=(ME().sc||{})[pid], scOn=!!(scI && scI.t>NOW()), sl=!!((ME().sl||{})[pid]);
     var ef=null; if(!fg && f.owner && (mine || (own && own.ai)) && typeof fmEffAttrs==='function'){ try{ ef=fmEffAttrs(W, f.owner, pid, NOW()); }catch(e){ ef=null; } }      /* v0.16 경기 때 능력치 (파트너 · 팀 케미 · 컨디션 · 사기 · 경기 감각) — 내 선수 · AI 구단 선수만 (다른 감독의 선수 상태는 숨김) */
@@ -4515,6 +4558,7 @@ function housekeep(){ var W=WW(), now=NOW(); if(!W||!W.world) return Promise.res
     return Promise.all(jobs); });      /* 경기 분석 문서(fm_an)는 이번 · 지난 시즌 것만 남기고 지운다 — 관리자 기기, 시즌마다 한 번 (v0.13.3) */      /* 스타 · 월드클래스 구단 만족도 — 새 시즌 한 번 (v0.13.2) */      /* 이사회 목표 고정 (v0.11.8) */
   steps.push(function(){ var p=fmLdWeekly(WW(), NOW()); if(p.length) return FMS.commit(p); });
   steps.push(function(){ if(typeof fmWeekly27==='function'){ var p=fmWeekly27(WW(), NOW()); if(p.length) return FMS.commit(p); } });      /* v0.27 주간 베스트 11 · AI 구단 강화 */
+  steps.push(function(){ if(U.me && typeof fmEnFixMe==='function'){ var p=fmEnFixMe(WW(), U.me); if(p) return FMS.commit(p); } });      /* v0.27.3 강화: 20에 막혀 덜 오른 몫 돌려주기 */
   steps.push(function(){ if(U.me && typeof fmAttend==='function'){ var r=fmAttend(WW(), U.me, NOW()); if(r) return FMS.commit(r.patches).then(function(){ if(typeof attShow==='function') attShow(r); }); } });      /* v0.27 출석 */
   steps.push(function(){ if(typeof awardsAuto==='function') setTimeout(function(){ try{ awardsAuto(); }catch(e){} }, 400); });
   var achStep=function(){ if(!U.me) return; var a=fmAchNew(WW(), U.me, NOW()); if(a){ toast('업적 달성 — '+a.list.map(function(x){ return x[1]; }).join(', ')); return FMS.commit(a.patches); } }; steps.push(function(){ var c3=U.me&&WW().clubs[U.me], ib=(c3&&c3.inbox)||{}, ks=Object.keys(ib).filter(function(k){ return ib[k]; }); if(ks.length<=60) return; ks.sort(function(x,y){ return (ib[y].t||0)-(ib[x].t||0); }); var q={inbox:{}}; ks.slice(40).forEach(function(k){ q.inbox[k]=null; }); return FMS.commit(myPatch(q)); });
@@ -4843,7 +4887,7 @@ GD.player=function(c){ return gdH('선수 카드')
   + gdTb(['등급','능력','카드'],[['브론즈','70 미만','구리 프레임'],['실버','70 이상','강철 프레임'],['골드','78 이상','금 프레임 · 빛나는 테두리 · 지나가는 광택'],['블랙','85 이상','검은 크리스털 · 보랏빛 조명 · 광택'],['레전드','90 이상','진주 · 금 월계수 · 금빛 후광 · 반짝임']])
   + gdUL(['큰 숫자는 현재 능력, 그 아래는 포지션 · 국적입니다. 카드 색이 능력 등급입니다.',
     '이름 옆 '+gdB('「+N」')+'은 강화 단계(+1 ~ +'+FM_EN_MAX+'), '+gdB('「주간 베스트」')+'는 이번 주 베스트 11에 뽑힌 선수입니다(선발로 뛰면 능력 +1, 선수 정보의 카드에 금색 테두리). '+gdLink('fun27','선수 강화 · 주간 베스트'),
-    '선수 상세에는 세부 능력치 33가지(1~20), 잠재력(오를 수 있는 최고 능력), 경기 기록 · 통산 기록이 나옵니다.',
+    '선수 상세에는 세부 능력치 33가지(1~20 · 강화로 20을 넘긴 능력치는 밝게 표시), 잠재력(오를 수 있는 최고 능력), 경기 기록 · 통산 기록이 나옵니다.',
     '다른 구단 · 자유계약 선수는 잠재력이 범위로, 세부 능력치가 대략값(흐리게)으로 보입니다. 스카우트 보고서가 있으면 정확히 보입니다.',
     '선수 이름은 실제 선수에서 빌렸지만 능력치는 추정값이고, 리그의 구단 · 대회는 모두 가상입니다. 선수 상세의 '+gdB('클럽 경력')+'(지금 소속 + 거쳐 간 클럽)은 팀 케미에 쓰는 현실 클럽(2025-26 시즌 기준 추정)입니다.',
     gdB('능력치 옆 + · −')+' — 경기에서 실제로 쓰이는 값과 기본 능력치의 차이입니다. 파트너 효과 · 팀 케미는 +로, 컨디션 · 사기 · 경기 감각은 배율로 반영됩니다(컨디션 100 · 사기 50 · 경기 감각 80이 ±0 기준). 아래 「경기 때 능력치」 카드에 무엇 때문인지 나옵니다. 내 선수와 AI 구단 선수에만 보이고, 다른 감독의 선수는 상태를 숨깁니다.'])
@@ -4856,10 +4900,10 @@ GD.player=function(c){ return gdH('선수 카드')
   + gdH('선수 관리 — 성격 · 역할 약속 · 출전 · 경기 감각')
   + gdUL([gdB('성격')+' — '+FM_PERS.map(function(x){ return x[1]+'('+x[2]+')'; }).join(' · ')+'.', gdB('역할 약속')+' — 주전 · 로테이션 · 백업 · 유망주(21세 이하). 재계약에서 정하고, 정하지 않으면 그 자리 순위로 정해집니다. 공식 경기에 30분 넘게 못 뛴 경기가 주전 3번 · 로테이션 5번 · 백업 9번 · 유망주 7번 이어지면(성격에 따라 ±) 출전 시간에 불만을 드러내고 사기가 떨어집니다. 3경기 더 이어지면 '+gdB('이적 요청')+'(AI 구단 제안이 자주 옴). 선수마다 몇 경기 안에 뛰어야 불만이 없는지는 구단 › '+gdB('구단 현황')+'의 「출전 시간」에서, 선발을 짤 때는 전술 › '+gdB('선발 추천')+'이 챙깁니다.', '불만이 있으면 선수 상세에서 대화합니다: '+gdB('출전 약속')+'(다음 공식 경기 4번 중 2번 이상 — 지키면 사기 +8, 어기면 −15와 이적 요청) · '+gdB('설득')+'(성격 · 사기에 따라, 하루 한 번) · '+gdB('이적 허락')+'(가치에 판매 등록).', gdB('경기 감각')+' 0~100 — 공식 경기에 뛰면 오르고(60분 이상 +14 · 그보다 적게 +8) 하루에 4씩 떨어집니다. 낮으면 경기력이 조금(최대 −3%) 떨어집니다. 기록이 없으면 70.', gdB('임대 보내기')+' — '+FM_LO_AGE+'세 이하를 AI 구단에 보내 시즌 끝까지 뛰게 합니다(최대 '+FM_LO_MAX+'명, 그 구단에서의 예상 출전을 보고 고름). 급여는 그 구단이 내고, 돌아올 때 뛴 경기만큼 성장합니다. 이적시장 기간에는 언제든 불러올 수 있습니다.', gdB('선수 비교')+' — 선수 정보에서 「비교할 선수로 담기」 → 다른 선수 정보에서 「…와 비교」로 능력 · 가치 · 급여 · 능력치를 나란히 봅니다.', gdB('스쿼드 플래너')+' — 선수단 › 스쿼드 플래너에서 자리 묶음별 인원(필요 인원 대비) · 나이 · 계약을, 「다음 시즌」으로 한 살 더 · 계약 끝나는 선수 빠진 모습을 봅니다.'])
   + (typeof FM_DUO!=='undefined'?gdH('파트너 효과')
-  + gdP('실제로 함께 큰 성공을 거둔 유명 듀오가 '+gdB('같은 팀에서 둘 다 선발')+'로 나오면, 그 경기 동안 둘 다 자기 자리의 핵심 능력치 4가지가 '+gdB('+'+FM_DUO_B)+' 됩니다(최대 20). 공격수는 결정력 · 오프 더 볼 · 퍼스트 터치 · 팀워크, 미드필더는 패스 · 시야 · 판단력 · 팀워크, 수비수는 위치 선정 · 예측력 · 대인 마크 · 팀워크, 골키퍼는 반사 신경 · 핸들링 · 일대일 · 수비 지휘. 교체로 들어오면 발동하지 않고, 파트너가 여럿이어도 한 번만 오릅니다. 감독 · AI · 해외 구단 모두 같습니다. 선수 정보의 「파트너」 카드와 전술 탭에서 확인합니다.')
+  + gdP('실제로 함께 큰 성공을 거둔 유명 듀오가 '+gdB('같은 팀에서 둘 다 선발')+'로 나오면, 그 경기 동안 둘 다 자기 자리의 핵심 능력치 4가지가 '+gdB('+'+FM_DUO_B)+' 됩니다(능력치 한도 20까지 · 강화한 선수는 강화 몫만큼 더). 공격수는 결정력 · 오프 더 볼 · 퍼스트 터치 · 팀워크, 미드필더는 패스 · 시야 · 판단력 · 팀워크, 수비수는 위치 선정 · 예측력 · 대인 마크 · 팀워크, 골키퍼는 반사 신경 · 핸들링 · 일대일 · 수비 지휘. 교체로 들어오면 발동하지 않고, 파트너가 여럿이어도 한 번만 오릅니다. 감독 · AI · 해외 구단 모두 같습니다. 선수 정보의 「파트너」 카드와 전술 탭에서 확인합니다.')
   + gdMore('파트너 목록 ('+FM_DUO.length+'쌍)', gdTb(['파트너','함께한 기록'], FM_DUO.map(function(d){ return [gdB(d[0]+' · '+d[1]), d[2]]; }))):'')
   + (typeof FM_CHEM_T!=='undefined'?gdH('팀 케미')
-  + gdP('선발 11명 가운데 '+gdB('같은 국가대표')+'(국적)나 '+gdB('같은 클럽')+'(지금 소속 + 거쳐 간 클럽 — 0.24) 선수가 '+gdB('5명 이상')+'이면 그 선수들 능력치 '+gdB('+1')+', '+gdB('8명 이상 +2')+', '+gdB('11명 모두 +3')+'입니다(그 경기 동안 · 최대 20). 국가대표는 그 나라 스타일 능력치 4가지, 클럽은 손발이 맞는 호흡 능력치(팀워크 · 예측력 · 판단력 + 포지션별 1가지)가 오릅니다. 골키퍼는 둘 다 수비 지휘 · 침착성 · 판단력 · 팀워크. 국가대표 · 클럽 케미가 겹쳐도 한 능력치에 최대 +'+FM_CHEM_MAX+', 파트너 효과와는 따로 더해집니다.')
+  + gdP('선발 11명 가운데 '+gdB('같은 국가대표')+'(국적)나 '+gdB('같은 클럽')+'(지금 소속 + 거쳐 간 클럽 — 0.24) 선수가 '+gdB('5명 이상')+'이면 그 선수들 능력치 '+gdB('+1')+', '+gdB('8명 이상 +2')+', '+gdB('11명 모두 +3')+'입니다(그 경기 동안 · 능력치 한도 20까지 — 강화한 선수는 강화 몫만큼 더). 국가대표는 그 나라 스타일 능력치 4가지, 클럽은 손발이 맞는 호흡 능력치(팀워크 · 예측력 · 판단력 + 포지션별 1가지)가 오릅니다. 골키퍼는 둘 다 수비 지휘 · 침착성 · 판단력 · 팀워크. 국가대표 · 클럽 케미가 겹쳐도 한 능력치에 최대 +'+FM_CHEM_MAX+', 파트너 효과와는 따로 더해집니다.')
   + gdUL(['선수 팩의 실존 선수만 셉니다 — 유스 · 드래프트 유망주 · 해외 구단의 가상 선수는 국가대표 · 클럽 케미가 없습니다.', '교체로 들어온 선수는 케미를 받지 않고, 킥오프 때 선발 기준으로 정해집니다. 감독 · AI 구단 모두 같은 규칙입니다.',
     '전술 탭 「팀 케미」에서 지금 선발의 국적 · 클럽별 인원과 다음 단계까지 몇 명 남았는지 봅니다. 이적시장 상세 조건의 '+gdB('국적')+' · '+gdB('클럽')+'(거쳐 간 클럽 포함)으로 찾고, 목록의 「○○ 케미 N명」 표시는 우리 선발에 같은 국적 · 클럽이 이미 몇 명 있는지입니다.'])
   + gdMore('국가대표 스타일 ('+Object.keys(FM_NAT_ST).length+'개 나라 + 그 밖)', gdTb(['나라','스타일','오르는 능력치'], Object.keys(FM_NAT_ST).map(function(k){ return [E(FM_NAT[k]||k), FM_NAT_ST[k][0], FM_NAT_ST[k][1].map(function(a){ return FM_AT_KR[a]; }).join(' · ')]; }).concat([['그 밖의 나라', FM_NAT_ST0[0], FM_NAT_ST0[1].map(function(a){ return FM_AT_KR[a]; }).join(' · ')]]))):'')
@@ -4910,7 +4954,7 @@ GD.market=function(c){ var W0=FM_WIN[0], W1=FM_WIN[1];
   + gdUL(['첫 입찰이 들어가면 '+c.aucH+'시간 경매가 열리고, 마감 때 가장 높은 금액이 영입합니다. 이적료는 그때 나갑니다.',
     gdB('입찰 철회')+' — 경매 마감 1시간 전까지 선수 정보 › 입찰 철회. 지금 최고 입찰자면 위약금 입찰액의 5%(최소 0.5억, 판매한 감독이 받음), 이미 밀려난 입찰은 공짜. 최고 입찰자가 빠지면 바로 아래 입찰이 최고가가 되고, 남은 입찰이 없으면 경매가 닫힙니다.',
     '최소 입찰가 — 자유계약 선수 가치의 0.9배, AI 구단 선수는 그 구단에서의 비중에 따라(에이스 1.8배 · 주전 1.5배 · 준주전 1.25배 · 후보 1.05배, 노장은 15% 싸게), 감독 구단 선수는 판매 등록 가격. 다음 입찰은 최고가의 105% 이상.',
-    gdB('AI 구단도 경매에 나섭니다 (0.18 · 0.26)')+' — AI 구단은 쌓아 둔 상금으로 자기 팀을 끌어올릴 자유계약 선수를 직접 경매에 올리고('+gdB('1시간에 한 구단')+' — 0.26부터, 전에는 4시간), 감독이 입찰한 선수가 필요하면 한 단계 높게 맞받아칩니다. AI 가 낼 수 있는 값(대략 가치의 0.95~1.2배)보다 높게 부르면 뺏을 수 있습니다. 0.26부터는 '+gdB('모든 AI 구단이 스타(86+)도 영입')+'합니다(전에는 챔스에 나가는 구단만 · 전설은 계속 감독 전용). AI 구단 전력은 가장 강한 감독 구단보다 '+FM_AIS_GAP+' 낮은 선까지만 올립니다. 선수단이 '+FM_AIS_SQ+'명을 넘으면 정원보다 많은 자리의 후보를 내보내고, 모자란 자리가 있으면 그 자리부터 채웁니다.',
+    gdB('AI 구단도 경매에 나섭니다 (0.18 · 0.26)')+' — AI 구단은 쌓아 둔 상금으로 자기 팀을 끌어올릴 자유계약 선수를 직접 경매에 올리고('+gdB('1시간에 한 구단')+' — 0.26부터, 전에는 4시간), 감독이 입찰한 선수가 필요하면 한 단계 높게 맞받아칩니다. AI 가 낼 수 있는 값(대략 가치의 0.95~1.2배)보다 높게 부르면 뺏을 수 있습니다. 0.26부터는 '+gdB('모든 AI 구단이 스타(86+)도 영입')+'합니다(전에는 챔스에 나가는 구단만 · 전설은 계속 감독 전용). 영입으로는 AI 구단 전력을 가장 강한 감독 구단보다 '+FM_AIS_GAP+' 낮은 선까지만 올립니다(선수 강화 · 유망주 성장은 따로). 선수단이 '+FM_AIS_SQ+'명을 넘으면 정원보다 많은 자리의 후보를 내보내고, 모자란 자리가 있으면 그 자리부터 채웁니다.',
     '마감 10분 전 안에 입찰이 들어오면 10분 연장됩니다. 구단 소속 선수 경매는 이적시장 마감을 넘기지 않습니다.',
     '내가 최고가인 입찰 금액은 「입찰에 묶인 금액」으로 잡혀 다른 곳에 쓸 수 없습니다. 지면 소식이 오고 묶인 금액이 풀립니다.',
     'AI 구단은 선수가 '+(FM_SQ_MIN+2)+'명 이하면 팔지 않습니다.',
@@ -5016,7 +5060,7 @@ GD.words=function(c){ return '<div class="gd-words">'+GD_WORDS.map(function(w){ 
 
 GD.faq=function(c){ var q=function(a,b){ return '<details class="gdq"><summary>'+a+'</summary><p>'+b+'</p></details>'; };
   return q('같은 선수를 여러 감독이 가질 수 있나요?','아니요. 선수는 리그에 한 명뿐이고, 한 구단에만 소속됩니다.')
-  + q('카드 뽑기(카드깡)가 있나요?','없습니다. 선수는 경매 · 바이아웃 · 임대 · 트레이드 · 구해요 · 유스 · 유망주 드래프트로만 얻습니다. 선수 강화는 확률이 있지만 화면에 그대로 나오고, 실패해도 단계가 내려가지 않습니다.')
+  + q('카드 뽑기(카드깡)가 있나요?','없습니다. 선수는 경매 · 바이아웃 · 임대 · 트레이드 · 구해요 · 유스 · 유망주 드래프트로만 얻습니다. 선수 강화는 확률이 있지만 화면에 그대로 나옵니다(실패하면 한 단계 내려감).')
   + q('다른 감독이 내 예산이나 지금 짜 둔 선발을 볼 수 있나요?','아니요. 예산은 누구에게도 보이지 않고, 예상 선발은 지난 공식 경기 선발입니다. 다만 상대가 「상대 분석」 훈련을 하면 내 선수들의 정확한 능력치와 선발 역할 · 세부 성향(지난 공식 경기 기준)이 보입니다.')
   + q('휴대폰 알림이 오지 않아요.','구단 › 휴대폰 알림에서 「켜짐」인지, 받을 알림 종류가 켜져 있는지 보세요. 아이폰은 홈 화면에 추가한 앱에서만 받을 수 있고, 설정 › 알림에서 허용돼 있어야 합니다. 밤 0시 ~ 8시에는 「밤에는 조용히」가 켜져 있으면 보내지 않습니다. 「시험 알림」으로 확인할 수 있습니다.')
   + q('부상 선수는 언제 돌아오나요?','선수단 카드 · 표의 「부상 2경기」, 홈의 「부상자 · 복귀 예정」, 선수 상세 맨 위에 부상 종류와 남은 공식 경기 수가 나옵니다. 공식 경기를 치를 때마다 1경기씩 줄고, 경기를 안 해도 「늦어도」 시각에는 돌아옵니다. 복귀 뒤 공식 경기 3번은 다시 다치기 쉽습니다.')
@@ -6198,18 +6242,20 @@ var _vHome12=vHome; vHome=function(){ var h=_vHome12(); if(!U.me) return h; var 
 
 /* ── 가이드: 0.12 새 기능 ── */
 (function(){ if(typeof GD_GROUPS==='undefined') return; GD_GROUPS.splice(1,0,['new','새 기능','home',[['v12','최근 업데이트']]]); GD_SECS.length=0; GD_GROUPS.forEach(function(g){ g[3].forEach(function(s){ GD_SECS.push([s[0], s[1], g[0]]); }); });
-  GD_KEY.v12=function(c){ return [gdB('0.27')+' — 재미 요소 5가지: '+gdB('주간 베스트 11')+' · '+gdB('출석 · 시즌 패스')+' · '+gdB('선수 강화')+' · '+gdB('스쿼드 챌린지')+' · '+gdB('유망주 드래프트')+'. '+gdB('0.26')+' — '+gdB('AI 구단 보강')+'(1시간에 한 구단 영입 · 스타 영입 제한 해제) · 급여 상한 보너스 '+fmWcRankTxt().replace('지난 시즌 ','')+' · '+gdB('시설 '+FM_FAC_MAX+'단계')+'. '+gdB('0.25')+' — 선수 창에 '+gdB('클럽 경력')+'(지금 소속 + 거쳐 간 클럽). '+gdB('0.24')+' — '+gdB('팀 케미')+'가 거쳐 간 클럽을 모두 인정(베컴 = 맨유 · 레알 …) · 여러 클럽 케미를 함께 받음 · 전설 선수 클럽 케미. '+gdB('0.23')+' — '+gdB('3D 하이라이트')+' 개선: 장면 사이 이어지는 움직임 · '+gdB('세컨드 볼')+'(쳐낸 공 · 골대 맞은 공을 끝까지) · 새 장면 13가지 · 선수마다 다른 3D 모습 · 재미로 선수 3D 모습 맞추기. '+gdB('0.22')+' — '+gdB('전설 선수 '+FM_LEG.length+'명')+'으로 확대 · 최소 입찰 '+fmMoney(FM_LEG_MIN)+'부터(절반) · 이적시장 「전설 선수」 조회 조건(포함 · 제외 · 전설만). '+gdB('0.21')+' — '+gdB('재미로 선수')+' 능력 '+FM_HP_CA+' · 잠재력 별 4.5개 · 팀원별 포지션 지정(육각형 · 침투형 · 연계형 ST) · '+gdB('전설 선수')+' 급여 '+Math.round(FM_LEG_WAGE*100)+'% · 구단마다 '+FM_LEG_FREE+'명까지 급여 상한 제외. '+gdB('0.20')+' — '+gdB('전설 선수 '+FM_LEG.length+'명')+'(펠레 · 마라도나 · 지단 · 앙리 · 박지성 등)이 이적시장에 — 경매로만, 최소 '+fmMoney(FM_LEG_MIN)+'부터 · 전용 카드 · 이적시장에선 늘 '+FM_LEG_AGE+'세. '+gdB('0.19')+' — '+gdB('재미로 선수')+'(FC JEMIRO 팀원을 본뜬 선수, 구단마다 한 명 무작위 · 남으면 자유계약) · '+gdB('재미로 팀컬러')+'(선발 5 · 8 · 11명 → +3 · +4 · +5) · '+gdB('승부 예측 참가비')+'(예상 확률 % 표시, 참가비 × 배당).', gdB('0.18')+' — '+gdB('승부 예측')+' · '+gdB('라이벌/내기')+' · 시즌 사이 '+gdB('국가대항전')+' · 더 똑똑한 AI 구단(경매 참여 · 전술) · '+gdB('나이는 두 시즌에 한 살')+' · 능력 하락 '+FM_VET+'세부터 · 전술판 드래그. '+gdB('0.17')+' — 리그 확장(20구단). '+gdB('0.16')+' — '+gdB('팀 케미')+'(같은 국가대표 · 같은 실제 소속 클럽 선발 5 · 8 · 11명이면 능력치 +1 · +2 · +3) · 선수 상세 능력치 옆 + · − 표시 · 이적시장 「실제 소속」 조건. '+gdB('0.15')+' — 새 선수 카드(골드 이상은 빛남) · 챔스에 나가는 구단은 스타 · 월드클래스 조건 자동 충족. '+gdB('0.14')+' — '+gdB('전술 프리셋')+' · '+gdB('선발 추천')+' · '+gdB('마감 알림')+' · 파트너 효과.', gdB('0.13.4 ~ 0.13.6')+' — 홈 다음 경기에 챔스 · 컵 · 슈퍼컵까지, 구단 탭 첫 화면 '+gdB('구단 현황')+', 경기 준비 창에서 예상 승률을 뺌. '+gdB('0.13')+' — 수입 2배 · 급여 상한 상향 · 스타 선수의 구단 선택 · 부상은 경기 수로. 아래 표에 버전별로 정리했습니다.']; };
+  GD_KEY.v12=function(c){ return [gdB('0.27.3')+' — 선수 강화: 능력치가 20을 넘을 수 있음 · 확률 상향('+FM_EN_P.join(' · ')+'%) · 강화석 보상 2배. '+gdB('0.27.2')+' — 선수 강화 실패 시 한 단계 하락. '+gdB('0.27')+' — 재미 요소 5가지: '+gdB('주간 베스트 11')+' · '+gdB('출석 · 시즌 패스')+' · '+gdB('선수 강화')+' · '+gdB('스쿼드 챌린지')+' · '+gdB('유망주 드래프트')+'. '+gdB('0.26')+' — '+gdB('AI 구단 보강')+'(1시간에 한 구단 영입 · 스타 영입 제한 해제) · 급여 상한 보너스 '+fmWcRankTxt().replace('지난 시즌 ','')+' · '+gdB('시설 '+FM_FAC_MAX+'단계')+'. '+gdB('0.25')+' — 선수 창에 '+gdB('클럽 경력')+'(지금 소속 + 거쳐 간 클럽). '+gdB('0.24')+' — '+gdB('팀 케미')+'가 거쳐 간 클럽을 모두 인정(베컴 = 맨유 · 레알 …) · 여러 클럽 케미를 함께 받음 · 전설 선수 클럽 케미. '+gdB('0.23')+' — '+gdB('3D 하이라이트')+' 개선: 장면 사이 이어지는 움직임 · '+gdB('세컨드 볼')+'(쳐낸 공 · 골대 맞은 공을 끝까지) · 새 장면 13가지 · 선수마다 다른 3D 모습 · 재미로 선수 3D 모습 맞추기. '+gdB('0.22')+' — '+gdB('전설 선수 '+FM_LEG.length+'명')+'으로 확대 · 최소 입찰 '+fmMoney(FM_LEG_MIN)+'부터(절반) · 이적시장 「전설 선수」 조회 조건(포함 · 제외 · 전설만). '+gdB('0.21')+' — '+gdB('재미로 선수')+' 능력 '+FM_HP_CA+' · 잠재력 별 4.5개 · 팀원별 포지션 지정(육각형 · 침투형 · 연계형 ST) · '+gdB('전설 선수')+' 급여 '+Math.round(FM_LEG_WAGE*100)+'% · 구단마다 '+FM_LEG_FREE+'명까지 급여 상한 제외. '+gdB('0.20')+' — '+gdB('전설 선수 '+FM_LEG.length+'명')+'(펠레 · 마라도나 · 지단 · 앙리 · 박지성 등)이 이적시장에 — 경매로만, 최소 '+fmMoney(FM_LEG_MIN)+'부터 · 전용 카드 · 이적시장에선 늘 '+FM_LEG_AGE+'세. '+gdB('0.19')+' — '+gdB('재미로 선수')+'(FC JEMIRO 팀원을 본뜬 선수, 구단마다 한 명 무작위 · 남으면 자유계약) · '+gdB('재미로 팀컬러')+'(선발 5 · 8 · 11명 → +3 · +4 · +5) · '+gdB('승부 예측 참가비')+'(예상 확률 % 표시, 참가비 × 배당).', gdB('0.18')+' — '+gdB('승부 예측')+' · '+gdB('라이벌/내기')+' · 시즌 사이 '+gdB('국가대항전')+' · 더 똑똑한 AI 구단(경매 참여 · 전술) · '+gdB('나이는 두 시즌에 한 살')+' · 능력 하락 '+FM_VET+'세부터 · 전술판 드래그. '+gdB('0.17')+' — 리그 확장(20구단). '+gdB('0.16')+' — '+gdB('팀 케미')+'(같은 국가대표 · 같은 실제 소속 클럽 선발 5 · 8 · 11명이면 능력치 +1 · +2 · +3) · 선수 상세 능력치 옆 + · − 표시 · 이적시장 「실제 소속」 조건. '+gdB('0.15')+' — 새 선수 카드(골드 이상은 빛남) · 챔스에 나가는 구단은 스타 · 월드클래스 조건 자동 충족. '+gdB('0.14')+' — '+gdB('전술 프리셋')+' · '+gdB('선발 추천')+' · '+gdB('마감 알림')+' · 파트너 효과.', gdB('0.13.4 ~ 0.13.6')+' — 홈 다음 경기에 챔스 · 컵 · 슈퍼컵까지, 구단 탭 첫 화면 '+gdB('구단 현황')+', 경기 준비 창에서 예상 승률을 뺌. '+gdB('0.13')+' — 수입 2배 · 급여 상한 상향 · 스타 선수의 구단 선택 · 부상은 경기 수로. 아래 표에 버전별로 정리했습니다.']; };
   GD.v12=function(c){ var leg=function(n){ var id=FM_LEG_IDS.filter(function(i){ return FM_BASE[i].n===n; })[0]; return id?fmPay(fmWage(fmPlayer(id,null,0,1))):''; };
     return gdH('0.27 — 재미 요소 5가지')
     + gdUL([gdB('주간 베스트 11')+' — 매주 월요일 리그 베스트 11을 뽑습니다(감독 · AI 구단 모두). 뽑힌 선수는 그 주에 선발로 뛰면 능력 +1, 「주간 베스트」 표시, 감독 구단은 선수당 '+fmMoney(FM_TW_PRIZE)+'. 홈에 카드가 나옵니다.',
-      gdB('출석 · 시즌 패스')+' — 하루 한 번 앱을 열면 출석 보상(연속 7일째 '+fmMoney(FM_ATT[6])+' + 강화석). 출석 · 일일 미션 · 공식 경기 · 주간 챌린지 · 스쿼드 챌린지로 포인트가 쌓여 '+FM_SP_MAX+'단계 보상(상금 · 강화석 · 훈련권 · 칭호 · 금테 엠블럼)을 받습니다. 이번 시즌에 이미 한 일도 포인트에 들어갑니다. 도전 › 시즌 패스.',
-      gdB('선수 강화')+' — 강화석 또는 내 선수를 재료로 +1 ~ +'+FM_EN_MAX+'. 확률은 화면에 그대로 나오고, 능력이 낮은 선수일수록 잘 됩니다. 실패해도 단계는 그대로. +'+FM_EN_MAX+'면 종합 능력 +'+FM_EN_CA[FM_EN_MAX]+' 안팎. AI 구단도 매주 강화합니다. 선수 정보 › 「강화」.',
+      gdB('출석 · 시즌 패스')+' — 하루 한 번 앱을 열면 출석 보상(연속 7일째 '+fmMoney(FM_ATT[6])+' · 4일째와 7일째에는 강화석). 출석 · 일일 미션 · 공식 경기 · 주간 챌린지 · 스쿼드 챌린지로 포인트가 쌓여 '+FM_SP_MAX+'단계 보상(상금 · 강화석 · 훈련권 · 칭호 · 금테 엠블럼)을 받습니다. 이번 시즌에 이미 한 일도 포인트에 들어갑니다. 도전 › 시즌 패스.',
+      gdB('선수 강화')+' — 강화석 또는 내 선수를 재료로 +1 ~ +'+FM_EN_MAX+'. 확률은 화면에 그대로 나오고, 능력이 낮은 선수일수록 잘 됩니다. 실패하면 한 단계 내려갑니다(+0에서는 그대로). +'+FM_EN_MAX+'면 종합 능력 +'+FM_EN_CA[FM_EN_MAX]+' — 능력치가 20을 넘을 수 있습니다. AI 구단도 매주 강화합니다. 선수 정보 › 「강화」.',
       gdB('스쿼드 챌린지')+' — 매주 쉬움 · 보통 · 어려움 과제 하나씩(예: 한국 선수 3명 선발로 승리, 선발 평균 능력을 최강 11명보다 4 낮춰 승리). 한 번 이기면 달성, 보상은 강화석. 도전 › 주간 챌린지.',
       gdB('유망주 드래프트')+' — 시즌의 '+Math.round(FM_RK_OPEN*100)+'%가 지나면 유망주 명단 공개, 관심 순위를 예약해 두면 시즌이 넘어갈 때 꼴찌 구단부터 '+FM_RK_ROUNDS+'라운드 지명합니다. 도전 › 유망주 드래프트.',
+      gdB('0.27.2')+' — 선수 강화에 실패하면 '+gdB('한 단계 내려갑니다')+'(+0에서는 그대로). 그 단계에서 올랐던 능력치가 정확히 빠지고, AI 구단 강화도 같은 규칙입니다. 강화 창에 「실패하면 +N → +N−1」과 종합 능력 변화가 미리 나옵니다.',
+      gdB('0.27.3')+' — 강화로 오른 능력치가 '+gdB('20을 넘을 수 있습니다')+'(어떤 선수든 +'+FM_EN_MAX+'면 능력치마다 +'+fmR1(FM_EN_CA[FM_EN_MAX]*0.2)+' · 종합 +'+FM_EN_CA[FM_EN_MAX]+'). 단계별 기본 확률을 '+gdB(FM_EN_P.join(' · ')+'%')+'로 올렸고(전에는 80 · 65 · 50 · 35 · 20), '+gdB('강화석 보상')+'을 늘렸습니다 — 스쿼드 챌린지 '+FM_SQC_ES.join(' · ')+'개, 시즌 패스 모두 24개, 출석 4일째 '+FM_ATT_ES[3]+'개 · 7일째 '+FM_ATT_ES[6]+'개. 유망주를 강화해도 성장 여지가 줄지 않습니다. AI 구단은 시즌이 넘어갈 때 선수단이 '+(FM_SQ_MAX-FM_RK_ROUNDS)+'명을 넘으면 남는 자리의 후보 선수를 내보내 드래프트 자리를 만듭니다.',
       gdB('0.27.1')+' — 주간 베스트 11은 한 구단에서 최대 '+FM_TW_CLUB+'명까지 뽑힙니다(처음에는 2명). 가이드 전체를 0.27 기준으로 다시 맞췄습니다.',
       gdB('함께 바뀐 것')+' — AI 구단의 25세 이하 선수가 시즌이 넘어갈 때 조금씩 성장합니다. AI 구단은 선수단을 줄일 때 잠재력 큰 21세 이하를 먼저 내보내지 않습니다. 재정에 출석 · 시즌 패스 · 주간 베스트 · 스쿼드 챌린지 · 선수 강화 줄이 생겼습니다. '+gdLink('fun27','자세히')])
     + gdH('0.26 — AI 구단 보강 · 급여 상한 보너스 · 시설 10단계')
-    + gdUL([gdB('AI 구단 보강')+' — AI 구단이 자유계약 선수를 경매에 올리는 주기를 4시간 → '+gdB('1시간')+'으로 줄이고, 챔스에 나가는 구단만 스타(86+)를 살 수 있던 제한을 없앴습니다. 비시즌 정리 때 데려오는 선수의 눈높이 상한도 84 → '+FM_AIR_TMAX+'로 올렸습니다. AI 전력은 전과 같이 가장 강한 감독 구단보다 '+FM_AIS_GAP+' 낮은 선까지만 오르고, 감독이 더 높게 부르면 뺏을 수 있으며, 전설은 계속 감독 전용입니다. '+gdLink('market','이적시장'),
+    + gdUL([gdB('AI 구단 보강')+' — AI 구단이 자유계약 선수를 경매에 올리는 주기를 4시간 → '+gdB('1시간')+'으로 줄이고, 챔스에 나가는 구단만 스타(86+)를 살 수 있던 제한을 없앴습니다. 비시즌 정리 때 데려오는 선수의 눈높이 상한도 84 → '+FM_AIR_TMAX+'로 올렸습니다. 영입으로는 전과 같이 가장 강한 감독 구단보다 '+FM_AIS_GAP+' 낮은 선까지만 오르고, 감독이 더 높게 부르면 뺏을 수 있으며, 전설은 계속 감독 전용입니다. '+gdLink('market','이적시장'),
       gdB('급여 상한 순위 보너스')+' — '+fmWcRankTxt()+' (전에는 1~3위 +1억 · 4~6위 +0.5억). '+gdLink('contract','계약 · 급여'),
       gdB('시설 '+FM_FAC_MAX+'단계')+' — 네 시설 모두 '+FM_FAC_MAX+'단계까지 올릴 수 있습니다(6단계 '+fmMoney(FM_FAC_COST[6])+' … 10단계 '+fmMoney(FM_FAC_COST[10])+'). 6단계부터는 단계마다 효과가 5단계까지의 절반이고, 훈련 슬롯은 5단계까지만 늘어납니다. 시설 화면에 단계 막대와 「지금 · 다음」 효과가 나옵니다. '+gdLink('fac','시설'),
       gdB('AI 선수단 균형')+' — AI 구단이 영입할 때 「가장 약한 후보」를 내보내다 보니 백업 골키퍼 · 풀백이 먼저 나가 골키퍼가 한 명뿐인 구단이 생길 수 있었습니다. 이제 포지션 정원(골키퍼 2 · 센터백 4 …)을 지킵니다: 정원보다 많은 자리의 후보만 내보내고, 모자란 자리가 있으면 스타보다 그 자리부터 채웁니다.',
@@ -6277,7 +6323,7 @@ var _vHome12=vHome; vHome=function(){ var h=_vHome12(); if(!U.me) return h; var 
       gdB('선수의 구단 선택')+' — 스타(능력 '+FM_JOIN[1][0]+'+)는 ① 챔피언스리그 ② 지난 시즌 상위권 ③ 주전 자리 중 둘 이상, 월드클래스('+FM_JOIN[0][0]+'+)는 셋 다 갖춘 구단에만 갑니다. '+FM_JOIN_VET+'세 이상은 주전 자리만, 21세 이하는 주전 자리가 꼭 필요. 선수 정보 「선수의 구단 선택」 카드에서 ✓ · ✗ 확인. '+gdLink('market','이적시장'),
       gdB('데려온 뒤 구단 만족도')+' (0.13.2) — 시즌이 바뀔 때 챔스에 나가면 만족(0.15), 챔스 · 상위권을 못 갖추면 1시즌은 실망(사기 −'+FM_AMB_MOR[0]+'), 2시즌 연속이면 이적 요청 + 재계약 거부. 한 구단이 스타를 계속 붙잡아 둘 수 없습니다.'])
     + gdH('버전별로 바뀐 점')
-    + gdTb(['버전','바뀐 것'],[['0.27.1','주간 베스트 11 — 한 구단 최대 '+FM_TW_CLUB+'명(2 → 4). 게임 가이드 최신화(한눈에 보기 · 화면 구성 · 시즌 · 시즌 이벤트 · 훈련 · 재정 · 선수 · 이적시장 · 자주 묻는 질문).'],['0.27.0','재미 요소 5가지 — 주간 베스트 11(인폼 능력 +1), 출석 · 시즌 패스 '+FM_SP_MAX+'단계, 선수 강화 +1 ~ +'+FM_EN_MAX+'(강화석 · 훈련권), 스쿼드 챌린지(매주 3개), 유망주 드래프트(역순 '+FM_RK_ROUNDS+'라운드). AI 구단 유망주 성장.'],['0.26.0','AI 구단 보강(영입 주기 4시간 → 1시간 · 스타 영입 제한 해제 · 비시즌 눈높이 상한 '+FM_AIR_TMAX+'). 급여 상한 순위 보너스 1~5위 +1억 · 6~10위 +0.7억 · 11~15위 +0.5억. 시설 10단계(6단계부터 효과 절반). AI 구단 영입이 포지션 정원을 지킴(백업 골키퍼가 먼저 나가던 문제). 급여 예산 · 경기장 안내 문구 바로잡음.'],['0.25.0','선수 창 — 프로필 카드 오른쪽에 클럽 경력(지금 · 대표 클럽 + 거쳐 간 클럽, 한 줄에 한 곳 · 4곳 이상이면 2열), 우리 선발에서 켜진 클럽 케미 표시.'],['0.24.0','팀 케미 — 클럽을 지금 소속 + 거쳐 간 클럽 모두로 센다(베컴 = 맨유 · 레알 · LA 갤럭시 · 밀란 · PSG). 여러 클럽 케미가 함께 켜지면 다 받는다(한 능력치 최대 +'+FM_CHEM_MAX+'). 전설 선수 대표 클럽 · 거쳐 간 클럽 추가, 선수 창 「거쳐 간 클럽」, 이적시장 「클럽」 조건이 거쳐 간 클럽 포함.'],['0.23.0','3D 하이라이트 — 장면 사이 이어지는 움직임 · 뒷걸음 · 옆걸음 · 서 있는 동작 · 달리며 차는 슛 · 끊기지 않는 카메라. 세컨드 볼(쳐낸 공 · 골대 맞은 공을 다시 차 넣기 · 걷어내기 · 몸으로 막기), 골문 위 · 옆으로 쳐내는 선방. 새 장면 13가지(모두 47가지). 3D 선수 겉모습 차별화(피부 톤 · 머리 · 수염 · 키 · 체격 · 축구화 · 소매 · 골키퍼 장갑), 재미로 선수 3D 모습 맞추기(관리자). 팀 앱 17.20.0 과 함께.'],['0.22.0','전설 선수 97명 → '+FM_LEG.length+'명(155명 추가). 전설 최소 입찰 절반('+fmMoney(FM_LEG_MIN)+' + 능력 1마다 '+fmMoney(FM_LEG_STEP)+'). 이적시장 상세 조건 「전설 선수」(포함 · 제외 · 전설만). 루카 모드리치는 전설로 이동 — 데리고 있던 구단은 비슷한 선수로 교체.'],['0.21.1','게임 가이드 최신화 — 「최근 업데이트」 맨 위에 0.21(재미로 선수 개편 · 전설 급여 완화).'],['0.21.0','재미로 선수 — 기준 능력 80 → '+FM_HP_CA+', 잠재력 별 4개 → 4.5개('+FM_HP_PA+'), 팀원별 포지션 · 스타일 지정(이미 만든 선수도 맞춤). 전설 선수 — 급여를 여느 선수의 '+Math.round(FM_LEG_WAGE*100)+'%로, 구단마다 '+FM_LEG_FREE+'명까지 급여 상한에서 제외.'],['0.20.3','게임 가이드 최신화 — 「최근 업데이트」 맨 위에 0.19 · 0.20 요약(전설 선수 · 재미로 선수 · 승부 예측 참가비 · 휴식기 6시간).'],['0.20.2','전설 선수 전용 카드(검정 · 금 테두리 · 월계수). 전설 선수 나이 — 이적시장에 있는 동안은 늘 '+FM_LEG_AGE+'세, 구단에 들어간 시즌부터 나이를 먹음.'],['0.20.1','전설 선수가 이적시장에 보이지 않던 문제 수정(선수 파일이 예전 것일 때). 재미로 선수 — 지금 팀의 팀원 명단에 있는 이름만 만들고, 팀원이 아닌 이름(동축왕)은 삭제. 관리 › 운영에서 재미로 선수 지우기.'],['0.20.0','전설 선수 '+FM_LEG.length+'명 — 은퇴한 전설 · 동시대 스타(펠레 · 마라도나 · 호나우두 · 지단 · 앙리 · 박지성 · 차범근 등). 모두 자유계약으로 이적시장에 나오고 경매로만 영입. 최소 입찰가 '+fmMoney(FM_LEG_MIN)+' + 능력 1마다 '+fmMoney(FM_LEG_STEP)+'. 구단 선택 조건 없음, AI 구단은 영입하지 않음.'],['0.19.2','재미로 팀컬러 강화 — 선발에 재미로 선수 5 · 8 · 11명이면 팀 케미 +3 · +4 · +5 (한 능력치 최대 +5).'],['0.19.1','재미로 선수 — FC JEMIRO 팀원(팀원 관리) 모두를 본뜬 선수. 모든 구단(감독 · AI)이 한 명씩 무작위로 받고, 남은 선수는 자유계약으로 이적시장에. 리그 첫 시즌 기준 25세 · 능력 '+FM_HP_CA+' · 잠재력 별 4개(지난 시즌만큼 나이 · 능력 반영), 포지션 · 사진은 팀원 관리에서. 재미로 팀컬러 — 선발에 재미로 선수 5 · 8 · 11명이면 팀 케미 +1 · +2 · +3.'],['0.19.0','승부 예측 — 버튼에 예상 확률(%) 표시, 참가비(기본 1원 ~ 1억, 범위는 관리자가 정함)를 걸고 맞히면 참가비 × 배당 · 틀리면 잃음. '],['0.18.2','시즌 사이 휴식기에 6시간 선택지 추가 · 기본값도 24 → 6시간(관리 › 리그 설정에서 없음 · 6 · 12 · 24 · 48시간). 6시간이면 나라 고르기는 처음 2시간.'],['0.18.1','나이는 두 시즌에 한 살(시즌 3 · 5 · 7…로 넘어갈 때) — 나이로 인한 성장 · 하락도 그때만. 능력 하락 시작을 신체 '+FM_VET+'세 · 기술 '+FM_VET_TECH+'세로 조정(0.18.0 의 34 · 37세에서). 기존 선수도 나이를 다시 계산하고 깎였던 능력치를 새 기준에 맞춤. 가치 하락 '+(FM_VET-1)+'세 · 노장 자유계약 조건 '+FM_VET+'세 · AI 구단 방출 '+FM_AI_OLD+'세. 선수 상세에 「다음 시즌 N세」 표시. 0.18.0 에서 리그 확장으로 만든 구단의 노장 능력치가 조금 높게 잡히던 것 바로잡음.'],['0.18.0','승부 예측 · 라이벌/내기 · 국가대항전(시즌 사이 휴식기). AI 구단: 선수단에 맞는 포메이션 · 역할 · 상대에 맞춘 운영 · 상대별 지시 · 경기 중 운영, 자유계약 경매 참여(맞받아치기 · 직접 영입), 비중에 따른 판매가. 에이징 커브: 능력 하락 신체 34세 · 기술 37세부터(기존 선수 복구), 가치 · 노장 조건도 3살 늦춤 — 0.18.1 에서 33 · 35세로 조정. 전술판 드래그. 화면 시인성(홈 · 구단 현황), 관리 창 탭.'],['0.17.0','리그 확장 — 관리자가 AI 구단을 추가해 시즌을 길게(예: 16 → 20구단 · 30 → 38경기). 시즌 도중에도 적용: 일정에 새 구단과의 홈 · 원정 경기가 덧붙고 컵 · 챔스는 다음 시즌부터. 선발 추천이 팀 케미를 함께 봄 · 계약 표시에 끝나는 시즌 표시 · 이적시장 목록 속도 개선.'],['0.16.3','재계약 기간을 「이번 시즌 뒤로 +N시즌」으로 — 남은 계약 1시즌 선수를 1시즌 재계약해도 늘지 않던 문제 수정. 재계약 창에 언제까지인지(시즌 N 끝) 표시.'],['0.16.0','팀 케미 — 선발 가운데 같은 국가대표 · 같은 실제 소속 클럽 5명 이상 +1 · 8명 이상 +2 · 11명 +3 (국가대표는 나라별 스타일 능력치, 클럽은 호흡 능력치, 겹쳐도 한 능력치 최대 +'+FM_CHEM_MAX+', 실존 선수만 · 모든 구단 같은 규칙). 선수 팩에 실제 소속 클럽(2025-26 기준 추정) 추가. 선수 상세 능력치 옆 + · − 와 「경기 때 능력치」 카드(파트너 · 케미 · 컨디션 · 사기 · 경기 감각). 전술 탭 「팀 케미」 카드, 이적시장 「실제 소속」 조건 · 케미 표시.'],['0.15.0','선수 카드 새 디자인 — 등급별 프레임(브론즈 구리 · 실버 강철 · 골드 · 블랙 보랏빛 · 레전드 진주와 금 월계수). 골드 이상은 빛나는 테두리와 지나가는 광택, 블랙은 보랏빛 조명, 레전드는 금빛 후광과 반짝임. 선수의 구단 선택 — 챔피언스리그에 나가는 구단은 나머지 조건(상위권 · 주전 자리) 자동 충족, 데려온 뒤 만족도도 챔스에 나가면 만족'],['0.14.2','선수의 구단 선택 ① 챔스 · ② 상위권을 지난 시즌 기준으로 — 시즌 중 지금 순위는 더 이상 보지 않음(데려온 뒤 만족도 판정과 같은 기준). 파트너 효과 — 실제로 함께 큰 성공을 거둔 유명 듀오 16쌍(손흥민 · 해리 케인, 메시 · 수아레스 · 네이마르, 살라 · 마네 등)이 같은 팀에서 둘 다 선발이면 그 경기 동안 둘 다 핵심 능력치 4가지 +2. 모든 구단 같음. 선수 정보 「파트너」 카드 · 전술 탭 · 선수 찾기 목록에 표시'],['0.14.1','게임 가이드 최신화 — 최근 업데이트(0.14 · 0.13.4 ~ 0.13.6 요약) · 전술(프리셋 · 선발 추천) · 경기 준비 창 · 선수 관리(출전 시간 보는 곳) · 휴대폰 알림(마감 알림) · 용어 사전 · 자주 묻는 질문에 새 기능 반영. 수석코치 설명에서 예상 승률 삭제'],['0.14.0','전술 프리셋(최대 5개) · 상대별 자동 적용 — 그 상대와의 모든 경기(상대가 먼저 시작 · 코치 자동 포함)에 적용, 경기 준비 창에서 바로 선택. 선발 추천 — 컨디션 · 부상 · 징계 · 경기 감각 · 출전 불만 위험을 보고 선발 · 교체 명단을 짜고 이유를 보여 줌. 마감 알림 — 챔스 단계 · 슈퍼컵 · 리그 마감 24시간 · 3시간 전, 밀린 경매 60분 전, 시즌 끝 계약 만료(밤이면 전날 밤 11시)'],['0.13.6','경기 준비 창에서 예상 승률 막대 · 문구와 상대 한 줄(포메이션 · 주요 선수)을 뺐습니다. 「상대 분석 보고서 · 구단 보기」 버튼 · 코치 리포트 · 수석코치 조언은 그대로'],['0.13.5','구단 탭에 「구단 현황」 추가(첫 화면) — 지금 챙길 일, 리그 · 챔스 · 컵 · 슈퍼컵 현황과 다음 경기, 선수별로 몇 경기 안에 뛰어야 불만이 없는지, 부상 · 징계 · 컨디션 · 계약 · 만족도 · 임대, 재정, 이적시장(입찰 · 판매 · AI 구매 예정 · 제안 · 트레이드 · 스카우트 · 구해요)을 한 페이지에서'],['0.13.4','홈 「다음 경기」에 리그만 나오던 것을 보완 — 리그 아래에 챔피언스리그 · 컵 · 슈퍼컵의 다음 경기가 함께 나오고 바로 「경기 준비」 가능. 상대가 아직 안 정해졌으면 「대기」, 마감 24시간 안이면 「마감 임박」 표시. 리그를 다 치러도 남은 대회 경기가 보입니다. 원정 경기 때 내 구단 옆에 「AI」가 붙던 표시 오류 수정'],['0.13.3','안정성 점검 — 챔스 토너먼트 상대가 아직 정해지지 않았을 때 챔스 화면이 열리지 않던 오류 수정 · 임대 보낸 선수도 선수단 30명 한도에 포함(시즌 끝 복귀 때 넘치지 않게) · 떠난 선수가 선발 · 벤치 · 키커 · 주장에 남던 것 자동 정리 · 오래된 경기 분석 자료 정리'],['0.13.2','데려온 스타 · 월드클래스의 구단 만족도 — 시즌이 바뀔 때 챔스 · 상위권을 못 갖추면 1시즌 실망(사기 −15) · 2시즌 연속 이적 요청 + 재계약 거부 · 다시 갖추면 풀림'],['0.13.1','게임 가이드 정리 — 「최근 업데이트」 맨 위에 0.13 핵심 요약'],['0.13.0','상금 · 관중 수입 · 승리 수당 · 이사회 보너스 2배, 챔스 상금 배율 3 → 6 · 급여 상한 기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+' · 스타(86+) · 월드클래스(89+) 선수는 챔스 · 상위권 · 주전 자리 조건을 갖춘 구단에만 감'],['0.12.5','부상 기간을 시간 → 공식 경기 수로 (평균 약 3경기, 의료 센터 · 피지오가 줄임, 늦어도 경기 수 × 8시간이면 복귀) · 지금 부상자도 새 기준으로 다시 계산 · 그 자리 선수가 모자란 AI 구단은 가치의 70% 이하 판매 등록 선수를 백업으로 삼'],['0.12.4','홈 카드 접기 · 펴기 — 제목을 누르면 접히고 다시 누르면 펴짐(감독 체크리스트 · 리그 신문 · 오늘 할 일 · 오늘의 미션 · 리그 순위 · 소식) · 홈 「리그 소식」 카드가 안 나오던 문제 수정'],['0.12.2','입찰 버튼이 좁은 화면에서 여러 줄로 깨지던 것 수정 (최소 입찰가는 아래에 따로)'],['0.12.1','입찰 철회 — 마감 1시간 전까지, 최고 입찰자면 위약금 5%'],['0.12.0','아래 내용 전부 (경기 엔진 · 선수 관리 · 급여 상한 · 스태프 · 슈퍼컵 · 더비 · 리그 신문 · 관전 · 서버 정산)'],['0.11.8','유령 선수(경기 중 팔린 선수가 되살아남) 수정 · 휴대폰 시계 차이 보정 · 이사회 목표 시즌 처음에 고정 · 재계약으로 급여 깎기 막기'],['0.11.7','상금 순서 챔스 > 리그 > 컵 · 컵 준우승 상금 추가'],['0.11.6','판매 등록 선수를 AI 구단도 삼 (가치의 1.1배 이하 · 그 선수가 필요한 구단만)']])
+    + gdTb(['버전','바뀐 것'],[['0.27.3','선수 강화 — 강화로 오른 능력치는 20을 넘을 수 있음(능력치 한도 = 20 + 강화로 오른 만큼 · 전에 20에 막혀 덜 오른 몫은 돌려줌). 단계별 기본 확률 80 · 65 · 50 · 35 · 20 → '+FM_EN_P.join(' · ')+'%. 강화석 보상 확대 — 스쿼드 챌린지 1 · 1 · 2 → '+FM_SQC_ES.join(' · ')+'개, 시즌 패스 12 → 24개, 출석 7일째 1개 → 4일째 '+FM_ATT_ES[3]+'개 · 7일째 '+FM_ATT_ES[6]+'개. 강화한 유망주의 성장 여지 유지. 20을 넘긴 능력치는 선수 창에서 밝게 표시. 유망주 드래프트 — AI 구단이 시즌이 넘어갈 때 선수단을 '+(FM_SQ_MAX-FM_RK_ROUNDS)+'명 이하로 정리해 지명 자리를 만듦(몇 시즌 뒤 AI 구단이 가득 차 드래프트를 건너뛰던 문제).'],['0.27.2','선수 강화 — 실패하면 한 단계 하락(+0은 그대로, 오른 능력치를 정확히 되돌림 · AI 구단도 같음). 강화 창 · 가이드 · 자주 묻는 질문 갱신.'],['0.27.1','주간 베스트 11 — 한 구단 최대 '+FM_TW_CLUB+'명(2 → 4). 게임 가이드 최신화(한눈에 보기 · 화면 구성 · 시즌 · 시즌 이벤트 · 훈련 · 재정 · 선수 · 이적시장 · 자주 묻는 질문).'],['0.27.0','재미 요소 5가지 — 주간 베스트 11(인폼 능력 +1), 출석 · 시즌 패스 '+FM_SP_MAX+'단계, 선수 강화 +1 ~ +'+FM_EN_MAX+'(강화석 · 훈련권), 스쿼드 챌린지(매주 3개), 유망주 드래프트(역순 '+FM_RK_ROUNDS+'라운드). AI 구단 유망주 성장.'],['0.26.0','AI 구단 보강(영입 주기 4시간 → 1시간 · 스타 영입 제한 해제 · 비시즌 눈높이 상한 '+FM_AIR_TMAX+'). 급여 상한 순위 보너스 1~5위 +1억 · 6~10위 +0.7억 · 11~15위 +0.5억. 시설 10단계(6단계부터 효과 절반). AI 구단 영입이 포지션 정원을 지킴(백업 골키퍼가 먼저 나가던 문제). 급여 예산 · 경기장 안내 문구 바로잡음.'],['0.25.0','선수 창 — 프로필 카드 오른쪽에 클럽 경력(지금 · 대표 클럽 + 거쳐 간 클럽, 한 줄에 한 곳 · 4곳 이상이면 2열), 우리 선발에서 켜진 클럽 케미 표시.'],['0.24.0','팀 케미 — 클럽을 지금 소속 + 거쳐 간 클럽 모두로 센다(베컴 = 맨유 · 레알 · LA 갤럭시 · 밀란 · PSG). 여러 클럽 케미가 함께 켜지면 다 받는다(한 능력치 최대 +'+FM_CHEM_MAX+'). 전설 선수 대표 클럽 · 거쳐 간 클럽 추가, 선수 창 「거쳐 간 클럽」, 이적시장 「클럽」 조건이 거쳐 간 클럽 포함.'],['0.23.0','3D 하이라이트 — 장면 사이 이어지는 움직임 · 뒷걸음 · 옆걸음 · 서 있는 동작 · 달리며 차는 슛 · 끊기지 않는 카메라. 세컨드 볼(쳐낸 공 · 골대 맞은 공을 다시 차 넣기 · 걷어내기 · 몸으로 막기), 골문 위 · 옆으로 쳐내는 선방. 새 장면 13가지(모두 47가지). 3D 선수 겉모습 차별화(피부 톤 · 머리 · 수염 · 키 · 체격 · 축구화 · 소매 · 골키퍼 장갑), 재미로 선수 3D 모습 맞추기(관리자). 팀 앱 17.20.0 과 함께.'],['0.22.0','전설 선수 97명 → '+FM_LEG.length+'명(155명 추가). 전설 최소 입찰 절반('+fmMoney(FM_LEG_MIN)+' + 능력 1마다 '+fmMoney(FM_LEG_STEP)+'). 이적시장 상세 조건 「전설 선수」(포함 · 제외 · 전설만). 루카 모드리치는 전설로 이동 — 데리고 있던 구단은 비슷한 선수로 교체.'],['0.21.1','게임 가이드 최신화 — 「최근 업데이트」 맨 위에 0.21(재미로 선수 개편 · 전설 급여 완화).'],['0.21.0','재미로 선수 — 기준 능력 80 → '+FM_HP_CA+', 잠재력 별 4개 → 4.5개('+FM_HP_PA+'), 팀원별 포지션 · 스타일 지정(이미 만든 선수도 맞춤). 전설 선수 — 급여를 여느 선수의 '+Math.round(FM_LEG_WAGE*100)+'%로, 구단마다 '+FM_LEG_FREE+'명까지 급여 상한에서 제외.'],['0.20.3','게임 가이드 최신화 — 「최근 업데이트」 맨 위에 0.19 · 0.20 요약(전설 선수 · 재미로 선수 · 승부 예측 참가비 · 휴식기 6시간).'],['0.20.2','전설 선수 전용 카드(검정 · 금 테두리 · 월계수). 전설 선수 나이 — 이적시장에 있는 동안은 늘 '+FM_LEG_AGE+'세, 구단에 들어간 시즌부터 나이를 먹음.'],['0.20.1','전설 선수가 이적시장에 보이지 않던 문제 수정(선수 파일이 예전 것일 때). 재미로 선수 — 지금 팀의 팀원 명단에 있는 이름만 만들고, 팀원이 아닌 이름(동축왕)은 삭제. 관리 › 운영에서 재미로 선수 지우기.'],['0.20.0','전설 선수 '+FM_LEG.length+'명 — 은퇴한 전설 · 동시대 스타(펠레 · 마라도나 · 호나우두 · 지단 · 앙리 · 박지성 · 차범근 등). 모두 자유계약으로 이적시장에 나오고 경매로만 영입. 최소 입찰가 '+fmMoney(FM_LEG_MIN)+' + 능력 1마다 '+fmMoney(FM_LEG_STEP)+'. 구단 선택 조건 없음, AI 구단은 영입하지 않음.'],['0.19.2','재미로 팀컬러 강화 — 선발에 재미로 선수 5 · 8 · 11명이면 팀 케미 +3 · +4 · +5 (한 능력치 최대 +5).'],['0.19.1','재미로 선수 — FC JEMIRO 팀원(팀원 관리) 모두를 본뜬 선수. 모든 구단(감독 · AI)이 한 명씩 무작위로 받고, 남은 선수는 자유계약으로 이적시장에. 리그 첫 시즌 기준 25세 · 능력 '+FM_HP_CA+' · 잠재력 별 4개(지난 시즌만큼 나이 · 능력 반영), 포지션 · 사진은 팀원 관리에서. 재미로 팀컬러 — 선발에 재미로 선수 5 · 8 · 11명이면 팀 케미 +1 · +2 · +3.'],['0.19.0','승부 예측 — 버튼에 예상 확률(%) 표시, 참가비(기본 1원 ~ 1억, 범위는 관리자가 정함)를 걸고 맞히면 참가비 × 배당 · 틀리면 잃음. '],['0.18.2','시즌 사이 휴식기에 6시간 선택지 추가 · 기본값도 24 → 6시간(관리 › 리그 설정에서 없음 · 6 · 12 · 24 · 48시간). 6시간이면 나라 고르기는 처음 2시간.'],['0.18.1','나이는 두 시즌에 한 살(시즌 3 · 5 · 7…로 넘어갈 때) — 나이로 인한 성장 · 하락도 그때만. 능력 하락 시작을 신체 '+FM_VET+'세 · 기술 '+FM_VET_TECH+'세로 조정(0.18.0 의 34 · 37세에서). 기존 선수도 나이를 다시 계산하고 깎였던 능력치를 새 기준에 맞춤. 가치 하락 '+(FM_VET-1)+'세 · 노장 자유계약 조건 '+FM_VET+'세 · AI 구단 방출 '+FM_AI_OLD+'세. 선수 상세에 「다음 시즌 N세」 표시. 0.18.0 에서 리그 확장으로 만든 구단의 노장 능력치가 조금 높게 잡히던 것 바로잡음.'],['0.18.0','승부 예측 · 라이벌/내기 · 국가대항전(시즌 사이 휴식기). AI 구단: 선수단에 맞는 포메이션 · 역할 · 상대에 맞춘 운영 · 상대별 지시 · 경기 중 운영, 자유계약 경매 참여(맞받아치기 · 직접 영입), 비중에 따른 판매가. 에이징 커브: 능력 하락 신체 34세 · 기술 37세부터(기존 선수 복구), 가치 · 노장 조건도 3살 늦춤 — 0.18.1 에서 33 · 35세로 조정. 전술판 드래그. 화면 시인성(홈 · 구단 현황), 관리 창 탭.'],['0.17.0','리그 확장 — 관리자가 AI 구단을 추가해 시즌을 길게(예: 16 → 20구단 · 30 → 38경기). 시즌 도중에도 적용: 일정에 새 구단과의 홈 · 원정 경기가 덧붙고 컵 · 챔스는 다음 시즌부터. 선발 추천이 팀 케미를 함께 봄 · 계약 표시에 끝나는 시즌 표시 · 이적시장 목록 속도 개선.'],['0.16.3','재계약 기간을 「이번 시즌 뒤로 +N시즌」으로 — 남은 계약 1시즌 선수를 1시즌 재계약해도 늘지 않던 문제 수정. 재계약 창에 언제까지인지(시즌 N 끝) 표시.'],['0.16.0','팀 케미 — 선발 가운데 같은 국가대표 · 같은 실제 소속 클럽 5명 이상 +1 · 8명 이상 +2 · 11명 +3 (국가대표는 나라별 스타일 능력치, 클럽은 호흡 능력치, 겹쳐도 한 능력치 최대 +'+FM_CHEM_MAX+', 실존 선수만 · 모든 구단 같은 규칙). 선수 팩에 실제 소속 클럽(2025-26 기준 추정) 추가. 선수 상세 능력치 옆 + · − 와 「경기 때 능력치」 카드(파트너 · 케미 · 컨디션 · 사기 · 경기 감각). 전술 탭 「팀 케미」 카드, 이적시장 「실제 소속」 조건 · 케미 표시.'],['0.15.0','선수 카드 새 디자인 — 등급별 프레임(브론즈 구리 · 실버 강철 · 골드 · 블랙 보랏빛 · 레전드 진주와 금 월계수). 골드 이상은 빛나는 테두리와 지나가는 광택, 블랙은 보랏빛 조명, 레전드는 금빛 후광과 반짝임. 선수의 구단 선택 — 챔피언스리그에 나가는 구단은 나머지 조건(상위권 · 주전 자리) 자동 충족, 데려온 뒤 만족도도 챔스에 나가면 만족'],['0.14.2','선수의 구단 선택 ① 챔스 · ② 상위권을 지난 시즌 기준으로 — 시즌 중 지금 순위는 더 이상 보지 않음(데려온 뒤 만족도 판정과 같은 기준). 파트너 효과 — 실제로 함께 큰 성공을 거둔 유명 듀오 16쌍(손흥민 · 해리 케인, 메시 · 수아레스 · 네이마르, 살라 · 마네 등)이 같은 팀에서 둘 다 선발이면 그 경기 동안 둘 다 핵심 능력치 4가지 +2. 모든 구단 같음. 선수 정보 「파트너」 카드 · 전술 탭 · 선수 찾기 목록에 표시'],['0.14.1','게임 가이드 최신화 — 최근 업데이트(0.14 · 0.13.4 ~ 0.13.6 요약) · 전술(프리셋 · 선발 추천) · 경기 준비 창 · 선수 관리(출전 시간 보는 곳) · 휴대폰 알림(마감 알림) · 용어 사전 · 자주 묻는 질문에 새 기능 반영. 수석코치 설명에서 예상 승률 삭제'],['0.14.0','전술 프리셋(최대 5개) · 상대별 자동 적용 — 그 상대와의 모든 경기(상대가 먼저 시작 · 코치 자동 포함)에 적용, 경기 준비 창에서 바로 선택. 선발 추천 — 컨디션 · 부상 · 징계 · 경기 감각 · 출전 불만 위험을 보고 선발 · 교체 명단을 짜고 이유를 보여 줌. 마감 알림 — 챔스 단계 · 슈퍼컵 · 리그 마감 24시간 · 3시간 전, 밀린 경매 60분 전, 시즌 끝 계약 만료(밤이면 전날 밤 11시)'],['0.13.6','경기 준비 창에서 예상 승률 막대 · 문구와 상대 한 줄(포메이션 · 주요 선수)을 뺐습니다. 「상대 분석 보고서 · 구단 보기」 버튼 · 코치 리포트 · 수석코치 조언은 그대로'],['0.13.5','구단 탭에 「구단 현황」 추가(첫 화면) — 지금 챙길 일, 리그 · 챔스 · 컵 · 슈퍼컵 현황과 다음 경기, 선수별로 몇 경기 안에 뛰어야 불만이 없는지, 부상 · 징계 · 컨디션 · 계약 · 만족도 · 임대, 재정, 이적시장(입찰 · 판매 · AI 구매 예정 · 제안 · 트레이드 · 스카우트 · 구해요)을 한 페이지에서'],['0.13.4','홈 「다음 경기」에 리그만 나오던 것을 보완 — 리그 아래에 챔피언스리그 · 컵 · 슈퍼컵의 다음 경기가 함께 나오고 바로 「경기 준비」 가능. 상대가 아직 안 정해졌으면 「대기」, 마감 24시간 안이면 「마감 임박」 표시. 리그를 다 치러도 남은 대회 경기가 보입니다. 원정 경기 때 내 구단 옆에 「AI」가 붙던 표시 오류 수정'],['0.13.3','안정성 점검 — 챔스 토너먼트 상대가 아직 정해지지 않았을 때 챔스 화면이 열리지 않던 오류 수정 · 임대 보낸 선수도 선수단 30명 한도에 포함(시즌 끝 복귀 때 넘치지 않게) · 떠난 선수가 선발 · 벤치 · 키커 · 주장에 남던 것 자동 정리 · 오래된 경기 분석 자료 정리'],['0.13.2','데려온 스타 · 월드클래스의 구단 만족도 — 시즌이 바뀔 때 챔스 · 상위권을 못 갖추면 1시즌 실망(사기 −15) · 2시즌 연속 이적 요청 + 재계약 거부 · 다시 갖추면 풀림'],['0.13.1','게임 가이드 정리 — 「최근 업데이트」 맨 위에 0.13 핵심 요약'],['0.13.0','상금 · 관중 수입 · 승리 수당 · 이사회 보너스 2배, 챔스 상금 배율 3 → 6 · 급여 상한 기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+' · 스타(86+) · 월드클래스(89+) 선수는 챔스 · 상위권 · 주전 자리 조건을 갖춘 구단에만 감'],['0.12.5','부상 기간을 시간 → 공식 경기 수로 (평균 약 3경기, 의료 센터 · 피지오가 줄임, 늦어도 경기 수 × 8시간이면 복귀) · 지금 부상자도 새 기준으로 다시 계산 · 그 자리 선수가 모자란 AI 구단은 가치의 70% 이하 판매 등록 선수를 백업으로 삼'],['0.12.4','홈 카드 접기 · 펴기 — 제목을 누르면 접히고 다시 누르면 펴짐(감독 체크리스트 · 리그 신문 · 오늘 할 일 · 오늘의 미션 · 리그 순위 · 소식) · 홈 「리그 소식」 카드가 안 나오던 문제 수정'],['0.12.2','입찰 버튼이 좁은 화면에서 여러 줄로 깨지던 것 수정 (최소 입찰가는 아래에 따로)'],['0.12.1','입찰 철회 — 마감 1시간 전까지, 최고 입찰자면 위약금 5%'],['0.12.0','아래 내용 전부 (경기 엔진 · 선수 관리 · 급여 상한 · 스태프 · 슈퍼컵 · 더비 · 리그 신문 · 관전 · 서버 정산)'],['0.11.8','유령 선수(경기 중 팔린 선수가 되살아남) 수정 · 휴대폰 시계 차이 보정 · 이사회 목표 시즌 처음에 고정 · 재계약으로 급여 깎기 막기'],['0.11.7','상금 순서 챔스 > 리그 > 컵 · 컵 준우승 상금 추가'],['0.11.6','판매 등록 선수를 AI 구단도 삼 (가치의 1.1배 이하 · 그 선수가 필요한 구단만)']])
     + gdH('경기와 전술')+gdUL(['능력 차이가 결과에 더 크게 반영됩니다(같은 팀에서 능력 7 차이: 강팀 승률 58% → 76%). 슈팅은 조금 늘고 슈팅마다의 득점 확률은 낮아져 이변이 줄었습니다.', '결과 창: '+gdB('경기 해설')+' — 기대 득점(xG) · 점유율로 실력이었는지 운이었는지 알려 줍니다.', '역할 효과를 줄였습니다(예전엔 역할만으로 30경기 승점 +10). 전술 › '+gdB('추천 역할 채우기')+' 한 번이면 선수에게 맞는 역할이 들어갑니다.'])
     + gdH('선수')+gdUL([gdB('성격')+' — '+FM_PERS.map(function(x){ return x[1]; }).join(' · ')+'. 출전을 얼마나 참는지 · 사기가 얼마나 흔들리는지 · 재계약 요구가 달라집니다.', gdB('역할 약속')+' — 주전 · 로테이션 · 백업 · 유망주. 주전은 공식 경기 3번, 로테이션 5번, 백업 9번, 유망주 7번 연속 못 뛰면 불만(성격에 따라 ±). 불만이 이어지면 이적 요청.', '불만이 있으면 선수 상세에서 '+gdB('출전 약속')+'(다음 4경기 중 2경기) · '+gdB('설득')+' · '+gdB('이적 허락')+' 중 고릅니다. 약속을 지키면 사기 +8, 어기면 사기 −15와 이적 요청.', gdB('경기 감각')+' 0~100 — 공식 경기에 뛰면 오르고(60분 이상 +14), 하루에 4씩 떨어집니다. 낮으면 경기력이 조금(최대 −3%) 떨어집니다.', gdB('부상')+' — 종류(타박상 · 근육 뭉침 · 햄스트링 · 발목 인대 · 무릎)와 남은 공식 경기 수가 선수단 · 홈 · 선수 상세에 나옵니다(0.12.5부터 시간이 아니라 경기 수). 복귀 뒤 공식 경기 3번은 다시 다치기 쉽고, 그때 다치면 더 오래 쉽니다(재발).', gdB('임대 보내기')+' — '+FM_LO_AGE+'세 이하를 AI 구단에 보내 시즌 끝까지(최대 '+FM_LO_MAX+'명). 급여는 그쪽이 내고, 돌아올 때 뛴 만큼 성장합니다. 이적시장 기간엔 언제든 불러오기.', gdB('선수 비교')+' — 선수 정보에서 「비교할 선수로 담기」 → 다른 선수 정보에서 「비교」.', gdB('스쿼드 플래너')+' — 선수단 › 스쿼드 플래너: 자리별 인원 · 나이 · 계약, 다음 시즌 보기.'])
     + gdH('계약 · 돈')+gdUL([gdB('자유계약 선수도 나이를 먹습니다')+' — 두 시즌에 한 살, '+FM_VET+'세부터 한 살 먹을 때마다 신체, '+FM_VET_TECH+'세부터 기술이 떨어집니다. 노장 자유계약은 이적료가 싼 대신 급여를 많이('+FM_VET+'세 1.15배 ~ '+(FM_VET+5)+'세 이상 1.9배), 계약은 짧게('+FM_VET+'~'+(FM_VET+1)+'세 2시즌 · '+(FM_VET+2)+'세 이상 1시즌) 요구합니다.', gdB('급여 상한')+' — 이사회가 정한 경기당 급여 한도(기본 '+fmMoney(FMR.wc_b)+' + 경기장 단계마다 '+fmMoney(FMR.wc_st)+' + 지난 시즌 상위권 보너스, 시즌 처음 급여보다 '+fmMoney(FM_WC_PAD)+'은 여유). 넘으면 급여가 늘어나는 영입 · 재계약 · 트레이드 · 스태프 고용을 할 수 없습니다.', gdB('재계약')+'에서 역할 약속과 계약금(소액 · 큼)을 고릅니다. 계약금을 주면 경기당 급여 요구가 5~10% 줄어듭니다.', gdB('스태프')+' — 구단 › 스태프: 수석코치(경기 전 조언 · 2단계부터 전술 이해도 +1), 피지오(부상 기간 −8%/단계 · 재발 위험 기간 단축), 스카우트(매주 추천 선수). 고용비 '+FM_STAFF_COST.slice(1).map(fmMoney).join(' · ')+', 급여는 공식 경기마다.'])
@@ -6821,8 +6867,8 @@ var _pState27=pState; pState=function(p){ var t=_pState27(p), x='', g=p&&p.d?fmE
 var _playerOv27=playerOv; playerOv=function(pid){ _playerOv27(pid); var f=U.ov; if(typeof f!=='function') return; U.ov=function(){ var h=f(); try{ return en27Sheet(h, pid); }catch(e){ return h; } }; R(); };
 function en27Sheet(h, pid){ var W=WW(), now=NOW(), o=fmOwner(W)[pid]; if(!o) return h; var d=W.clubs[o].pl[pid], g=fmEnOf(d), tw=fmTwIs(W, pid, now), mine=o===U.me, add='';
   if(tw) h=h.replace('<div class="ph card-ph">', '<div class="ph card-ph tw27c">');
-  if(mine && !d.loan){ var I=fmEnInfo(W, U.me, pid, 'es', now); add='<div class="en27-bar">'+enPips(g)+'<span class="g"><b>강화 '+(g?'+'+g:'전')+'</b><i>'+(I.max?'최고 단계입니다 (종합 누적 +'+FM_EN_CA[g]+')':'다음 단계 종합 +'+I.gain+' · 강화석으로 '+I.ch+'%')+'</i></span>'+(I.max?'<span class="tag y">최고</span>':'<button class="btn sm gold" onclick="enOv(\''+pid+'\')">강화</button>')+'</div>'; }
-  else if(g) add='<div class="en27-bar">'+enPips(g)+'<span class="g"><b>강화 +'+g+'</b><i>종합 능력 누적 +'+FM_EN_CA[g]+' 안팎</i></span></div>';
+  if(mine && !d.loan){ var I=fmEnInfo(W, U.me, pid, 'es', now); add='<div class="en27-bar">'+enPips(g)+'<span class="g"><b>강화 '+(g?'+'+g:'전')+'</b><i>'+(I.max?'최고 단계입니다 (종합 누적 +'+FM_EN_CA[g]+')':'다음 단계 종합 +'+I.gain+' · 강화석으로 '+I.ch+'%'+(I.g>=1?' · 실패 시 +'+I.down:''))+'</i></span>'+(I.max?'<span class="tag y">최고</span>':'<button class="btn sm gold" onclick="enOv(\''+pid+'\')">강화</button>')+'</div>'; }
+  else if(g) add='<div class="en27-bar">'+enPips(g)+'<span class="g"><b>강화 +'+g+'</b><i>종합 능력 누적 +'+FM_EN_CA[g]+'</i></span></div>';
   if(tw) add+='<p class="note tw27n">★ 주간 베스트 11 — 이번 주 선발로 뛰면 모든 능력치 +'+FM_TW_ADD+' (종합 +1)</p>';
   if(!add) return h; var k=h.indexOf('<div class="kv" style="margin-bottom:12px">'); return k>0?h.slice(0,k)+add+h.slice(k):h; }
 
@@ -6831,27 +6877,28 @@ function enOv(pid, mat){ U.en={pid:pid, mat:mat||'es', res:null}; U.ov=enSheet; 
 function enPick(mat){ if(!U.en) return; U.en.mat=mat; U.en.res=null; R(); }
 function enSheet(){ var W=WW(), now=NOW(), S=U.en||{}, c=ME(), I=fmEnInfo(W, U.me, S.pid, S.mat, now); if(!I) return sheet('<div class="h">선수 강화</div><div class="empty">선수를 찾을 수 없습니다</div>');
   var p=I.p, inv=fmInv(c), res=S.res, h='<div class="h">선수 강화 <small>ENHANCE</small></div><div class="en27-hd">'+posTag(p.pos[0])+'<span class="g"><b>'+E(p.n)+'</b><i>능력 '+p.ca.toFixed(1)+' · '+p.age+'세</i></span>'+enPips(I.g)+'<b class="en27-gn">+'+I.g+'</b></div>';
-  if(res) h+='<div class="en27-res '+(res.ok?'ok':'no')+'" role="status"><b>'+(res.ok?'강화 성공! +'+res.g:'강화 실패')+'</b><i>'+(res.ok?'모든 능력치가 올랐습니다':'단계는 그대로입니다 · 다음 시도 확률 +'+FM_EN_PITY+'%p')+' · 재료 '+E(res.mat)+' · 수수료 '+fmMoney(res.fee)+'</i></div>';
-  if(I.max) return sheet(h+'<p class="note">최고 단계(+'+FM_EN_MAX+')까지 강화했습니다. 종합 능력 누적 +'+FM_EN_CA[FM_EN_MAX]+' 안팎.</p><button class="btn w" onclick="playerOv(\''+S.pid+'\')">선수 정보로</button>');
+  if(res) h+='<div class="en27-res '+(res.ok?'ok':'no')+'" role="status"><b>'+(res.ok?'강화 성공! +'+res.g:(res.drop?'강화 실패 +'+res.from+' → +'+res.g:'강화 실패'))+'</b><i>'+(res.ok?'모든 능력치가 올랐습니다':(res.drop?'한 단계 내려가 그 단계에서 오른 능력치가 빠졌습니다':'+0이라 내려가지 않았습니다')+' · 다음 시도 확률 +'+FM_EN_PITY+'%p')+' · 재료 '+E(res.mat)+' · 수수료 '+fmMoney(res.fee)+'</i></div>';
+  if(I.max) return sheet(h+'<p class="note">최고 단계(+'+FM_EN_MAX+')까지 강화했습니다. 종합 능력 누적 +'+FM_EN_CA[FM_EN_MAX]+' · 모든 능력치 +'+fmR1(FM_EN_CA[FM_EN_MAX]*0.2)+'.</p><button class="btn w" onclick="playerOv(\''+S.pid+'\')">선수 정보로</button>');
   var useP=S.mat!=='es', sq=fmSquad(W,U.me,now).filter(function(x){ return x.id!==S.pid && !fmEnMatErr(W,U.me,x.id,now); }).sort(function(a,b){ return a.ca-b.ca; }), bud=fmBudget(c)-fmCommitted(W,U.me), err=bud<I.fee?'예산이 부족합니다':(useP?(I.mat?'':'재료로 쓸 선수를 고르세요'):(inv.es<1?'강화석이 없습니다':''));
   h+='<div class="kv en27-kv"><div><b class="en27-ch">'+(useP&&!I.mat?'—':I.ch+'%')+'</b><i>성공 확률</i></div><div><b>+'+I.gain+'</b><i>종합 능력 '+p.ca.toFixed(1)+' → '+I.ca2.toFixed(1)+'</i></div><div><b>'+fmMoney(I.fee)+'</b><i>수수료</i></div></div>'
+    + (I.g>=1?'<p class="en27-risk" role="note">실패하면 <b>+'+I.g+' → +'+I.down+'</b> · 종합 능력 '+p.ca.toFixed(1)+' → '+I.ca3.toFixed(1)+'</p>':'<p class="en27-risk safe" role="note">+0에서는 실패해도 내려가지 않습니다</p>')
     + '<div class="seg en27-seg"><button class="'+(useP?'':'on')+'" onclick="enPick(\'es\')">강화석 <small>'+inv.es+'개</small></button><button class="'+(useP?'on':'')+'" onclick="enPick(\'\')">선수를 재료로</button></div>';
-  if(!useP) h+='<p class="note" style="margin:8px 0 0">강화석 1개를 씁니다. 강화석은 스쿼드 챌린지 · 시즌 패스 · 출석 7일째에 받습니다.</p>';
+  if(!useP) h+='<p class="note" style="margin:8px 0 0">강화석 1개를 씁니다. 강화석은 스쿼드 챌린지 · 시즌 패스 · 출석 4 · 7일째에 받습니다.</p>';
   else h+='<p class="note" style="margin:8px 0 6px">재료가 된 선수는 팀을 떠나 자유계약 선수가 됩니다. 재료의 능력이 대상에 가까울수록 확률이 오릅니다.</p>'+(sq.length?'<div class="list en27-m">'+sq.slice(0,40).map(function(x){ var ch=fmEnChance(p, I.g, x), on=S.mat===x.id; return '<button class="'+(on?'on':'')+'" onclick="enPick(\''+x.id+'\')">'+posTag(x.pos[0])+'<span class="g"><b>'+E(x.n)+(fmEnOf(x.d)?' <span class="tag en27">+'+fmEnOf(x.d)+'</span>':'')+'</b><i>능력 '+Math.round(x.ca)+' · '+x.age+'세 · 가치 '+fmMoney(fmValue(x))+'</i></span><span class="tag '+(ch>=I.ch&&on?'y':'')+'">'+ch+'%</span></button>'; }).join('')+'</div>':'<div class="empty">재료로 쓸 수 있는 선수가 없습니다</div>');
   h+='<button class="btn gold w en27-go"'+(err?' disabled':'')+' onclick="enDo()">'+(err||'강화하기 — 확률 '+I.ch+'%')+'</button>'
-    + '<details class="en27-odds"><summary>확률 · 규칙 보기</summary><table class="t"><tr><th>단계</th><th class="c">기본 확률</th><th class="c">종합 능력(누적)</th><th class="r">수수료</th></tr>'+FM_EN_P.map(function(v,i){ return '<tr'+(i===I.g?' class="on"':'')+'><td>+'+(i+1)+'</td><td class="c">'+v+'%</td><td class="c">+'+FM_EN_CA[i+1]+'</td><td class="r">가치의 '+Math.round(FM_EN_FEE[i]*100)+'%</td></tr>'; }).join('')+'</table>'
-    + '<p class="note">능력이 낮은 선수일수록 잘 됩니다: (84 − 능력) × 1.5%p (−10 ~ +15). 재료 선수는 (재료 능력 − (대상 능력 − 8)) × 2.5%p (−15 ~ +20). 연속으로 실패할 때마다 +'+FM_EN_PITY+'%p (최대 +'+FM_EN_PITY_MAX+'). 확률은 5 ~ 95% 사이입니다. 실패해도 단계는 내려가지 않고, 능력치는 20을 넘지 않습니다. AI 구단도 매주 주전을 '+FM_EN_AI+'번씩 강화합니다.</p></details>';
+    + '<details class="en27-odds"><summary>확률 · 규칙 보기</summary><table class="t en27-tb"><tr><th>도전</th><th class="c">기본 확률</th><th class="c">실패하면</th><th class="c">종합(누적)</th><th class="r">수수료</th></tr>'+FM_EN_P.map(function(v,i){ return '<tr'+(i===I.g?' class="on"':'')+'><td>+'+i+'→+'+(i+1)+'</td><td class="c">'+v+'%</td><td class="c">'+(i?'+'+(i-1):'그대로')+'</td><td class="c">+'+FM_EN_CA[i+1]+'</td><td class="r">'+Math.round(FM_EN_FEE[i]*100)+'%</td></tr>'; }).join('')+'</table>'
+    + '<p class="note">능력이 낮은 선수일수록 잘 됩니다: (84 − 능력) × 1.5%p (−10 ~ +15). 재료 선수는 (재료 능력 − (대상 능력 − 8)) × 2.5%p (−15 ~ +20). 연속으로 실패할 때마다 +'+FM_EN_PITY+'%p (최대 +'+FM_EN_PITY_MAX+'). 확률은 5 ~ 95% 사이입니다. 실패하면 한 단계 내려가고 그 단계에서 오른 능력치가 빠집니다(+0에서는 그대로). 수수료는 선수 가치에 대한 비율(최소 1억). 강화로 오른 능력치는 20을 넘을 수 있습니다(+'+FM_EN_MAX+'면 능력치마다 +'+fmR1(FM_EN_CA[FM_EN_MAX]*0.2)+'). AI 구단도 매주 주전을 '+FM_EN_AI+'번씩 강화합니다.</p></details>';
   return sheet(h); }
 function enDo(){ var S=U.en; if(!S) return; var W=WW(), now=NOW(), mat=S.mat; if(!mat) return toast('재료로 쓸 선수를 고르세요'); if(mat!=='es' && !confirm(fmBase(mat).n+' 선수를 재료로 씁니다. 팀을 떠나 자유계약 선수가 됩니다. 계속할까요?')) return;
-  var r=fmEnhance(W, U.me, S.pid, mat, now); if(r.err) return toast(r.err); save(r.patches).then(function(){ U.en={pid:S.pid, mat:mat==='es'?'es':'', res:{ok:r.ok, g:r.g, mat:r.mat, fee:r.fee}}; U.ov=enSheet; try{ if(typeof sndOoh==='function' && r.ok) sndOoh(true); }catch(e){} toast(r.ok?'강화 성공! +'+r.g:'강화 실패 — 단계는 그대로'); R(); }); }
+  var r=fmEnhance(W, U.me, S.pid, mat, now); if(r.err) return toast(r.err); save(r.patches).then(function(){ U.en={pid:S.pid, mat:mat==='es'?'es':'', res:{ok:r.ok, g:r.g, from:r.from, drop:r.drop, mat:r.mat, fee:r.fee}}; U.ov=enSheet; try{ if(typeof sndOoh==='function' && r.ok) sndOoh(true); }catch(e){} toast(r.ok?'강화 성공! +'+r.g:(r.drop?'강화 실패 — +'+r.from+' → +'+r.g:'강화 실패')); R(); }); }
 
 /* ── 출석 ── */
-function attStrip(n, done){ var cur=n>0?((n-1)%7)+1:0; return '<div class="att27">'+FM_ATT.map(function(v,i){ var d=i+1, on=d<=cur; return '<div class="'+(on?'on':'')+(d===cur&&done?' now':'')+'"><i>'+d+'일</i><b>'+fmMoney(v)+'</b>'+(d===7?'<em>+강화석</em>':'')+'</div>'; }).join('')+'</div>'; }
+function attStrip(n, done){ var cur=n>0?((n-1)%7)+1:0; return '<div class="att27">'+FM_ATT.map(function(v,i){ var d=i+1, on=d<=cur; return '<div class="'+(on?'on':'')+(d===cur&&done?' now':'')+'"><i>'+d+'일</i><b>'+fmMoney(v)+'</b>'+(FM_ATT_ES[i]?'<em>강화석 '+FM_ATT_ES[i]+'</em>':'')+'</div>'; }).join('')+'</div>'; }
 /* 출석은 앱을 열 때 자동으로 받는다 → 알림 한 줄 + 홈 맨 위 카드(「확인」을 누르면 닫힌다). 화면을 가리는 창은 띄우지 않는다 */
-function attShow(r){ U.att=r; toast('출석 '+r.n+'일째 — '+fmMoney(r.amt)+(r.es?' + 강화석 1개':'')); R(); }
+function attShow(r){ U.att=r; toast('출석 '+r.n+'일째 — '+fmMoney(r.amt)+(r.es?' + 강화석 '+r.es+'개':'')); R(); }
 function attHide(){ U.att=null; R(); }
 function attCard(){ var r=U.att; if(!r) return ''; var S=fmSpSt(WW(), U.me); return '<div class="card att27-c"><div class="h">출석 보상 <small>연속 '+r.n+'일째</small><span class="sp"></span><button onclick="attHide()">확인 ✕</button></div>'+attStrip(r.n, true)
-  + '<p class="note" style="margin:8px 0 0">오늘 '+gdB27(fmMoney(r.amt))+(r.es?' + '+gdB27('강화석 1개'):'')+' · 시즌 패스 +'+FM_SP_PT.att+'점 ('+S.tier+'/'+FM_SP_MAX+'단계'+(S.can.length?' · 받을 보상 '+S.can.length+'개':'')+'). 하루를 거르면 1일째부터 다시 시작합니다.</p></div>'; }
+  + '<p class="note" style="margin:8px 0 0">오늘 '+gdB27(fmMoney(r.amt))+(r.es?' + '+gdB27('강화석 '+r.es+'개'):'')+' · 시즌 패스 +'+FM_SP_PT.att+'점 ('+S.tier+'/'+FM_SP_MAX+'단계'+(S.can.length?' · 받을 보상 '+S.can.length+'개':'')+'). 하루를 거르면 1일째부터 다시 시작합니다.</p></div>'; }
 function gdB27(t){ return '<b style="color:var(--ink)">'+t+'</b>'; }
 
 /* ── 시즌 패스 ── */
@@ -6915,7 +6962,7 @@ var _vChal27=vChal; vChal=function(){ var s=U.chal||'ld', X=[['ps','시즌 패�
 
 /* ── 가이드 ── */
 (function(){ if(typeof GD_GROUPS==='undefined' || typeof GD==='undefined') return; var g=GD_GROUPS.filter(function(x){ return x[0]==='grow'; })[0]; if(!g) return; g[3].push(['fun27','주간 베스트 · 패스 · 강화 · 드래프트']); GD_SECS.length=0; GD_GROUPS.forEach(function(x){ x[3].forEach(function(s){ GD_SECS.push([s[0], s[1], x[0]]); }); });
-  GD_KEY.fun27=function(c){ return ['매주 월요일 '+gdB('주간 베스트 11')+' — 뽑힌 선수는 그 주에 선발로 뛰면 능력 +1.', gdB('출석')+'은 하루 한 번 자동, '+gdB('시즌 패스')+'는 '+FM_SP_STEP+'점마다 한 단계('+FM_SP_MAX+'단계). '+gdB('스쿼드 챌린지')+'는 매주 3개.', gdB('강화석')+'으로 선수를 +'+FM_EN_MAX+'까지 강화. 시즌이 넘어갈 때 '+gdB('유망주 드래프트')+' — 꼴찌 구단부터 지명.']; };
+  GD_KEY.fun27=function(c){ return ['매주 월요일 '+gdB('주간 베스트 11')+' — 뽑힌 선수는 그 주에 선발로 뛰면 능력 +1.', gdB('출석')+'은 하루 한 번 자동, '+gdB('시즌 패스')+'는 '+FM_SP_STEP+'점마다 한 단계('+FM_SP_MAX+'단계). '+gdB('스쿼드 챌린지')+'는 매주 3개.', gdB('강화석')+'으로 선수를 +'+FM_EN_MAX+'까지 강화(실패하면 한 단계 하락). 시즌이 넘어갈 때 '+gdB('유망주 드래프트')+' — 꼴찌 구단부터 지명.']; };
   GD.fun27=function(c){ var sq=Object.keys(FM_SQC).map(function(k){ var d=FM_SQC[k]; return [FM_SQC_LV[d.lv], gdB(d.t), d.d]; }), sp=[]; for(var t=1;t<=FM_SP_MAX;t++) sp.push([t+'단계', (t*FM_SP_STEP)+'점', fmSpTxt(fmSpReward(t))]);
     return gdH('주간 베스트 11 (홈)')
     + gdUL(['매주 월요일(한국 시간), 지난주(월~일)에 리그 구단이 치른 경기로 4-3-3 베스트 11을 뽑습니다. 감독 구단 · AI 구단 선수 모두 대상이고 '+gdB('한 구단에서 최대 '+FM_TW_CLUB+'명')+'. 지난주 경기가 '+FM_TW_MIN+'경기보다 적으면 뽑지 않습니다.',
@@ -6923,34 +6970,38 @@ var _vChal27=vChal; vChal=function(){ var s=U.chal||'ld', X=[['ps','시즌 패�
       '뽑힌 선수는 '+gdB('그 주 동안 선발로 뛸 때 모든 능력치 +'+FM_TW_ADD+'(종합 +1)')+'. 선수 목록 · 선수 정보에 「주간 베스트」 표시가 붙고, 감독 구단은 선수당 '+gdMoney(FM_TW_PRIZE)+'을 받습니다.'])
     + gdH('출석 (자동)')
     + gdP('하루 한 번(한국 시간) 앱을 열면 자동으로 받습니다. 연속으로 출석할수록 커지고, 7일째 다음 날은 1일째 보상부터 다시 돕니다. 하루를 거르면 1일째부터입니다.')
-    + gdTb(['연속'].concat(FM_ATT.map(function(v,i){ return (i+1)+'일'; })), [['보상'].concat(FM_ATT.map(function(v,i){ return gdMoney(v)+(i===6?' + 강화석 1':''); }))])
+    + gdTb(['연속'].concat(FM_ATT.map(function(v,i){ return (i+1)+'일'; })), [['상금'].concat(FM_ATT.map(function(v){ return gdMoney(v); })), ['강화석'].concat(FM_ATT_ES.map(function(v){ return v?v+'개':'–'; }))])
     + gdH('시즌 패스 (도전 › 시즌 패스)')
     + gdP('포인트는 이번 시즌 기록에서 셉니다. '+FM_SP_STEP+'점마다 한 단계, '+FM_SP_MAX+'단계까지. 단계에 오르면 「보상 받기」로 받고, 시즌이 바뀌면 처음부터 다시 시작합니다.')
     + gdTb(['하는 일','포인트'], Object.keys(FM_SP_PT).map(function(k){ return [FM_SP_KR[k]+(k==='play'?' (리그 · 컵 · 챔스 · 슈퍼컵, 코치가 대신 치른 경기 포함)':(k==='win'?' (경기 점수에 더해)':'')), '+'+FM_SP_PT[k]+'점']; }))
     + gdMore('단계별 보상 '+FM_SP_MAX+'단계', gdTb(['단계','필요 포인트','보상'], sp))
     + gdUL([gdB('강화석')+' — 선수 강화에 씁니다.', gdB('훈련권')+' — 오늘 훈련 횟수('+FM_TRN_CAP+'회)를 다 쓴 뒤 훈련을 보내면 자동으로 한 장 써서 한 번 더 보냅니다.', gdB('칭호 · 금테 엠블럼')+' — 15단계 「성실한 감독」, 30단계 「개근왕」과 구단 엠블럼의 금색 테두리(한 번 받으면 계속).'])
     + gdH('선수 강화 (선수 정보 › 강화)')
-    + gdP('내 선수를 +1부터 +'+FM_EN_MAX+'까지 강화합니다. 한 번 시도할 때 '+gdB('재료 하나')+'(강화석 1개 또는 내 선수 1명)와 '+gdB('수수료')+'가 듭니다. 성공하면 모든 능력치가 조금씩 오르고(20을 넘지 않음), '+gdB('실패해도 단계는 내려가지 않습니다')+'.')
-    + gdTb(['단계','기본 확률','종합 능력(누적)','수수료'], FM_EN_P.map(function(v,i){ return ['+'+(i+1), v+'%', '+'+FM_EN_CA[i+1], '선수 가치의 '+Math.round(FM_EN_FEE[i]*100)+'% (최소 1억)']; }))
+    + gdP('내 선수를 +1부터 +'+FM_EN_MAX+'까지 강화합니다. 한 번 시도할 때 '+gdB('재료 하나')+'(강화석 1개 또는 내 선수 1명)와 '+gdB('수수료')+'가 듭니다. 성공하면 모든 능력치가 똑같이 오르고(+'+FM_EN_MAX+'면 능력치마다 +'+fmR1(FM_EN_CA[FM_EN_MAX]*0.2)+' · 종합 +'+FM_EN_CA[FM_EN_MAX]+'), '+gdB('강화로 오른 능력치는 20을 넘을 수 있습니다')+'(0.27.3). '+gdB('실패하면 한 단계 내려갑니다')+' — 그 단계에서 올랐던 능력치가 그대로 빠지고, +0에서는 내려가지 않습니다.')
+    + gdTb(['도전','확률','실패하면','종합(누적)','수수료'], FM_EN_P.map(function(v,i){ return ['+'+i+'→+'+(i+1), v+'%', i?'+'+(i-1)+(['으로','로','로','으로','로'][i-1]):'그대로', '+'+FM_EN_CA[i+1], Math.round(FM_EN_FEE[i]*100)+'%']; }))
+    + gdP('확률은 능력 84 선수가 강화석을 쓸 때의 기본값, 수수료는 선수 가치에 대한 비율(최소 1억)입니다.')
+    + gdMore('평균 강화석 수 (개)', gdTb(['능력','+1','+2','+3','+4','+5'], [74,80,84,88,92].map(function(ca){ return [String(ca)].concat([1,2,3,4,5].map(function(t){ return String(Math.round(fmEnExp(ca,t))); })); }))+gdP('+0에서 그 단계까지 강화석만으로 올릴 때 드는 평균 개수입니다(실패 하락 · 연속 실패 보너스 포함). 운에 따라 훨씬 적게도, 많게도 듭니다.'))
     + gdUL(['확률은 강화 창에 그대로 나옵니다. 능력이 낮은 선수일수록 잘 됩니다: (84 − 능력) × 1.5%p (−10 ~ +15).', '선수를 재료로 쓰면 그 선수는 팀을 떠나 '+gdB('자유계약 선수')+'가 됩니다(리그에서 사라지지 않습니다). 재료의 능력이 대상에 가까울수록 확률이 오릅니다: (재료 능력 − (대상 능력 − 8)) × 2.5%p (−15 ~ +20). 강화석은 ±0.',
-      '연속으로 실패할 때마다 다음 시도 +'+FM_EN_PITY+'%p (최대 +'+FM_EN_PITY_MAX+'). 확률은 5 ~ 95% 사이.', '강화 단계는 선수에게 남습니다(이적해도 유지, 방출 · 재료로 쓰면 사라짐). 임대해 온 선수는 강화할 수 없습니다.', 'AI 구단도 매주 월요일 구단마다 주전 '+FM_EN_AI+'번씩, 강화석과 같은 확률로 강화합니다.'])
+      '연속으로 실패할 때마다 다음 시도 +'+FM_EN_PITY+'%p (최대 +'+FM_EN_PITY_MAX+', 단계가 내려가도 이어짐 · 성공하면 0). 확률은 5 ~ 95% 사이.', '강화 단계는 선수에게 남습니다(이적해도 유지, 방출 · 재료로 쓰면 사라짐). 임대해 온 선수는 강화할 수 없습니다.', '능력치 한도는 20이지만 '+gdB('강화한 선수는 강화로 오른 만큼 한도가 올라갑니다')+'(+'+FM_EN_MAX+'면 '+fmACap({en:FM_EN_MAX})+'). 훈련 · 성장 · 특성 · 팀 케미 · 파트너 · 주간 베스트 보너스는 그 한도까지 붙습니다.', '유망주를 강화해도 성장 여지는 줄지 않습니다(성장은 강화를 뺀 능력과 잠재력을 견줍니다).', 'AI 구단도 매주 월요일 구단마다 주전 '+FM_EN_AI+'번씩, 강화석과 같은 확률로 강화합니다.'])
     + gdH('스쿼드 챌린지 (도전 › 주간 챌린지)')
     + gdP('매주 월요일(한국 시간) 쉬움 · 보통 · 어려움 하나씩, 모든 감독에게 같은 과제가 나옵니다. 조건에 맞는 선발(킥오프 때 11명)로 '+gdB('한 번 이기면')+' 달성합니다. 내가 직접 치른 공식 경기 · 도전 래더 · 원정 투어가 셉니다(친선전 · 코치가 대신 치른 경기 제외). 보상: 강화석 '+FM_SQC_ES.join(' · ')+'개 + '+FM_SQC_M.map(gdMoney).join(' · ')+' + 시즌 패스 '+FM_SP_PT.sq+'점.')
     + gdMore('나올 수 있는 과제 '+sq.length+'가지', gdTb(['난이도','과제','조건'], sq))
     + gdH('유망주 드래프트 (도전 › 유망주 드래프트)')
     + gdUL(['시즌마다 유망주가 구단 수 × '+FM_RK_ROUNDS+'명 나옵니다(16 ~ 19세, 순위가 높을수록 잠재력이 높음). 시즌의 '+Math.round(FM_RK_OPEN*100)+'%가 지나면 명단이 공개됩니다.', '감독은 '+gdB('관심 순위')+'를 '+FM_RK_WISH+'명까지 예약해 둡니다.',
       '시즌이 넘어갈 때 '+gdB('지난 시즌 순위의 역순(꼴찌부터)')+'으로 '+FM_RK_ROUNDS+'라운드 지명합니다. 감독은 예약한 순서대로 남아 있는 선수를, 예약이 없거나 모두 뽑혀 나갔으면 남은 선수 중 순위가 가장 높은 선수를 받습니다. AI 구단은 남은 선수 중 순위가 가장 높은 선수.',
-      '지명한 선수는 3시즌 계약으로 바로 선수단에 들어옵니다(이적료 없음). 선수단이 '+FM_SQ_MAX+'명으로 가득 찬 구단은 건너뜁니다. 뽑히지 않은 유망주는 사라지고, 경매로는 살 수 없습니다.',
+      '지명한 선수는 3시즌 계약으로 바로 선수단에 들어옵니다(이적료 없음). 선수단이 '+FM_SQ_MAX+'명으로 가득 찬 구단은 건너뜁니다(AI 구단은 시즌이 넘어갈 때 '+(FM_SQ_MAX-FM_RK_ROUNDS)+'명을 넘으면 남는 자리의 후보 선수를 내보내 자리를 만듭니다 — 0.27.3). 뽑히지 않은 유망주는 사라지고, 경매로는 살 수 없습니다.',
       'AI 구단의 25세 이하 선수는 시즌이 넘어갈 때 잠재력이 남은 만큼 조금씩 성장합니다(감독 구단 선수는 경기 · 훈련으로 성장).']); };
   if(GD.faq){ var _faq27=GD.faq; GD.faq=function(c){ var q=function(a,b){ return '<details class="gdq"><summary>'+a+'</summary><p>'+b+'</p></details>'; };
-    return q('강화석은 어디서 얻나요?','스쿼드 챌린지(쉬움 · 보통 1개, 어려움 2개), 시즌 패스('+FM_SP_MAX+'단계까지 모두 12개), 출석 연속 7일째(1개)에서 받습니다. 강화석이 없으면 내 선수를 재료로 쓸 수도 있습니다(그 선수는 자유계약이 됩니다).')
-    + q('선수 강화에 실패하면 어떻게 되나요?','강화석(또는 재료 선수)과 수수료만 없어지고, 강화 단계는 내려가지 않습니다. 연속으로 실패할 때마다 다음 시도 확률이 '+FM_EN_PITY+'%p씩 오릅니다(최대 +'+FM_EN_PITY_MAX+').')
+    var spEs=0, t27; for(t27=1; t27<=FM_SP_MAX; t27++) spEs+=fmSpReward(t27).es||0;
+    return q('강화석은 어디서 얻나요?','스쿼드 챌린지(쉬움 · 보통 '+FM_SQC_ES[0]+'개, 어려움 '+FM_SQC_ES[2]+'개 — 매주), 시즌 패스('+FM_SP_MAX+'단계까지 모두 '+spEs+'개), 출석 연속 4일째('+FM_ATT_ES[3]+'개) · 7일째('+FM_ATT_ES[6]+'개)에서 받습니다. 강화석이 없으면 내 선수를 재료로 쓸 수도 있습니다(그 선수는 자유계약이 됩니다).')
+    + q('능력치가 20을 넘을 수 있나요?','선수 강화로만 넘을 수 있습니다. 강화에 성공하면 모든 능력치가 그 단계 몫만큼 그대로 올라, 이미 20인 능력치도 +'+FM_EN_MAX+'면 '+fmACap({en:FM_EN_MAX})+'이 됩니다(화면에는 반올림해 21). 훈련 · 성장 · 팀 케미 같은 다른 효과는 「20 + 강화로 오른 만큼」까지만 올립니다.')
+    + q('선수 강화에 실패하면 어떻게 되나요?','강화 단계가 한 단계 내려가고(예: +3에서 +4에 도전해 실패하면 +2), 그 단계에서 올랐던 능력치가 빠집니다. +0에서 실패하면 그대로입니다. 강화석(또는 재료 선수)과 수수료는 성공 · 실패와 상관없이 없어지고, 강화하는 선수 자신은 팀을 떠나지 않습니다. 연속으로 실패할 때마다 다음 시도 확률이 '+FM_EN_PITY+'%p씩 오릅니다(최대 +'+FM_EN_PITY_MAX+').')
     + q('출석은 어떻게 하나요?','하루 한 번(한국 시간) 앱을 열면 자동으로 받습니다. 받은 날에는 홈 맨 위에 출석 카드가 뜹니다. 하루를 거르면 1일째 보상부터 다시 시작합니다.')
     + q('시즌 패스 포인트는 어떻게 쌓나요?','출석 +'+FM_SP_PT.att+' · 일일 미션 +'+FM_SP_PT.ms+' · 공식 경기 +'+FM_SP_PT.play+'(승리 +'+FM_SP_PT.win+') · 주간 챌린지 +'+FM_SP_PT.wc+' · 스쿼드 챌린지 +'+FM_SP_PT.sq+'. '+FM_SP_STEP+'점마다 한 단계이고, 도전 › 시즌 패스에서 보상을 받습니다. 시즌이 바뀌면 처음부터 다시 시작합니다.')
     + q('주간 베스트 11은 어떻게 뽑나요?','매주 월요일, 지난주 리그 구단 경기의 골 · 도움 · 최우수 선수 · 팀 성적으로 4-3-3 열한 명을 뽑습니다(한 구단 최대 '+FM_TW_CLUB+'명, AI 구단 선수도 포함). 뽑힌 선수는 그 주에 선발로 뛰면 능력 +1입니다.')
     + q('유망주 드래프트에서 원하는 선수를 받으려면?','시즌의 '+Math.round(FM_RK_OPEN*100)+'%가 지나 명단이 공개되면 도전 › 유망주 드래프트에서 「관심」을 눌러 순위를 예약하세요('+FM_RK_WISH+'명까지). 시즌이 넘어갈 때 꼴찌 구단부터 지명하므로, 앞 순번 구단이 먼저 데려가면 다음 관심 선수로 넘어갑니다. 예약이 없으면 남은 선수 중 순위가 가장 높은 선수를 받습니다.')
     + _faq27(c); }; }
-  if(typeof GD_WORDS!=='undefined') GD_WORDS.push(['주간 베스트 11','매주 월요일 뽑는 리그 베스트 11. 그 주 선발로 뛰면 능력 +1','fun27'],['시즌 패스','출석 · 미션 · 경기로 포인트를 쌓아 30단계 보상을 받음','fun27'],['강화석','선수 강화 재료. 스쿼드 챌린지 · 시즌 패스 · 출석 7일째','fun27'],['훈련권','하루 훈련 횟수를 다 쓴 뒤 한 번 더','fun27'],['유망주 드래프트','시즌이 넘어갈 때 꼴찌 구단부터 유망주 지명','fun27']);
+  if(typeof GD_WORDS!=='undefined') GD_WORDS.push(['주간 베스트 11','매주 월요일 뽑는 리그 베스트 11. 그 주 선발로 뛰면 능력 +1','fun27'],['시즌 패스','출석 · 미션 · 경기로 포인트를 쌓아 30단계 보상을 받음','fun27'],['강화석','선수 강화 재료. 스쿼드 챌린지 · 시즌 패스 · 출석 4 · 7일째','fun27'],['훈련권','하루 훈련 횟수를 다 쓴 뒤 한 번 더','fun27'],['유망주 드래프트','시즌이 넘어갈 때 꼴찌 구단부터 유망주 지명','fun27']);
 })();
 
 </script>
