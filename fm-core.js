@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.27.4";
+var FM_VER="0.28.1";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -291,6 +291,7 @@ function fmSide(o){ /* o:{cid,name,col,tac,players:[P],xi,bn,auto} */
   var bench=(o.bn||[]).filter(function(id){ return ok(id) && !seen[id]; }).slice(0,9).map(function(id){ seen[id]=1; return mk(id,null); });
   if(typeof fmChemOn==='function') fmChemOn(on);      /* v0.16 팀 케미: 같은 국가대표 · 같은 실제 소속 클럽 선발 5 / 8 / 11명 */
   if(typeof fmDuoOn==='function') fmDuoOn(on);      /* v0.14.2 파트너 효과: 함께 선발이면 핵심 능력치 + */
+  if(typeof fmFootOn==='function') fmFootOn(on);      /* v0.28.1 주발 · 약한 발: 약한 발 숫자 · 측면 자리의 발 방향 */
   on.forEach(function(x){ if(x) x.rfit=fmRoleFit(x.p, x.role); });
   var oopMv=fmOopMap(tac, slots, on);
   var tk=tac.tk||{}, cap=tac.cap, capx=null; on.forEach(function(x){ if(x && x.id===cap) capx=x; }); if(!capx) on.forEach(function(x){ if(x && (!capx || x.p.a[20]>capx.p.a[20])) capx=x; });      /* 주장을 정하지 않았으면 리더십이 가장 높은 선발 선수 */
@@ -2112,7 +2113,7 @@ function fmEffAttrs(W, cid, pid, now){ var c=cid && W.clubs[cid]; if(!c || !c.pl
   var mc=0.72+0.28*cond/100, mm=0.96+0.08*mor/100, ms=sp!=null?0.96+0.05*sp/100:1, mt=mc*mm*ms, base=[], eff=[], d=[];
   for(var i=0;i<33;i++){ base[i]=Math.round(p.a[i]); eff[i]=a1[i]*mt; d[i]=Math.round(eff[i])-base[i]; }
   var duo=[]; if(x && x.duo) duo=x.duo.slice();
-  return {base:base, eff:eff, d:d, duo:duo, duoAt:(x && x.duo)?fmDuoAttrs(p):[], chem:x?x.chem||null:null, m:{c:mc, m:mm, s:ms, all:mt, cond:cond, mor:mor, sp:sp}, xi:!!x, out:!!inj}; }
+  return {base:base, eff:eff, d:d, duo:duo, duoAt:(x && x.duo)?fmDuoAttrs(p):[], chem:x?x.chem||null:null, foot:x?x.foot||null:null, m:{c:mc, m:mm, s:ms, all:mt, cond:cond, mor:mor, sp:sp}, xi:!!x, out:!!inj}; }
 
 /* ───────── v0.16.1: 구단 지원금 (관리자) ─────────
    관리자가 구단(감독 · AI) 예산에 돈을 넣거나(+) 회수한다(−, v0.18). 시작 자금(bud0)에 더할 뿐 장부 줄 · 소식 · 알림 · 리그 기록은 남기지 않는다
@@ -2754,6 +2755,51 @@ function fmAiGrow(W, ps, now){ var sn=W.world.sn; ps.forEach(function(p){ if(p.c
 (function(){ var _ro=fmRollover; fmRollover=function(W, now){ var ps=_ro.apply(this, arguments); try{ fmAiGrow(W, ps, now); }catch(e){ if(typeof console!=='undefined') console.error(e); } try{ ps=ps.concat(fmRkRun(W, ps, now)); }catch(e2){ if(typeof console!=='undefined') console.error(e2); } return ps; }; })();
 /* 드래프트 유망주는 경매로 살 수 없다 (자유계약 선수가 아니다) */
 (function(){ if(typeof fmBid!=='function') return; var _bid=fmBid; fmBid=function(W, me, pid){ if(/^r\d/.test(String(pid)) && !fmOwner(W)[pid]) return {err:'드래프트 유망주는 시즌이 넘어갈 때 드래프트로만 데려올 수 있습니다'}; return _bid.apply(this, arguments); }; })();
+
+/* ══════════ v0.28 주발 · 약한 발 ══════════
+   주발: 실존 · 전설 선수는 널리 알려진 주발(왼발잡이 목록 FM_FOOT_L — 없으면 오른발). 재미로 선수는 팀에서 알려 준 대로(FM_FOOT_HP_L 왼발 · FM_FOOT_HP_B 양발 · 그 밖 오른발).
+   가상 선수(유스 · 유망주 · AI 보충)는 ID 로 정해진다(왼쪽 수비수 75% · 측면 35% · 그 밖 22% 왼발).
+   약한 발 1~5: 양발로 알려진 선수는 목록(FM_FOOT_W), 나머지는 ID 로 2~4 (공격 쪽 자리일수록 높게). 주발은 늘 5.
+   v0.28.1 경기 반영(fmFootOn — 팀 케미 · 파트너와 같은 자리에서 선발 11명의 능력치 사본에 더한다, 모든 구단 같은 규칙):
+     ① 약한 발: (약한 발 − 3) × FM_FOOT_WK 를 결정력 · 중거리 슛 · 패스 · 크로스 · 퍼스트 터치에 (5 → +0.4, 4 → +0.2, 3 → 0, 2 → −0.2, 1 → −0.4). 골키퍼는 킥에만.
+     ② 측면 자리(LB · RB · LW · RW)의 발 방향: 정발(왼쪽 자리의 왼발 · 오른쪽 자리의 오른발)이면 크로스 +0.5.
+        반대발 윙어(LW 의 오른발 · RW 의 왼발)는 결정력 · 중거리 슛 +0.3, 크로스 −0.3 (안으로 접고 슛). 반대발 풀백은 크로스 −0.4.
+        양발(약한 발 5)은 불이익 없이 좋은 쪽만: 풀백 크로스 +0.5, 윙어 크로스 +0.5 와 결정력 · 중거리 슛 +0.3 */
+var FM_FOOT_HP_L=['백용선'], FM_FOOT_HP_B=['홍승현','최진호','정명호','전호집'], FM_FOOT_WK=0.2, FM_FOOT_AT=['fin','lon','pas','cro','fir'];
+var FM_FOOT_L=('쿠르투아 에데르송 가브리엘 마갈량이스|알레산드로 바스토니|요슈코 그바르디올|미키 판 더 펜|니코 슐로터베크|윌리안 파초|리산드로 마르티네스|곤살루 이나시우|알레산드로 부온조르노|리바이 콜윌|피에로 인카피에|다비드 한츠코|아이메릭 라포르트|이니고 마르티네스|재러드 브랜스웨이트|스벤 보트만|네이선 아케|카스텔로 뤼케바|루카스 베랄두|프란체스코 아체르비|댄 번|마치다 고키|김주성|권경원|김영권|이기혁'
+  + '|누누 멘데스|페데리코 디마르코|알폰소 데이비스|알레한드로 그리말도|테오 에르난데스|마르크 쿠쿠레야|알레한드로 발데|알바로 카레라스|앤드류 로버트슨|밀로시 케르케즈|다비드 라움|라파엘 게헤이루|라얀 아이트누리|페를랑 멘디|막시밀리안 미텔슈테트|안토니 로빈슨|데스티니 우도기|루이스 홀|마일스 루이스스켈리|누노 타바레스|이토 히로키|조렐 하토|루크 쇼|프란 가르시아|타이릭 미첼|뤼카 디뉴|파트리크 도르구|올렉산드르 진첸코|캉탱 메를랭|후안 미란다|니코 오라일리|조르디 알바|벤 칠웰|이태석|이명재|김진수|박민규|최우진|조현택'
+  + '|그라니트 자카|에두아르도 카마빙가|아담 워튼|파비안 루이스|아드리앵 라비오|퇸 코프메이너르스|미켈 메리노|안젤로 슈틸러|페르민 로페스|하비 엘리엇|브라이스 멘데스|루카스 파케타|베르나르두 실바|홍현석|이영재'
+  + '|마르틴 외데고르|콜 파머|필 포든|파울로 디발라|앙투안 그리즈만|아르다 귈러|니코 파스|샤를 데 케텔라에르|이강인|하메스 로드리게스|라얀 셰르키|마그네스 아클리우슈|이동경|루카 수치치|엔조 르페|이재성'
+  + '|미켈 오야르사발|도디 루케바키오|페드루 네투|사비뉴|카림 아데예미|완델손|제르소'
+  + '|라민 야말|우스만 뎀벨레|모하메드 살라|부카요 사카|하피냐|마이클 올리세|브라이언 음뵈모|리오넬 메시|재로드 보웬|데얀 쿨루셉스키|모하메드 쿠두스|레로이 자네|아마드 디알로|에스테방 윌리앙|구보 다케후사|노니 마두에케|마테오 폴리타노|리카르도 오르솔리니|프란시스코 콘세이상|안토니|프랑코 마스탄투오노|도안 리츠|무사 디아비|앙헬 디 마리아|리야드 마레즈|해리 윌슨|플로리앙 토뱅|요한 바카요코|아사니|윤도영'
+  + '|엘링 홀란|두샨 블라호비치|로멜루 루카쿠|알렉산데르 쇠를로트|파트리크 시크|아르템 도우비크|카이 하베르츠|라스무스 호일룬|엔드릭|오세훈|무고사|말컹'
+  + '|디에고 마라도나|페렌츠 푸스카시|히바우두|흐리스토 스토이치코프|게오르게 하지|아르연 로번|라이언 긱스|라울|호베르투 카를루스|마르셀루|애슐리 콜|파트리스 에브라|비센테 리자라쥐|존 아르네 리세|조반니 판 브롱크호르스트|에리크 아비달|하석주|이을용|염기훈|고종수|나카무라 슌스케|메수트 외질|다비드 실바|구티|로빈 판 페르시|아드리아누|크리스티안 비에리|다보르 슈케르|위고 산체스|루이 사아|에드가 다비즈|엠마뉘엘 프티|에스테반 캄비아소|월테르 사무엘|조르조 키엘리니|다미앵 더프|플로랑 말루다|라파엘 판 데르 파르트').replace('쿠르투아 에데르송 ', '쿠르투아|에데르송|').split('|');
+/* 약한 발이 널리 알려진 선수 (그 밖은 ID 로 2~4) */
+var FM_FOOT_W={5:'손흥민|우스만 뎀벨레|해리 케인|케빈 더 브라위너|네이마르|이반 페리시치|라얀 셰르키|호나우두|지네딘 지단|펠레|요한 크루이프|조지 베스트|파벨 네드베드|박지성|다비드 비야|안드레아스 브레메|베슬리 스네이더르|브라힘 디아스|에딘 제코|흐비차 크바라츠헬리아',
+  4:'리오넬 메시|킬리안 음바페|크리스티아누 호날두|주드 벨링엄|비니시우스 주니오르|루카 모드리치|호나우지뉴|에덴 아자르|티에리 앙리|플로리안 비르츠|자말 무시알라|페드리|라민 야말|로드리|부카요 사카|콜 파머|안드레스 이니에스타|차비 에르난데스|데이비드 베컴|카카|이강인',
+  3:'엘링 홀란|모하메드 살라|디에고 마라도나|라이언 긱스|메수트 외질|앙헬 디 마리아|리야드 마레즈', 2:'아르연 로번|호베르투 카를루스|페렌츠 푸스카시|히바우두'};
+var FM_FOOT_M=null;
+function fmFootMap(){ if(FM_FOOT_M) return FM_FOOT_M; var m={L:{}, W:{}}; FM_FOOT_L.forEach(function(n){ m.L[n]=1; }); for(var k in FM_FOOT_W) FM_FOOT_W[k].split('|').forEach(function(n){ m.W[n]=+k; }); return FM_FOOT_M=m; }
+/* {f:'L'|'R', l:왼발 1~5, r:오른발 1~5, wk:약한 발} */
+function fmFoot(id){ var b=fmBase(id); if(!b) return null; var m=fmFootMap(), real=!!(b.real || b.lg), pos=b.pos[0], h=fmHash('foot|'+id)%100, h2=fmHash('weak|'+id)%100, f, wk;
+  if(b.hp){ f=FM_FOOT_HP_L.indexOf(b.n)>=0?'L':'R'; if(FM_FOOT_HP_B.indexOf(b.n)>=0) return {f:f, wk:5, l:5, r:5, both:1}; }
+  else if(real) f=m.L[b.n]?'L':'R'; else f=h<(pos==='LB'?75:((pos==='LW'||pos==='RW')?35:22))?'L':'R';
+  if(real && m.W[b.n]) wk=m.W[b.n]; else { var att=['AM','LW','RW','ST','CM'].indexOf(pos)>=0, gk=pos==='GK'; wk=gk?(h2<50?2:(h2<90?3:4)):(att?(h2<18?2:(h2<68?3:4)):(h2<35?2:(h2<85?3:4))); }
+  return {f:f, wk:wk, l:f==='L'?5:wk, r:f==='R'?5:wk}; }
+/* 그 자리에 섰을 때 경기에서 더해지는 능력치 {add:{능력치:증감}, side:'nat' 정발 | 'inv' 반대발 | 'both' 양발 | ''} */
+function fmFootFx(id, slot){ var F=fmFoot(id), add={}, side='', put=function(k, v){ if(v) add[k]=Math.round(((add[k]||0)+v)*100)/100; }; if(!F) return null;
+  var w=(F.wk-3)*FM_FOOT_WK; if(slot==='GK') put('kic', w); else FM_FOOT_AT.forEach(function(k){ put(k, w); });
+  var wide=slot==='LB'||slot==='RB'||slot==='LW'||slot==='RW', wing=slot==='LW'||slot==='RW';
+  if(wide){ var nat=(slot.charAt(0)==='L')===(F.f==='L'); side=F.wk>=5?'both':(nat?'nat':'inv');
+    if(side==='both'){ put('cro', .5); if(wing){ put('fin', .3); put('lon', .3); } }
+    else if(nat) put('cro', .5);
+    else if(wing){ put('fin', .3); put('lon', .3); put('cro', -.3); }
+    else put('cro', -.4); }
+  for(var k in add) if(!add[k]) delete add[k];
+  return {f:F.f, wk:F.wk, side:side, add:add}; }
+/* 경기용 선발 목록(엔진 fmSide 의 on)에 얹는다 — 능력치 사본에 더하고 x.foot 에 내역 */
+function fmFootOn(on){ var n=0; on.forEach(function(x){ if(!x || x.foot) return; var fx=fmFootFx(x.id, x.pos); if(!fx) return; x.foot=fx; var ks=Object.keys(fx.add); if(!ks.length) return;
+    var a=x.p.a.slice(), cap=fmACap(x.p.d); ks.forEach(function(k){ var i=FM_AI[k], v=Math.round((a[i]+fx.add[k])*100)/100; a[i]=fx.add[k]>0?fmAUp(a[i], v, cap):Math.max(1, v); }); x.p=Object.assign({}, x.p, {a:a}); x.p.ca=fmCA(x.p); n++; }); return n; }
 
 /* ───────── 서버 정산 (v0.12 · Supabase Edge Function kt-fm-tick 이 fm-core.js 로 불러 씀) ─────────
    기기가 아무도 앱을 열지 않아도 5분마다: 경매 마감 · AI 구단 구매 · 분할금 · 밀린 경기(코치) · 슈퍼컵 · 컵 추첨 소식.
