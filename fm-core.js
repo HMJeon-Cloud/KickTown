@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.32.0";
+var FM_VER="0.33.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -1187,16 +1187,21 @@ function fmInsDue(W, now){ var out=[]; Object.keys(W.clubs).forEach(function(cid
 /* ── 구해요 게시판 ── */
 function fmRqs(W, now){ var q=(W.market&&W.market.rq)||{}, out=[]; for(var k in q){ var r=q[k]; if(r && r.by && r.st==='open' && r.exp>now && W.clubs[r.by]) out.push(Object.assign({id:k}, r)); } return out.sort(function(a,b){ return b.t-a.t; }); }
 function fmRqOf(W, id, now){ return fmRqs(W,now).filter(function(r){ return r.id===id; })[0]||null; }
-function fmRqMatch(rq, p){ return !!p && p.pos.indexOf(rq.pos)>=0 && (!rq.age || p.age<=rq.age); }
-function fmRqNew(W, me, pos, age, fee, note, now){ var c=W.clubs[me]; if(!c || c.ai) return {err:'구단이 없습니다'}; if(FM_POS.indexOf(pos)<0) return {err:'포지션을 고르세요'}; age=Math.round(+age||0); if(age && (age<16||age>40)) return {err:'나이는 16~40세 사이로 정합니다 (0 = 상관없음)'};
+/* v0.33 조건: 포지션 여러 개(글에는 'ST,LW' 처럼 쉼표로 이어 적는다 — 예전 글의 'ST' 하나도 그대로 읽힌다) · 국적 · 실제 소속 클럽(지금 또는 거쳐 간 클럽 — 팀 케미와 같은 기준) */
+var FM_RQ_POS_MAX=5;
+function fmRqPos(rq){ return String((rq && rq.pos)||'').split(',').filter(function(x){ return FM_POS.indexOf(x)>=0; }); }
+function fmRqMatch(rq, p){ if(!p) return false; var ps=fmRqPos(rq), ok=false, b=(rq.nat || rq.cl)?fmBase(p.id):null; ps.forEach(function(x){ if(p.pos.indexOf(x)>=0) ok=true; });
+  return ok && (!rq.age || p.age<=rq.age) && (!rq.nat || (!!b && b.nat===rq.nat)) && (!rq.cl || (!!b && fmCls(b).indexOf(rq.cl)>=0)); }
+function fmRqNew(W, me, pos, age, fee, note, now, nat, cl){ var c=W.clubs[me]; if(!c || c.ai) return {err:'구단이 없습니다'}; var ps=[]; (Array.isArray(pos)?pos:String(pos||'').split(',')).forEach(function(x){ if(FM_POS.indexOf(x)>=0 && ps.indexOf(x)<0) ps.push(x); }); ps.sort(function(a,b){ return FM_POS.indexOf(a)-FM_POS.indexOf(b); });
+  if(!ps.length) return {err:'포지션을 고르세요'}; if(ps.length>FM_RQ_POS_MAX) return {err:'포지션은 '+FM_RQ_POS_MAX+'개까지 고를 수 있습니다'}; nat=String(nat||''); cl=String(cl||''); if(nat && !FM_NAT[nat]) return {err:'국적을 다시 고르세요'}; if(cl && !FM_CLT.c[cl]) return {err:'클럽을 다시 고르세요'}; age=Math.round(+age||0); if(age && (age<16||age>40)) return {err:'나이는 16~40세 사이로 정합니다 (0 = 상관없음)'};
   fee=Math.round((+fee||0)*2)/2; if(!(fee>=0.5)) return {err:'최대 이적료를 정하세요 (0.5억 이상)'}; if(fmRqs(W,now).filter(function(r){ return r.by===me; }).length>=FM_RQ_MAX) return {err:'구해요 글은 '+FM_RQ_MAX+'개까지 올릴 수 있습니다'};
-  var id='q'+now.toString(36)+me+pos, p={rq:{}}; p.rq[id]={by:me, pos:pos, age:age, fee:fee, note:String(note||'').trim().slice(0,40), t:now, exp:now+FM_RQ_H*3600000, st:'open'}; return {patches:[{coll:'fm_market', id:'main', patch:p}], id:id}; }
+  var id='q'+now.toString(36)+me+ps[0], p={rq:{}}; p.rq[id]={by:me, pos:ps.join(','), age:age, fee:fee, note:String(note||'').trim().slice(0,40), t:now, exp:now+FM_RQ_H*3600000, st:'open'}; if(nat) p.rq[id].nat=nat; if(cl) p.rq[id].cl=cl; return {patches:[{coll:'fm_market', id:'main', patch:p}], id:id}; }
 function fmRqClose(W, me, id){ var r=((W.market&&W.market.rq)||{})[id]; if(!r || r.by!==me) return {err:'내 글이 아닙니다'}; var p={rq:{}}; p.rq[id]={st:'cancel'}; return {patches:[{coll:'fm_market', id:'main', patch:p}]}; }
 /* 감독 제안 목록 (선수가 아직 그 감독 것인 것만) */
 function fmRpList(W, rqId){ var rp=(W.market&&W.market.rp)||{}, own=fmOwner(W), out=[]; for(var k in rp){ var x=rp[k]; if(x && x.rq===rqId && x.pid && own[x.pid]===x.cid) out.push(Object.assign({id:k}, x)); } return out.sort(function(a,b){ return a.t-b.t; }); }
 function fmRpNew(W, me, rqId, pid, amt, so, ins, now){ var rq=fmRqOf(W,rqId,now); if(!rq) return {err:'마감된 글입니다'}; if(rq.by===me) return {err:'내 글입니다'};
   var c=W.clubs[me], d=c&&c.pl&&c.pl[pid]; if(!d) return {err:'내 선수가 아닙니다'}; if(d.loan) return {err:'임대 선수는 낼 수 없습니다'}; if(fmAuctionOf(W,pid)) return {err:'경매 중인 선수입니다'};
-  var p=fmPlayer(pid,d,now,W.world.sn); if(!fmRqMatch(rq,p)) return {err:'조건(포지션 · 나이)에 맞지 않는 선수입니다'}; if(fmSquad(W,me,now).length<=FM_SQ_MIN) return {err:'선수가 '+FM_SQ_MIN+'명 이하라 내보낼 수 없습니다'};
+  var p=fmPlayer(pid,d,now,W.world.sn); if(!fmRqMatch(rq,p)) return {err:'조건(포지션 · 나이'+(rq.nat?' · 국적':'')+(rq.cl?' · 클럽':'')+')에 맞지 않는 선수입니다'}; if(fmSquad(W,me,now).length<=FM_SQ_MIN) return {err:'선수가 '+FM_SQ_MIN+'명 이하라 내보낼 수 없습니다'};
   amt=Math.round((+amt||0)*2)/2; if(!(amt>=0.5)) return {err:'이적료를 정하세요'}; if(amt>rq.fee) return {err:'최대 이적료('+fmMoney(rq.fee)+')를 넘습니다'}; so=+so||0; if(FM_SO.indexOf(so)<0) so=0;
   var mine=fmRpList(W,rqId).filter(function(x){ return x.cid===me; }); if(mine.some(function(x){ return x.pid===pid; })) return {err:'이미 낸 선수입니다'}; if(mine.length>=FM_RP_MAX) return {err:'한 글에 선수 '+FM_RP_MAX+'명까지 낼 수 있습니다'};
   var k=rqId+'|'+pid, q={rp:{}}; q.rp[k]={rq:rqId, cid:me, pid:pid, amt:amt, so:so, ins:ins?1:0, t:now};
