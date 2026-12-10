@@ -3863,5 +3863,105 @@ window.KIT_PHOTOS = {
     "image": "faces/p1neoqdj.webp",
     "short": "김병지",
     "latin": "KIM BYUNG-JI"
+  },
+  "p1f2syni": {
+    "image": "faces/p1f2syni.webp",
+    "short": "다니엘 알베스",
+    "latin": "DANI ALVES"
+  },
+  "p73v3g5": {
+    "image": "faces/p73v3g5.webp",
+    "short": "바카리 사냐",
+    "latin": "BACARY SAGNA"
+  },
+  "p1gxyldy": {
+    "image": "faces/p1gxyldy.webp",
+    "short": "디에고 고딘",
+    "latin": "DIEGO GODÍN"
+  },
+  "py62x0z": {
+    "image": "faces/py62x0z.webp",
+    "short": "제롬 보아텡",
+    "latin": "JÉRÔME BOATENG"
+  },
+  "p3vkzwn": {
+    "image": "faces/p3vkzwn.webp",
+    "short": "윌리암 갈라스",
+    "latin": "WILLIAM GALLAS"
+  },
+  "p1clt0oz": {
+    "image": "faces/p1clt0oz.webp",
+    "short": "얀 페르통언",
+    "latin": "JAN VERTONGHEN"
+  },
+  "p1vh36js": {
+    "image": "faces/p1vh36js.webp",
+    "short": "필리페 루이스",
+    "latin": "FILIPE LUÍS"
+  },
+  "ponz9ge": {
+    "image": "faces/ponz9ge.webp",
+    "short": "가엘 클리시",
+    "latin": "GAËL CLICHY"
+  },
+  "pc3tdr4": {
+    "image": "faces/pc3tdr4.webp",
+    "short": "페르난지뉴",
+    "latin": "FERNANDINHO"
+  },
+  "p1co2kua": {
+    "image": "faces/p1co2kua.webp",
+    "short": "후안 세바스티안 베론",
+    "latin": "JUAN SEBASTIÁN VERÓN"
+  },
+  "p1dl3bdm": {
+    "image": "faces/p1dl3bdm.webp",
+    "short": "아르투로 비달",
+    "latin": "ARTURO VIDAL"
+  },
+  "p1qh08qn": {
+    "image": "faces/p1qh08qn.webp",
+    "short": "클라우디오 마르키시오",
+    "latin": "CLAUDIO MARCHISIO"
+  },
+  "p1dbc9df": {
+    "image": "faces/p1dbc9df.webp",
+    "short": "미켈 아르테타",
+    "latin": "MIKEL ARTETA"
+  },
+  "pulmaa6": {
+    "image": "faces/pulmaa6.webp",
+    "short": "가레스 베일",
+    "latin": "GARETH BALE"
+  },
+  "puhlv37": {
+    "image": "faces/puhlv37.webp",
+    "short": "헤수스 나바스",
+    "latin": "JESÚS NAVAS"
+  },
+  "p1qxgwbt": {
+    "image": "faces/p1qxgwbt.webp",
+    "short": "페드로",
+    "latin": "PEDRO RODRÍGUEZ"
+  },
+  "p15zz8eu": {
+    "image": "faces/p15zz8eu.webp",
+    "short": "호비뉴",
+    "latin": "ROBINHO"
+  },
+  "p14c2tvf": {
+    "image": "faces/p14c2tvf.webp",
+    "short": "파울레타",
+    "latin": "PAULETA"
+  },
+  "p1i509qi": {
+    "image": "faces/p1i509qi.webp",
+    "short": "루카스 포돌스키",
+    "latin": "LUKAS PODOLSKI"
+  },
+  "p12mubtx": {
+    "image": "faces/p12mubtx.webp",
+    "short": "알렉시스 산체스",
+    "latin": "ALEXIS SÁNCHEZ"
   }
 };
