@@ -2244,7 +2244,7 @@ var APP_SUB = 'FOOTBALL CLUB';
 var APP_REGION = '';   /* 새 팀 설치 시 헤더 지역 표기 (팀 정보에서 변경 가능) */
 var APP_NOTE = '';     /* 새 팀 설치 시 헤더 소개 문구 */
 /* 현재 앱 버전 (version.json과 비교해 최신 아니면 자동 업데이트) */
-var APP_VERSION = '17.20.0';
+var APP_VERSION = '17.21.0';
 /* 동축_아이콘: 로그인/팀탭 대표 이미지 (256x256 남색 PNG, 여백 없음) */
 var APP_LOGO = 'logo.png';
 /* 동축_배경: 헤더 배경 이미지 (1000x545 JPEG). 비우면 다크 그라디언트로 fallback */
@@ -6987,6 +6987,8 @@ function fmTvBoot_(){
   try{ if(p3Pref_()) p3Load_(function(){}); tacLoadSprites_(); }catch(e){}
   post({t:'fm-ready', v:APP_VERSION});      /* v17.20.0 재생기 버전을 알린다 — 매니저 모드가 예전 재생기에는 세컨드 볼 장면을 보내지 않는다 */
 }
+/* v17.21.0 매니저 모드 직접 조종 경기(?fmplay=1): 이 페이지의 3D 선수 그리기를 쓰는 경기 화면. 규칙 · 조작은 fm-play.js 에 있다 */
+function fmPlayBoot_(){ try{ document.body.classList.add('fm-tv'); }catch(e){} state.role='viewer'; var s=document.createElement('script'); s.src='fm-play.js?v='+APP_VERSION; s.onerror=function(){ try{ window.parent.postMessage({t:'fm-play-err', m:'경기 파일(fm-play.js)을 불러오지 못했습니다'}, location.origin); }catch(e){} }; document.head.appendChild(s); }
 function fmTvPlay_(d, post){
   try{ if(TAC) tacStop_(); }catch(e){}
   /* 공격하는 구단 색을 팀 컬러로 (3D 유니폼 · 2D 유니폼 이미지 모두 이 값을 본다) */
@@ -9032,7 +9034,7 @@ function authBgPaint_(){
   }catch(e){}
 }
 if(!AUTH_BG){ try{ authBgPaint_(); }catch(e){} }
-if(!/[?&]fmtv=1/.test(String(location.search||''))) FS.init();   /* 하이라이트 재생기 모드에서는 데이터를 읽지도 쓰지도 않는다 */
+if(!/[?&]fm(tv|play)=1/.test(String(location.search||''))) FS.init();   /* 하이라이트 재생기 모드에서는 데이터를 읽지도 쓰지도 않는다 */
 if('serviceWorker' in navigator){
   try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){}
 }
@@ -9105,7 +9107,7 @@ function initPTR_(){
   }, {passive:true});
 }
 /* 안드로이드 하드웨어 뒤로가기 → 앱 종료 대신 앱 내 뒤로가기 */
-function pushHist_(){ if(/[?&]fmtv=1/.test(String(location.search||''))) return;      /* 매니저 모드 안에 들어간 중계 화면은 뒤로가기 기록을 쌓지 않는다 */
+function pushHist_(){ if(/[?&]fm(tv|play)=1/.test(String(location.search||''))) return;      /* 매니저 모드 안에 들어간 중계 화면은 뒤로가기 기록을 쌓지 않는다 */
   try{ history.pushState({kt:1}, ''); }catch(e){} }
 var _backReady=false;
 function initBackButton_(){
@@ -9161,6 +9163,7 @@ function fitPhone_(){
   if(/^#vote=/.test(String(location.hash||''))){ hideSplash_(); try{ voteBoot_(); }catch(e){} return; }
   if(/^#att=/.test(String(location.hash||''))){ hideSplash_(); try{ attBoot_(); }catch(e){} return; }
   if(/[?&]fmtv=1/.test(String(location.search||''))){ hideSplash_(); try{ fmTvBoot_(); }catch(e){} return; }
+  if(/[?&]fmplay=1/.test(String(location.search||''))){ hideSplash_(); try{ fmPlayBoot_(); }catch(e){} return; }      /* v17.21.0 매니저 모드 직접 조종 경기 */
   API.run('bootstrap').then(function(b){
     if(b){ if(b.config) state.cfg=b.config; state.clubs=b.clubs||[]; }
     hideSplash_();
