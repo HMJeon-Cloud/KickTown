@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.33.0";
+var FM_VER="0.33.1";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -808,7 +808,7 @@ function fmMissions(W, cid, now){ var day=fmDay(now), r=fmRng('ms|'+day+'|'+cid)
   while(pick.length<3) pick.push(rest.splice(r.i(rest.length),1)[0]);
   for(f in RR){ var x=RR[f]; if(!x || x.by!==cid || (x.h!==cid && x.a!==cid) || fmDay(x.at||0)!==day) continue; var mg=x.h===cid?x.hg:x.ag, og=x.h===cid?x.ag:x.hg, pw=x.pk?(x.h===cid?x.pk[0]>x.pk[1]:x.pk[1]>x.pk[0]):false; st.n++; st.g+=mg; if(mg>og || (mg===og && pw)) st.w++; if(og===0) st.cs++; }
   for(f in lg){ var y=lg[f]; if(y && f.slice(-cid.length)===cid && fmDay(y.t||0)===day) st.fr++; }
-  var dl=typeof fmDly==='function'?fmDly(c,now):{}, cur={play:st.n, play2:st.n, win:st.w, win2:st.w, g3:st.g, cs:st.cs, fr:st.fr, ld:dl.ldw||0, trn:dl.trn||0, tour:dl.tb||0};
+  var dl=typeof fmDly==='function'?fmDly(c,now):{}, cur={play:st.n, play2:st.n, win:st.w, win2:st.w, g3:st.g, cs:st.cs, fr:st.fr, ld:dl.ldw||0, trn:dl.td||0, tour:dl.tb||0};
   return pick.map(function(k){ var m=FM_MS[k], tx='ms|'+day+'|'+k; return {k:k, t:m[0], r:m[1], goal:m[2], cur:Math.min(m[2],cur[k]||0), done:(cur[k]||0)>=m[2], got:led[tx]!=null, tx:tx}; }); }
 function fmMissionClaim(W, cid, k, now){ var m=fmMissions(W,cid,now).filter(function(x){ return x.k===k; })[0]; if(!m) return {err:'오늘의 미션이 아닙니다'}; if(!m.done) return {err:'아직 달성하지 못했습니다'}; if(m.got) return {err:'이미 받았습니다'}; var p={led:{}, xp:+(W.clubs[cid].xp||0)+FMR.xp_ms}; p.led[m.tx]=m.r; return {patches:[{coll:'fm_club', id:cid, patch:p}], r:m.r}; }
 /* ───────── 이사회 목표: 선수단 전력 순위에 맞춘 시즌 목표. 달성하면 시즌이 끝날 때 보너스 ───────── */
@@ -925,8 +925,8 @@ function fmPromote(W, me, pid, now){ var c=W.clubs[me], a=c.acad||{}; if(a.sn!==
    구단 문서에 넣는 값은 모두 숫자 · 문자열 · 배열(통째로 바뀜)로 둬서 kt_merge(깊은 병합)에 예전 값이 남지 않게 한다 */
 
 /* ── 하루 기록: 한국 시간 날짜가 바뀌면 새로 ── */
-function fmDly(c, now){ var d=fmDay(now), x=(c&&c.dly)||{}; if(x.d===d) return {d:d, ldm:+x.ldm||0, ldx:+x.ldx||0, ldw:+x.ldw||0, trn:+x.trn||0, tr:+x.tr||0, tb:+x.tb||0, tp:+x.tp||0};
-  return {d:d, ldm:0, ldx:0, ldw:0, trn:0, tr:0, tb:0, tp:0}; }      /* ldm 래더 상금 · ldx 경험치 받은 래더 경기 · ldw 래더 승 · trn 훈련 · tr 투어 도전 · tb 투어 오늘 최고 단계 · tp 상금 받은 단계 */
+function fmDly(c, now){ var d=fmDay(now), x=(c&&c.dly)||{}; if(x.d===d) return {d:d, ldm:+x.ldm||0, ldx:+x.ldx||0, ldw:+x.ldw||0, trn:+x.trn||0, td:+x.td||0, tr:+x.tr||0, tb:+x.tb||0, tp:+x.tp||0};
+  return {d:d, ldm:0, ldx:0, ldw:0, trn:0, td:0, tr:0, tb:0, tp:0}; }      /* trn: 오늘 「보낸」 훈련(v0.33.1 — 전에는 받은 날에 셌다) · td: 오늘 받은 훈련(미션용) */      /* ldm 래더 상금 · ldx 경험치 받은 래더 경기 · ldw 래더 승 · trn 훈련 · tr 투어 도전 · tb 투어 오늘 최고 단계 · tp 상금 받은 단계 */
 function fmCnt(c, k){ return +((c&&c.cnt&&c.cnt[k])||0); }
 
 /* ── 경기권: 최대 보유(설정 perDay) · 충전 간격(설정 tkH 시간) ── */
@@ -980,19 +980,21 @@ function fmAfterExtra(W, c, si, sum, kind, patch){ var my=si?sum.ag:sum.hg, op=s
 /* ── 훈련 세션: 선수를 1 · 2 · 4시간 훈련에 보내고, 끝나면 받는다 ── */
 var FM_TRN_H=[1,2,4], FM_TRN_MUL={1:.35,2:.6,4:.95}, FM_TRN_COND={1:5,2:8,4:12}, FM_TRN_TX={1:15,2:25,4:40}, FM_TRN_CAP=8, FM_TRN_PROG=['auto','att','def','phy','tec','men','gk'];
 function fmTrnSlots(W, cid){ var c=W.clubs[cid], lv=fmLevel(c.xp).lv; return 1+Math.min(5,fmFac(c,'tr'))+(lv>=5?1:0)+(lv>=15?1:0); }      /* v0.26: 훈련 슬롯은 훈련장 5단계까지만 늘어난다(하루 훈련 횟수 제한이 그대로라) */
-function fmTrnList(W, cid, now){ var c=W.clubs[cid], t=c.trn||{}, n=fmTrnSlots(W,cid), out=[]; for(var i=0;i<n;i++){ var s=t['s'+i]; out.push(s && s.pid?{i:i, pid:s.pid, prog:s.prog, h:s.h, st:s.st, end:s.end, done:now>=s.end}:{i:i}); } return out; }
+function fmTrnList(W, cid, now){ var c=W.clubs[cid], t=c.trn||{}, n=fmTrnSlots(W,cid), out=[]; for(var i=0;i<n;i++){ var s=t['s'+i]; out.push(s && s.pid?{i:i, pid:s.pid, prog:s.prog, h:s.h, st:s.st, end:s.end, done:now>=s.end, c:s.c?1:0}:{i:i}); } return out; }
 function fmTrnBusy(W, cid, now){ return fmTrnList(W,cid,now).filter(function(s){ return s.pid; }).length; }
-function fmTrnLeft(W, cid, now){ return Math.max(0, FM_TRN_CAP-fmDly(W.clubs[cid],now).trn-fmTrnBusy(W,cid,now)); }
+/* v0.33.1: 횟수는 보낸 날에 센다(c:1). 어제 보내 오늘 받는 훈련이 오늘 횟수를 깎던 문제 수정. c 없는 세션 = 업데이트 전에 보낸 것 — 그날 안에 받을 때만 센다 */
+function fmTrnOld(W, cid, now){ var d=fmDay(now); return fmTrnList(W,cid,now).filter(function(s){ return s.pid && !s.c && fmDay(s.st)===d; }).length; }
+function fmTrnLeft(W, cid, now){ return Math.max(0, FM_TRN_CAP-fmDly(W.clubs[cid],now).trn-fmTrnOld(W,cid,now)); }
 function fmTrnStart(W, me, slot, pid, prog, h, now){ var c=W.clubs[me]; if(!c || c.ai) return {err:'구단이 없습니다'}; var L=fmTrnList(W,me,now), s=L[slot];
   if(!s) return {err:'없는 훈련 슬롯입니다'}; if(s.pid) return {err:'이미 훈련 중인 슬롯입니다'}; if(FM_TRN_H.indexOf(+h)<0 || FM_TRN_PROG.indexOf(prog)<0) return {err:'훈련 시간 · 분야를 고르세요'};
   var d=c.pl&&c.pl[pid]; if(!d) return {err:'내 선수가 아닙니다'}; if(L.some(function(x){ return x.pid===pid; })) return {err:'이미 훈련 중인 선수입니다'};
   var p=fmPlayer(pid, d, now, W.world.sn, 1+0.1*fmFacE(c,'md')); if(p.inj) return {err:'부상 중인 선수는 훈련할 수 없습니다'}; if(p.cond<30) return {err:'컨디션이 너무 낮습니다 (30% 이상)'};
   if(prog==='gk' && p.pos[0]!=='GK') return {err:'골키퍼 훈련은 골키퍼만 받을 수 있습니다'}; if(fmTrnLeft(W,me,now)<=0) return {err:'오늘 훈련은 모두 했습니다 (하루 '+FM_TRN_CAP+'회)'};
-  var patch={trn:{}, pl:{}}; patch.trn['s'+slot]={pid:pid, prog:prog, h:+h, st:now, end:now+h*3600000}; patch.pl[pid]={c:[Math.max(5, fmR1(p.cond-FM_TRN_COND[h])), now]};
+  var patch={trn:{}, pl:{}}, dl0=fmDly(c,now); dl0.trn++; patch.dly=dl0; patch.trn['s'+slot]={pid:pid, prog:prog, h:+h, st:now, end:now+h*3600000, c:1}; patch.pl[pid]={c:[Math.max(5, fmR1(p.cond-FM_TRN_COND[h])), now]};
   return {patches:[{coll:'fm_club', id:me, patch:patch}]}; }
-function fmTrnCancel(W, me, slot, now){ var s=fmTrnList(W,me,now)[slot]; if(!s || !s.pid) return {err:'훈련 중이 아닙니다'}; var patch={trn:{}}; patch.trn['s'+slot]={pid:'', prog:'', h:0, st:0, end:0}; return {patches:[{coll:'fm_club', id:me, patch:patch}]}; }
+function fmTrnCancel(W, me, slot, now){ var s=fmTrnList(W,me,now)[slot]; if(!s || !s.pid) return {err:'훈련 중이 아닙니다'}; var patch={trn:{}}; patch.trn['s'+slot]={pid:'', prog:'', h:0, st:0, end:0, c:0}; if(s.c && fmDay(s.st)===fmDay(now)){ var dl=fmDly(W.clubs[me],now); dl.trn=Math.max(0,dl.trn-1); patch.dly=dl; }      /* 오늘 보낸 훈련을 취소하면 횟수를 돌려준다 */ return {patches:[{coll:'fm_club', id:me, patch:patch}]}; }
 function fmTrnCollect(W, me, slot, now){ var c=W.clubs[me], s=fmTrnList(W,me,now)[slot]; if(!s || !s.pid) return {err:'훈련 중이 아닙니다'}; if(!s.done) return {err:'아직 훈련 중입니다'};
-  var patch={trn:{}, pl:{}, dly:null}, dl=fmDly(c,now), out={pid:s.pid, ca0:0, ca1:0, learned:[], gone:false}; patch.trn['s'+slot]={pid:'', prog:'', h:0, st:0, end:0}; dl.trn++; patch.dly=dl; patch.xp=(+c.xp||0)+FMR.xp_trn; patch.cnt={trn:fmCnt(c,'trn')+1};
+  var patch={trn:{}, pl:{}, dly:null}, dl=fmDly(c,now), out={pid:s.pid, ca0:0, ca1:0, learned:[], gone:false}; patch.trn['s'+slot]={pid:'', prog:'', h:0, st:0, end:0, c:0}; if(!s.c && fmDay(s.st)===fmDay(now)) dl.trn++; dl.td++; patch.dly=dl; patch.xp=(+c.xp||0)+FMR.xp_trn; patch.cnt={trn:fmCnt(c,'trn')+1};
   var d=c.pl&&c.pl[s.pid]; if(!d){ out.gone=true; return {patches:[{coll:'fm_club', id:me, patch:patch}], out:out}; }      /* 그새 떠난 선수: 횟수만 */
   var p=fmPlayer(s.pid, d, now, W.world.sn), r=fmRng('trn|'+me+'|'+s.pid+'|'+s.st), pp=Object.assign({}, p, {trn:s.prog}), a=fmGrow(pp, 90, 6.8, r, FM_TRN_MUL[s.h]*(1+0.15*fmFacE(c,'tr')))||p.a, np={};
   if(a!==p.a) np.a=a; var k=fmTraitPick(d, p.pos[0], s.prog); if(k){ var tr=fmTraitAdd(d, p.pos[0], a, k, FM_TRN_TX[s.h]); if(tr){ np.tx=tr.tx; np.tl=tr.tl; if(tr.a!==a) np.a=tr.a; out.learned=tr.learned; out.trait=k; out.tx=tr.tx[k]; } }
@@ -2631,7 +2633,7 @@ function fmSpClaim(W, me, now){ var c=W.clubs[me]; if(!c || c.ai) return {err:'�
 /* 훈련권: 오늘 훈련 횟수를 다 썼을 때 한 장으로 한 번 더 */
 var FM_TRN_BONUS=0;
 function fmTkToday(c, now){ var t=(c&&c.tkd)||{}; return t.d===fmDay(now)?(+t.n||0):0; }
-(function(){ var _left=fmTrnLeft; fmTrnLeft=function(W, cid, now){ var c=W.clubs[cid]; return Math.max(0, FM_TRN_CAP+fmTkToday(c,now)+FM_TRN_BONUS-fmDly(c,now).trn-fmTrnBusy(W,cid,now)); };
+(function(){ var _left=fmTrnLeft; fmTrnLeft=function(W, cid, now){ var c=W.clubs[cid]; return Math.max(0, FM_TRN_CAP+fmTkToday(c,now)+FM_TRN_BONUS-fmDly(c,now).trn-fmTrnOld(W,cid,now)); };
   var _start=fmTrnStart; fmTrnStart=function(W, me, slot, pid, prog, h, now){ var r=_start.apply(this, arguments), c=W.clubs[me]; if(!r || !r.err || !/오늘 훈련은 모두/.test(r.err) || !c || fmInv(c).tt<1) return r;
     FM_TRN_BONUS=1; try{ r=_start.apply(this, arguments); } finally { FM_TRN_BONUS=0; } if(r.err) return r; var mine=(r.patches||[]).filter(function(p){ return p.coll==='fm_club' && p.id===me; })[0]; if(!mine) return {err:'훈련권을 쓸 수 없습니다'};
     mine.patch.inv={tt:fmInv(c).tt-1}; mine.patch.tkd={d:fmDay(now), n:fmTkToday(c,now)+1}; r.ticket=1; return r; }; })();
