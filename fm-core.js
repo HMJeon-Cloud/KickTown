@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.37.0";
+var FM_VER="0.38.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -293,6 +293,7 @@ function fmSide(o){ /* o:{cid,name,col,tac,players:[P],xi,bn,auto} */
   if(typeof fmDuoOn==='function') fmDuoOn(on);      /* v0.14.2 파트너 효과: 함께 선발이면 핵심 능력치 + */
   if(typeof fmFootOn==='function') fmFootOn(on);
   if(typeof fmBodyOn==='function') fmBodyOn(on);      /* v0.29 키 · 몸무게: 공중전 · 몸싸움 */      /* v0.28.1 주발 · 약한 발: 약한 발 숫자 · 측면 자리의 발 방향 */
+  if(typeof fmChemAllOn==='function') fmChemAllOn(on);      /* v0.38 팀 케미의 전체 몫(케미 숫자만큼 모든 능력치) — 다른 효과가 붙은 뒤 마지막에 */
   on.forEach(function(x){ if(x) x.rfit=fmRoleFit(x.p, x.role); });
   var oopMv=fmOopMap(tac, slots, on);
   var tk=tac.tk||{}, cap=tac.cap, capx=null; on.forEach(function(x){ if(x && x.id===cap) capx=x; }); if(!capx) on.forEach(function(x){ if(x && (!capx || x.p.a[20]>capx.p.a[20])) capx=x; });      /* 주장을 정하지 않았으면 리더십이 가장 높은 선발 선수 */
@@ -2101,7 +2102,10 @@ function fmDuoClub(W, cid, xi, now){ var sq=fmSquad(W, cid, now), has={}, inXi={
    v0.24: 클럽은 지금 소속뿐 아니라 거쳐 간 클럽(10번째 칸)도 모두 센다 — 베컴은 맨유 · 레알 · 밀란 · PSG 선수 모두와 한 묶음이 되고,
    레알 5명 + 맨유 5명 + 베컴이면 두 클럽 모두 6명이라 양쪽 케미가 켜지며 베컴은 두 케미를 다 받는다(한 능력치 최대 +FM_CHEM_MAX 는 그대로).
    두 케미가 겹치면 한 능력치에 최대 +FM_CHEM_MAX. 파트너 효과(v0.14.2)와는 따로 더해지고, 모든 능력치는 20을 넘지 않는다.
-   모든 구단(감독 · AI · 해외)에 똑같이 적용. 실존 선수 팩 선수만 센다(유스 · 해외 구단의 가상 선수는 국가대표 · 실제 소속이 없음) */
+   모든 구단(감독 · AI · 해외)에 똑같이 적용. 실존 선수 팩 선수만 센다(유스 · 해외 구단의 가상 선수는 국가대표 · 실제 소속이 없음)
+   v0.38: 케미 숫자만큼 「전체」가 오른다 — 그 선수가 받는 케미 단계의 합 N(국가대표 + 켜진 클럽들, 최대 FM_CHEM_MAX · 재미로 팀컬러가 끼면 FM_CHEM_MAXJ)만큼
+   카드 능력치 여섯 개와 종합이 모두 +N (세부 능력치 33개에 +0.2N — 강화 +N 과 같은 눈금 · 이 몫은 능력치 한도 위로도 얹힌다).
+   위의 스타일 · 호흡 능력치(팀별 특성)는 전과 같이 「따로」 더 오른다(한 능력치 최대 +FM_CHEM_MAX, 한도 20 + 강화 몫까지) */
 var FM_CHEM_T=[[11,3],[8,2],[5,1]], FM_CHEM_MAX=3;
 var FM_CHEM_GK=['com','cmp','dec','tea'];
 var FM_CLUB_AT={DF:['tea','ant','dec','pos'], MF:['tea','ant','dec','pas'], FW:['tea','ant','dec','otb']};
@@ -2124,18 +2128,23 @@ function fmChemNatAt(nat, pos){ return pos==='GK'?FM_CHEM_GK:fmNatSt(nat)[1]; }
 function fmChemClubAt(pos){ var g=fmDuoGrp(pos); return g==='GK'?FM_CHEM_GK:FM_CLUB_AT[g]; }
 /* 선발 id 목록 → 국적 · 클럽별 인원 */
 function fmChemCount(ids){ var n={nat:{}, club:{}}; (ids||[]).forEach(function(id){ var b=fmChemB(id); if(!b) return; n.nat[b.nat]=(n.nat[b.nat]||0)+1; fmCls(b).forEach(function(k){ n.club[k]=(n.club[k]||0)+1; }); }); return n; }
-/* 한 선수가 받는 케미 {nat:{k,n,t}|null, club:{k,n,t}|null(가장 센 클럽), clubs:[{k,n,t} …](켜진 클럽 모두 · 센 순), add:{능력치:+값}} — 없으면 null */
+/* 한 선수가 받는 케미 {nat:{k,n,t}|null, club:{k,n,t}|null(가장 센 클럽), clubs:[{k,n,t} …](켜진 클럽 모두 · 센 순), add:{특성 능력치:+값}, all:N(전체에 얹는 케미 숫자)} — 없으면 null */
+var FM_CHEM_ALL=0.2;      /* 케미 숫자 1 = 세부 능력치(1~20)마다 +0.2 = 카드 능력치 · 종합 +1 */
 function fmChemFor(id, cnt){ var b=fmChemB(id); if(!b) return null; var pos=b.pos[0], nn=cnt.nat[b.nat]||0, tn=fmChemTier(nn), cs=[], tc=0, jm=false;
   fmCls(b).forEach(function(c){ var n=cnt.club[c]||0, t=fmChemTierC(n, c); if(t){ cs.push({k:c, n:n, t:t}); tc+=t; if(fmChemJm(c)) jm=true; } }); cs.sort(function(x,y){ return y.t-x.t || y.n-x.n; });
   var mx=jm?FM_CHEM_MAXJ:FM_CHEM_MAX; if(!tn && !tc) return null; var add={}, k;
   if(tn) fmChemNatAt(b.nat, pos).forEach(function(k){ add[k]=(add[k]||0)+tn; });
   if(tc) fmChemClubAt(pos).forEach(function(k){ add[k]=(add[k]||0)+tc; });
   for(k in add) add[k]=Math.min(mx, add[k]);
-  return {nat:tn?{k:b.nat, n:nn, t:tn}:null, club:cs[0]||null, clubs:cs, add:add}; }
+  return {nat:tn?{k:b.nat, n:nn, t:tn}:null, club:cs[0]||null, clubs:cs, add:add, all:Math.min(mx, tn+tc)}; }
 /* 경기용 선발 목록(엔진 fmSide 의 on)에 팀 케미를 얹는다 — 능력치 사본에 더하고 x.chem 에 내역 */
 function fmChemOn(on){ var cnt=fmChemCount(on.map(function(x){ return x && x.id; })), n=0;
-  on.forEach(function(x){ if(!x) return; var c=fmChemFor(x.id, cnt); if(!c) return; var a=x.p.a.slice(); for(var k in c.add){ var i=FM_AI[k]; a[i]=fmAUp(a[i], a[i]+c.add[k], fmACap(x.p.d)); } x.p=Object.assign({}, x.p, {a:a}); x.p.ca=fmCA(x.p); x.chem=c; n++; });
+  on.forEach(function(x){ if(!x) return; var c=fmChemFor(x.id, cnt); if(!c) return; var a=x.p.a.slice(), i; for(var k in c.add){ i=FM_AI[k]; a[i]=fmAUp(a[i], a[i]+c.add[k], fmACap(x.p.d)); }      /* 팀별 특성: 한도까지 */
+    x.p=Object.assign({}, x.p, {a:a}); x.p.ca=fmCA(x.p); x.chem=c; n++; });
   return n; }
+/* v0.38 전체 몫: 케미 숫자만큼 모든 능력치에(카드 능력치 · 종합 +N) — 한도 위로도 얹는다.
+   다른 효과(인폼 · 파트너 · 주발 · 키)가 한도까지 붙은 「뒤」 맨 마지막에 얹어야(엔진 fmSide) 그 효과들이 한도에 막혀 줄지 않고, 케미 숫자만큼 정확히 오른다 */
+function fmChemAllOn(on){ var n=0; on.forEach(function(x){ if(!x || !x.chem || !x.chem.all || x.chemAll) return; var al=x.chem.all*FM_CHEM_ALL, a=x.p.a.map(function(v){ return Math.round((v+al)*100)/100; }); x.p=Object.assign({}, x.p, {a:a}); x.p.ca=fmCA(x.p); x.chemAll=1; n++; }); return n; }
 /* 선발 기준 케미 현황 (화면용): 3명 이상 모인 국적 · 클럽 묶음 [{kind,k,n,t,next,ids}] — 많은 순 */
 function fmChemGroups(ids, min){ var cnt=fmChemCount(ids), out=[], by={nat:{}, club:{}}; min=min==null?3:min;
   (ids||[]).forEach(function(id){ var b=fmChemB(id); if(!b) return; (by.nat[b.nat]=by.nat[b.nat]||[]).push(id); fmCls(b).forEach(function(c){ (by.club[c]=by.club[c]||[]).push(id); }); });
