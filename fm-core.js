@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.35.2";
+var FM_VER="0.35.3";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -892,7 +892,15 @@ var FM_FAC={tr:['훈련장','선수 성장 속도 +15%/단계'], yt:['유스 아
 function fmFacEv(lv){ return lv<=5?lv-1:4+(lv-5)*0.5; }      /* 효과 칸 수 */
 function fmFacE(c, k){ return fmFacEv(fmFac(c,k)); }
 function fmAcadN(lv){ return 2+(lv<=5?lv:5+Math.ceil((lv-5)/2)); }      /* 시즌마다 들어오는 유망주 수: 5단계 7명 · 6~7단계 8명 · 8~9단계 9명 · 10단계 10명 */
-function fmFacDesc(k){ return k==='st'?'홈 관중 수입 +'+fmMoney(FMR.gate_st)+' · 급여 상한 +'+fmMoney(FMR.wc_st)+'/단계':FM_FAC[k][1]; }
+/* 단계마다 느는 양: 5단계까지는 한 칸, 6단계부터는 반 칸(fmFacEv). 전에는 「+3억 · +0.5억/단계」라고만 적어 6단계 이상에서 실제 증가(+1.5억 · +0.25억)와 맞지 않았다(v0.35.3).
+   lv 를 주면 다음 투자에 해당하는 구간을 굵게 */
+function fmFacDesc(k, lv){ var n=function(v){ return (Math.round(v*100)/100)+''; }, a, b;
+  if(k==='st'){ a='홈 관중 수입 +'+n(FMR.gate_st)+'억 · 급여 상한 +'+n(FMR.wc_st)+'억/단계'; b='관중 +'+n(FMR.gate_st/2)+'억 · 급여 상한 +'+n(FMR.wc_st/2)+'억/단계'; }
+  else if(k==='tr'){ a='선수 성장 속도 +15%/단계'; b='성장 속도 +7.5%/단계'; }
+  else if(k==='md'){ a='컨디션 회복 +10% · 부상 기간 −10%/단계'; b='회복 +5% · 부상 기간 −5%/단계'; }
+  else { a='시즌마다 유망주 +1명/단계 · 잠재력 상승'; b='유망주 +1명 (6 · 8 · 10단계) · 잠재력 상승'; }
+  if(lv==null) return '5단계까지 '+a+' · 6단계부터 '+b;      /* 가이드: 두 구간 모두 */
+  return lv<5?a:(k==='yt'?b:'6단계부터 '+b); }      /* 화면: 지금 단계에서 다음 투자에 해당하는 구간만(한 줄) */
 /* 지금 단계(lv)에서 받는 효과를 한 줄로 */
 function fmFacNow(k, lv){ var e=fmFacEv(lv), pc=function(v){ return Math.round(v*10)/10; };
   if(k==='tr') return '성장 속도 +'+pc(15*e)+'% · 훈련 슬롯 '+(1+Math.min(5,lv))+'칸';
