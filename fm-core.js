@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.34.2";
+var FM_VER="0.35.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -2848,6 +2848,29 @@ function fmBodyFx(id, slot){ var B=fmBody(id), add={}, put=function(k, v){ v=Mat
   return {cm:B.cm, kg:B.kg, add:add}; }
 function fmBodyOn(on){ var n=0; on.forEach(function(x){ if(!x || x.body) return; var fx=fmBodyFx(x.id, x.pos); if(!fx) return; x.body=fx; var ks=Object.keys(fx.add); if(!ks.length) return;
     var a=x.p.a.slice(), cap=fmACap(x.p.d); ks.forEach(function(k){ var i=FM_AI[k], v=Math.round((a[i]+fx.add[k])*100)/100; a[i]=fx.add[k]>0?fmAUp(a[i], v, cap):Math.max(1, v); }); x.p=Object.assign({}, x.p, {a:a}); x.p.ca=fmCA(x.p); n++; }); return n; }
+
+/* ══════════ v0.35 파산: 급여를 줄 돈이 없으면 ══════════
+   전에는 예산이 마이너스로 내려갈 뿐 아무 일도 없었다(이자 없는 외상).
+   · 미리 알림: 공식 경기 뒤 예산이 「한 경기 급여 × FM_BK_WARN(3)」보다 적으면 받은편지함에 경고(3일에 한 번) — 구단 현황에도 표시.
+   · 파산: 공식 경기 급여를 내고 예산이 마이너스가 되면, 가치가 가장 높은 선수부터 예산이 0 이상이 될 때까지 강제 판매한다.
+     가치의 FM_BK_RATE(80%)만 받고(급매), 선수는 자유계약으로 이적시장에 나온다. 임대 온 선수 · 임대 보낸 선수는 빼고, 선수단이 FM_SQ_MIN 명 이하로는 내려가지 않는다.
+   · 그 구단은 같은 시즌에 그 선수를 다시 데려올 수 없다(입찰 · 구해요 · 바이아웃 · 임대 · 트레이드). club.fsb[선수 ID] = 시즌 */
+var FM_BK_WARN=3, FM_BK_RATE=0.8, FM_BK_GAP=3*86400000;
+function fmBkBan(W, me, pid){ var c=W.clubs[me], b=c&&c.fsb; return !!(b && b[pid] && b[pid]===W.world.sn); }
+function fmBkWage(W, cid, now){ var c=W.clubs[cid], s=0; fmSquad(W,cid,now).forEach(function(p){ s+=(p.w||0); }); return fmR1(s+(typeof fmStaffWage==='function'?fmStaffWage(c):0)); }      /* 한 경기에 나가는 급여(대략) */
+function fmBkState(W, cid, now){ var c=W.clubs[cid]; if(!c || c.ai) return null; var b=fmBudget(c), w=fmBkWage(W,cid,now); return {bud:b, wage:w, left:w>0?Math.floor(Math.max(0,b)/w):99, warn:b<w*FM_BK_WARN, broke:b<0}; }
+(function(){ var _af=fmAfter; fmAfter=function(W, cid, si, sum, kind, fid, now){ var patch=_af.apply(this, arguments), c=W.clubs[cid]; if(!patch || !c || c.ai || kind==='F') return patch;
+    var k, add=0, wk='w|'+kind+'|'+W.world.sn+'|'+fid, wage=-(patch.led&&patch.led[wk]||0); for(k in (patch.led||{})) add+=(+patch.led[k]||0); var bud=fmR1(fmBudget(c)+add);
+    if(bud<0){ var sq=fmSquad(W,cid,now).filter(function(p){ return !p.d.loan && !p.d.lo; }).sort(function(a,b){ return fmValue(b)-fmValue(a); }), n=fmSquad(W,cid,now).length, sold=[], ban={}, i;
+      for(i=0;i<sq.length && bud<0 && n>FM_SQ_MIN;i++){ var p=sq[i], amt=Math.max(.5, Math.floor(fmValue(p)*FM_BK_RATE*2)/2); patch.pl=patch.pl||{}; patch.pl[p.id]=null; patch.led['fs|'+W.world.sn+'|'+fid+'|'+p.id]=amt; ban[p.id]=W.world.sn; bud=fmR1(bud+amt); n--; sold.push(p.n+' ('+fmMoney(amt)+')'); }
+      if(sold.length){ patch.fsb=ban; patch.xi=(c.xi||[]).map(function(id){ return ban[id]?null:id; }); patch.bn=(c.bn||[]).filter(function(id){ return !ban[id]; });
+        patch.inbox=Object.assign(patch.inbox||{}, fm12Msg(now+8, 'squad', '파산 — 급여를 줄 돈이 없어 가장 비싼 선수부터 강제 판매됐습니다: '+sold.join(', ')+'. 가치의 '+Math.round(FM_BK_RATE*100)+'%만 받았고, 선수는 자유계약으로 이적시장에 나왔습니다. 이번 시즌에는 이 선수를 다시 영입할 수 없습니다.'+(bud<0?' 아직 예산이 마이너스입니다 — 선수단이 '+FM_SQ_MIN+'명이라 더 팔 수 없습니다.':''), 'bk'+W.world.sn+fid)); }
+      else patch.inbox=Object.assign(patch.inbox||{}, fm12Msg(now+8, 'squad', '예산이 마이너스입니다 — 선수단이 '+FM_SQ_MIN+'명이라 강제 판매할 선수가 없습니다. 영입 · 계약금 · 시설에 돈을 쓸 수 없습니다.', 'bk'+W.world.sn+fid)); }
+    else if(wage>0 && bud<wage*FM_BK_WARN && !(now-(+c.bkw||0)<FM_BK_GAP)){ patch.bkw=now; patch.inbox=Object.assign(patch.inbox||{}, fm12Msg(now+8, 'squad', '재정 경고 — 예산 '+fmMoney(bud)+', 한 경기 급여 '+fmMoney(wage)+'. 지금대로면 약 '+Math.max(0,Math.floor(bud/wage))+'경기 뒤 급여를 줄 수 없습니다. 예산이 마이너스가 되면 가장 비싼 선수부터 가치의 '+Math.round(FM_BK_RATE*100)+'%에 강제 판매되고, 그 선수는 이번 시즌에 다시 영입할 수 없습니다. 선수를 팔거나 급여를 줄이세요.', 'bkw'+W.world.sn+fid)); }
+    return patch; };
+  var _wg=fmWageGate; fmWageGate=function(W, me, pid, now){ if(fmBkBan(W, me, pid)) return fmBase(pid).n+' 선수는 이번 시즌에 파산으로 강제 판매된 선수라 다시 영입할 수 없습니다 (다음 시즌부터 가능)'; return _wg.apply(this, arguments); };
+  var _tc=fmTradeCheck; fmTradeCheck=function(W, t, now){ var e=_tc.apply(this, arguments); if(e) return e; if((t.get||[]).some(function(id){ return fmBkBan(W, t.from, id); }) || (t.give||[]).some(function(id){ return fmBkBan(W, t.to, id); })) return '이번 시즌에 파산으로 강제 판매된 선수는 그 구단이 다시 데려올 수 없습니다'; return e; };
+})();
 
 /* ───────── 서버 정산 (v0.12 · Supabase Edge Function kt-fm-tick 이 fm-core.js 로 불러 씀) ─────────
    기기가 아무도 앱을 열지 않아도 5분마다: 경매 마감 · AI 구단 구매 · 분할금 · 밀린 경기(코치) · 슈퍼컵 · 컵 추첨 소식.
