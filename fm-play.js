@@ -1060,7 +1060,7 @@ function xclips(){ var A=P3.A, k; if(!A || A.xok || typeof XCLIP==='undefined') 
    방(실시간 채널)에 두 사람이 붙는다 → 참가한 쪽이 자기 팀을 보낸다(hi) → 방장이 두 팀 · 씨앗 · 설정을 묶어 보낸다(init) → 방장이 왕복 시간을 재서 입력 지연을 정한다(pg/po → go)
    → 경기 전 화면에서 둘 다 Enter(rdy) → 락스텝으로 진행(i: 키 입력 묶음). 일시정지 · 골 리플레이는 없다(경기를 멈출 수 없다). 하프타임은 12초 뒤 저절로 후반.
    상대 입력이 NV_DC 초 넘게 안 오면 무효로 끝낸다(누가 끊었는지 알 수 없으므로 승패를 매기지 않는다). 메뉴의 경기 포기 · 나가기는 기권패 */
-var NV_V='0.38.0.58e960ec', NV_DC=12, NV_B=3;
+var NV_V='0.39.0.58e960ec', NV_DC=12, NV_B=3;
 function nvId(){ return Math.floor(Math.random()*0xffffffff).toString(36)+(Date.now()%100000).toString(36); }
 function clipSig(){ var h=7, f=function(v){ h=(h*31+Math.round((+v||0)*1000))|0; }; Object.keys(P3_CLIP).sort().forEach(function(k){ var c=P3_CLIP[k]||{}; f(k.length); f(c.tc); f(c.a); f(c.b); if(c.touch){ f(c.touch[0]); f(c.touch[1]); } }); return (h>>>0).toString(36); }
 function pvpSend(o){ var N=V.net; if(!N || !N.rt) return false; o.from=N.id; return N.rt.send(N.room, 'p', o); }
