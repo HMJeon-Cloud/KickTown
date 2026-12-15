@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.42.0";
+var FM_VER="0.43.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -707,7 +707,7 @@ function fmSettle(W, now){ var out=[], mk={au:{}, log:{}}, any=false, own=fmOwne
   var cp=function(cid){ return club[cid]||(club[cid]={pl:{}, led:{}, inbox:{}}); };
   fmAuctions(W,true).forEach(function(a){ if(a.end>now) return; any=true; var bids=Object.keys(a.b).map(function(c){ return {cid:c, amt:a.b[c][0], at:a.b[c][1]}; }).sort(function(x,y){ return y.amt-x.amt || x.at-y.at; }), win=null, cur=own[a.pid]||'';
     if(cur===a.sel) for(var i=0;i<bids.length;i++){ var b=bids[i], c=W.clubs[b.cid]; if(c && fmBudget(c)+((club[b.cid]&&Object.keys(club[b.cid].led).reduce(function(s,k){ return s+club[b.cid].led[k]; },0))||0)>=b.amt && fmSqN(W,b.cid,now)<FM_SQ_MAX){ win=b; break; } }
-    mk.au[a.key]={done:1, win:win?win.cid:'', amt:win?win.amt:0}; if(!win) return; var nm=fmBase(a.pid).n, tx=a.pid+'|'+a.st, d= a.sel? JSON.parse(JSON.stringify(W.clubs[a.sel].pl[a.pid])) : fmFreeDyn(a.pid, now, W.world.sn); d.ask=0; d.askAt=0; d.req=0; d.cp=null; d.prom=null; d.sr=null; ['ug','ugT','pt','ng','ngX'].forEach(function(k){ delete d[k]; }); d.st={ap:0,mn:0,g:0,as:0,rs:0,yc:0,rc:0,mom:0}; d.ct=3; d.w=fmWage(fmPlayer(a.pid, d, now, W.world.sn)); if(!a.sel && typeof fmFreeTerms==='function'){ var ft=fmFreeTerms(fmPlayer(a.pid, d, now, W.world.sn)); d.ct=ft.ct; d.w=ft.w; }      /* 자유계약 노장: 급여 많이 · 계약 짧게 (v0.12) */
+    mk.au[a.key]={done:1, win:win?win.cid:'', amt:win?win.amt:0}; if(!win) return; var nm=fmBase(a.pid).n, tx=a.pid+'|'+a.st, d= a.sel? JSON.parse(JSON.stringify(W.clubs[a.sel].pl[a.pid])) : fmFreeDyn(a.pid, now, W.world.sn); d.ask=0; d.askAt=0; d.req=0; d.cp=null; d.prom=null; d.sr=null; ['ug','ugT','pt','ng','ngX','rs','rsD','rsW','upQ'].forEach(function(k){ delete d[k]; }); d.st={ap:0,mn:0,g:0,as:0,rs:0,yc:0,rc:0,mom:0}; d.ct=3; d.w=fmWage(fmPlayer(a.pid, d, now, W.world.sn)); if(!a.sel && typeof fmFreeTerms==='function'){ var ft=fmFreeTerms(fmPlayer(a.pid, d, now, W.world.sn)); d.ct=ft.ct; d.w=ft.w; }      /* 자유계약 노장: 급여 많이 · 계약 짧게 (v0.12) */
     if(a.sel && typeof fmSoPay==='function'){ var SP={c:cp}; fmSoPay(W,SP,a.pid,a.sel,win.amt,tx,now,win.cid); } d.so=(a.sel && a.so)?{cid:a.sel, pct:a.so}:null; d.soA=0;
     var w=cp(win.cid); w.pl[a.pid]=d; w.led['buy|'+tx]=-win.amt; if(!W.clubs[win.cid].ai) Object.assign(w.inbox, fmMsg(now,'transfer',nm+' 영입 확정! 이적료 '+fmMoney(win.amt)+(a.sel&&a.so?' · 셀온 '+a.so+'%':'')));
     if(a.sel){ var s=cp(a.sel); s.pl[a.pid]=null; s.led['sell|'+tx]=win.amt; Object.assign(s.inbox, fmMsg(now,'transfer',nm+' 이적 — '+W.clubs[win.cid].nm+'(으)로, '+fmMoney(win.amt))); }
@@ -766,7 +766,7 @@ function fmWindow(W, now){ var w=W.world, dm=86400000*(w.set.days||21)/21, s=w.s
   for(i=0;i<FM_WIN.length;i++) if(d<FM_WIN[i][0]) return {open:false, next:s+FM_WIN[i][0]*dm, nm:FM_WIN_KR[i]}; return {open:false, next:0, nm:'다음 시즌 '+FM_WIN_KR[0]}; }
 /* 여러 구단에 걸친 패치를 모으는 도우미 · 선수 한 명 옮기기 (keep: 계약 · 급여 유지) */
 function fmPatchMap(){ var m={}; return {c:function(cid){ return m[cid]||(m[cid]={pl:{}, led:{}}); }, out:function(extra){ return Object.keys(m).map(function(k){ return {coll:'fm_club', id:k, patch:m[k]}; }).concat(extra||[]); }}; }
-function fmMovePl(W, P, pid, from, to, now, o){ o=o||{}; var src=W.clubs[from], d=JSON.parse(JSON.stringify(src.pl[pid])), s=P.c(from); d.ask=0; d.loan=o.loan||null; ['sr','ug','ugT','pt','cp','prom','ng','ngX'].forEach(function(k){ delete d[k]; }); if(!d.ambR) d.req=0;      /* v0.42: 새 구단에서는 지위 · 출전 불만 · 협상 기록을 새로 시작한다 */ if(!o.keep){ d.ct=3; d.rc=0; d.st={ap:0,mn:0,g:0,as:0,rs:0,yc:0,rc:0,mom:0}; d.w=fmWage(fmPlayer(pid,d,now,W.world.sn)); }
+function fmMovePl(W, P, pid, from, to, now, o){ o=o||{}; var src=W.clubs[from], d=JSON.parse(JSON.stringify(src.pl[pid])), s=P.c(from); d.ask=0; d.loan=o.loan||null; ['sr','ug','ugT','pt','cp','prom','ng','ngX','rs','rsD','rsW','upQ'].forEach(function(k){ delete d[k]; }); if(!d.ambR) d.req=0;      /* v0.42: 새 구단에서는 지위 · 출전 불만 · 협상 기록을 새로 시작한다 */ if(!o.keep){ d.ct=3; d.rc=0; d.st={ap:0,mn:0,g:0,as:0,rs:0,yc:0,rc:0,mom:0}; d.w=fmWage(fmPlayer(pid,d,now,W.world.sn)); }
   P.c(to).pl[pid]=d; s.pl[pid]=null; if(!src.ai){ s.xi=(s.xi||src.xi||[]).map(function(x){ return x===pid?null:x; }); s.bn=(s.bn||src.bn||[]).filter(function(x){ return x!==pid; }); } return d; }
 /* ───────── 바이아웃 조항: AI 구단 선수는 가치의 2~3배(그 구단에서 중요할수록 비쌈), 감독 선수는 재계약 때 넣은 금액. 내면 경매 없이 바로 영입 ───────── */
 var FM_RC=[[0,1,'없음'],[3,.95,'가치의 3배'],[2.2,.9,'가치의 2.2배'],[1.6,.82,'가치의 1.6배']];      /* [가치 배수, 급여 요구 배수, 이름] 낮은 조항일수록 선수가 급여를 덜 요구한다 */
@@ -857,7 +857,7 @@ function fmNews(W, me, now){ var RR=(W.res&&W.res.r)||{}, out=[], f; for(f in RR
 function fmRollover(W, now){ var w=W.world, sn=w.sn, T=fmTable(W), cup=fmCup(W), cw=cup[cup.length-1][0].win, cr=(function(f){ return f&&f.win&&f.h&&f.a?(f.win===f.h?f.a:f.h):''; })(cup[cup.length-1][0]), sc=fmScorers(W), top=Object.keys(sc.g).sort(function(a,b){ return sc.g[b]-sc.g[a]; })[0]||'', out=[], r=fmRng('roll|'+w.seed+'|'+sn);
   var loanBack={}; var AIR=fmAIRefresh(W, now); var clc=fmCLOn(W)?fmCL(W).champ:''; var hist={}; var AW=null; try{ if(typeof fmAwards==='function') AW=fmAwards(W, now, T, cw, clc); }catch(e){ AW=null; } hist['s'+sn]={champ:T[0].cid, cup:cw, cl:clc||'', table:T.map(function(t){ return t.cid; }), pts:T.map(function(t){ return t.pts; }), top:top, topG:top?sc.g[top]:0, mgr:T.map(function(t){ var c=W.clubs[t.cid]; return c.ai?'':c.mgr.n; }), at:now}; if(AW) hist['s'+sn].aw=AW.aw;
   T.forEach(function(t,i){ var c=W.clubs[t.cid], p={pl:{}, led:{}, aged:sn}; p.led['prize|'+sn]=fmPrize(i+1,T.length)+(cw===t.cid?FMR.cup_w:0)+(cr===t.cid?FMR.cup_r:0); var clp=fmCLOn(W)?fmCLPrize(W,t.cid):0; if(clp){ p.led['cl|'+sn]=clp; if(!c.ai) p.inbox=Object.assign(p.inbox||{}, fmMsg(now+5,'season','챔피언스리그 '+(clc===t.cid?'우승! ':'')+'상금 '+fmMoney(clp))); }
-    fmSquad(W,t.cid,now).forEach(function(pl){ var np={st:{ap:0,mn:0,g:0,as:0,rs:0,yc:0,rc:0,mom:0}, sus:0, c:[100,now]}, o=pl.d.st||{}, cr=pl.d.car||{}; np.car={ap:(cr.ap||0)+(o.ap||0), g:(cr.g||0)+(o.g||0), as:(cr.as||0)+(o.as||0)}; var a2=fmSeasonAge(pl, fmRng('age|'+w.seed+'|'+sn+'|'+pl.id), sn+1); if(a2) np.a=a2; p.pl[pl.id]=np; });
+    fmSquad(W,t.cid,now).forEach(function(pl){ var np={st:{ap:0,mn:0,g:0,as:0,rs:0,yc:0,rc:0,mom:0}, sus:0, c:[100,now]}, o=pl.d.st||{}, cr=pl.d.car||{}; if(!c.ai && +pl.d.rs>0) np.rs=Math.floor(pl.d.rs/2);      /* v0.43 새 시즌 — 계약 앙금은 절반으로 */ np.car={ap:(cr.ap||0)+(o.ap||0), g:(cr.g||0)+(o.g||0), as:(cr.as||0)+(o.as||0)}; var a2=fmSeasonAge(pl, fmRng('age|'+w.seed+'|'+sn+'|'+pl.id), sn+1); if(a2) np.a=a2; p.pl[pl.id]=np; });
     var ar=AIR.clubs[t.cid]; if(ar) for(var aid in ar.pl) p.pl[aid]=ar.pl[aid];      /* AI 구단: 노장 방출(null) · 새 선수 */
     if(!c.ai){ var sq=fmSquad(W,t.cid,now).sort(function(a,b){ return b.ca-a.ca; }), keep=sq.filter(function(x){ return x.ct>1 && !x.d.loan; }).length, gone=[], kept=[], back=[];
       sq.forEach(function(x){ if(x.d.loan){ p.pl[x.id]=null; var bk=JSON.parse(JSON.stringify(x.d)); bk.loan=null; bk.ct=3; bk.c=[100,now]; bk.st={ap:0,mn:0,g:0,as:0,rs:0,yc:0,rc:0,mom:0}; (loanBack[x.d.loan.from]=loanBack[x.d.loan.from]||{})[x.id]=bk; back.push(x.n); return; } if(x.ct>1){ p.pl[x.id].ct=x.ct-1; return; } if(keep<FM_SQ_MIN){ keep++; p.pl[x.id].ct=1; p.pl[x.id].w=fmR2(Math.max(x.w, fmDemand(x))); kept.push(x.n); } else { p.pl[x.id]=null; gone.push(x.n); } });
@@ -947,10 +947,13 @@ function fmRenewNeed(W, me, p, rcK, o){ o=o||{}; var now=o.now||0, C=fmNgCalc(W,
 /* yrs = 이번 시즌 뒤로 더 뛸 시즌 수 (v0.16.3) → ct = yrs + 1.
    o.offers 가 있으면 그 협상(제안 목록)을 처음부터 다시 돌려 「선수가 받아들인 조건」인지 확인하고, 없으면 처음 부른 금액 이상일 때만 계약한다 */
 function fmRenew(W, me, pid, yrs, wage, rcK, o){ o=o||{}; var c=W.clubs[me], d=c.pl[pid], now=o.now||0; if(!d) return {err:'내 선수가 아닙니다'}; var p=fmPlayer(pid, d, now, W.world.sn), blk=fmNgBlock(W, me, p, now); if(blk) return {err:blk};
-  var t=fmNgTerms({w:wage, bn:o.bn, sr:FM_SR[o.sr]?o.sr:fmSrOf(W,me,p,now), y:yrs, rc:rcK}), P=fmNgProf(W, me, p), C=fmNgCalc(W, me, p, t, now, P), bad=fmNgCheck(W, me, p, t, now, C), tone='glad', np={pl:{}}; if(bad) return {err:bad};
+  var t=fmNgTerms({w:wage, bn:o.bn, sr:FM_SR[o.sr]?o.sr:fmSrOf(W,me,p,now), y:yrs, rc:rcK}), P=fmNgProf(W, me, p), C=fmNgCalc(W, me, p, t, now, P), bad=fmNgCheck(W, me, p, t, now, C), tone='glad', np={pl:{}}, ib={}; if(bad) return {err:bad};
   if(o.offers){ var S=fmNgReplay(W, me, pid, o.offers, now), q=S.deal; if(S.err) return {err:S.err}; if(S.done!=='accept' || !q || q.w!==t.w || q.bn!==t.bn || q.sr!==t.sr || q.y!==t.y || q.rc!==t.rc) return {err:'그 사이 상황이 달라져 선수가 조건을 다시 보자고 합니다'}; tone=S.tone; }
-  else if(!(t.w>=C.open-1e-9)){ np.pl[pid]={m:Math.max(15,p.mor-2)}; return {err:p.n+' 선수가 제안을 거절했습니다', patches:[{coll:'fm_club', id:me, patch:np}]}; }
-  np.pl[pid]={ct:t.y+1, w:t.w, m:Math.min(100, p.mor+(tone==='glad'?6:(tone==='grudge'?2:4))), rc:FM_RC[t.rc][0]?Math.ceil(fmValue(p)*FM_RC[t.rc][0]):0, sr:t.sr, rnAt:now||0, ng:null, ngX:null, ngN:(d.ngN||0)+1};
+  else if(!(t.w>=C.open-1e-9) || t.bn<C.comp+C.gr-1e-9){ np.pl[pid]={m:Math.max(15,p.mor-2)}; return {err:p.n+' 선수가 제안을 거절했습니다'+(C.gr && t.bn<C.comp+C.gr-1e-9?' — 쌓인 앙금 때문에 계약금 '+fmMoney(C.comp+C.gr)+' 없이는 사인하지 않습니다':''), patches:[{coll:'fm_club', id:me, patch:np}]}; }
+  var raise=d.upQ===W.world.sn && t.w>=fmWage(p)*.8 && t.w>p.w;      /* v0.43 연봉 인상 요청을 들어줌 */
+  np.pl[pid]={ct:t.y+1, w:t.w, m:Math.min(100, p.mor+(tone==='glad'?6:(tone==='grudge'?2:4))+(raise?4:0)), rc:FM_RC[t.rc][0]?Math.ceil(fmValue(p)*FM_RC[t.rc][0]):0, sr:t.sr, rnAt:now||0, ng:null, ngX:null, ngN:(d.ngN||0)+1};
+  if(typeof fmRsPatch==='function'){ if(fmRsOf(d)>0) Object.assign(np.pl[pid], {rs:fmRsPatch(p, d, -FM_RS.sign, now, ib, 'r').rs}); if(raise){ np.pl[pid].upQ=0; ib['mur'+pid+(now||0).toString(36)]={t:now, k:'squad', x:p.n+' 선수가 연봉 인상 약속을 지켜 준 구단에 고마워했습니다 (사기 +4)'}; }
+    else if(tone==='glad' && now){ var gl=FM_NG_GLAD[P.k]||FM_NG_GLAD.bal; ib['mgl'+pid+now.toString(36)]={t:now, k:'squad', x:gl.replace('{n}', p.n)}; } if(Object.keys(ib).length) np.inbox=ib; }
   if(t.bn>0){ np.led={}; np.led['bonus|'+pid+'|'+W.world.sn+'|'+(now||0).toString(36)]=-t.bn; } return {patches:[{coll:'fm_club', id:me, patch:np}], bonus:t.bn, sr:t.sr, tone:tone}; }
 /* 구단 인수 때: 계약 기간·급여를 정해 준다 */
 function fmContractsInit(W, cid, now){ var pl={}; fmSquad(W,cid,now).forEach(function(p){ pl[p.id]={ct:2+fmHash('ct|'+W.world.seed+'|'+p.id)%3, w:fmWage(p)}; }); return pl; }
@@ -1027,7 +1030,8 @@ function fmTrnLeft(W, cid, now){ return Math.max(0, FM_TRN_CAP-fmDly(W.clubs[cid
 function fmTrnStart(W, me, slot, pid, prog, h, now){ var c=W.clubs[me]; if(!c || c.ai) return {err:'구단이 없습니다'}; var L=fmTrnList(W,me,now), s=L[slot];
   if(!s) return {err:'없는 훈련 슬롯입니다'}; if(s.pid) return {err:'이미 훈련 중인 슬롯입니다'}; if(FM_TRN_H.indexOf(+h)<0 || FM_TRN_PROG.indexOf(prog)<0) return {err:'훈련 시간 · 분야를 고르세요'};
   var d=c.pl&&c.pl[pid]; if(!d) return {err:'내 선수가 아닙니다'}; if(L.some(function(x){ return x.pid===pid; })) return {err:'이미 훈련 중인 선수입니다'};
-  var p=fmPlayer(pid, d, now, W.world.sn, 1+0.1*fmFacE(c,'md')); if(p.inj) return {err:'부상 중인 선수는 훈련할 수 없습니다'}; if(p.cond<30) return {err:'컨디션이 너무 낮습니다 (30% 이상)'};
+  var p=fmPlayer(pid, d, now, W.world.sn, 1+0.1*fmFacE(c,'md')); if(p.inj) return {err:'부상 중인 선수는 훈련할 수 없습니다'};
+  if(typeof fmRsStage==='function' && fmRsStage(fmRsOf(d))>=3) return {err:p.n+' 선수가 훈련장에 나오지 않습니다(노쇼) — 선수 상세에서 면담 · 공개 경고로 마음을 돌리거나, 재계약으로 앙금을 풀어야 합니다'};      /* v0.43 */ if(p.cond<30) return {err:'컨디션이 너무 낮습니다 (30% 이상)'};
   if(prog==='gk' && p.pos[0]!=='GK') return {err:'골키퍼 훈련은 골키퍼만 받을 수 있습니다'}; if(fmTrnLeft(W,me,now)<=0) return {err:'오늘 훈련은 모두 했습니다 (하루 '+FM_TRN_CAP+'회)'};
   var patch={trn:{}, pl:{}}, dl0=fmDly(c,now); dl0.trn++; patch.dly=dl0; patch.trn['s'+slot]={pid:pid, prog:prog, h:+h, st:now, end:now+h*3600000, c:1}; patch.pl[pid]={c:[Math.max(5, fmR1(p.cond-FM_TRN_COND[h])), now]};
   return {patches:[{coll:'fm_club', id:me, patch:patch}]}; }
@@ -1035,10 +1039,11 @@ function fmTrnCancel(W, me, slot, now){ var s=fmTrnList(W,me,now)[slot]; if(!s |
 function fmTrnCollect(W, me, slot, now){ var c=W.clubs[me], s=fmTrnList(W,me,now)[slot]; if(!s || !s.pid) return {err:'훈련 중이 아닙니다'}; if(!s.done) return {err:'아직 훈련 중입니다'};
   var patch={trn:{}, pl:{}, dly:null}, dl=fmDly(c,now), out={pid:s.pid, ca0:0, ca1:0, learned:[], gone:false}; patch.trn['s'+slot]={pid:'', prog:'', h:0, st:0, end:0, c:0}; if(!s.c && fmDay(s.st)===fmDay(now)) dl.trn++; dl.td++; patch.dly=dl; patch.xp=(+c.xp||0)+FMR.xp_trn; patch.cnt={trn:fmCnt(c,'trn')+1};
   var d=c.pl&&c.pl[s.pid]; if(!d){ out.gone=true; return {patches:[{coll:'fm_club', id:me, patch:patch}], out:out}; }      /* 그새 떠난 선수: 횟수만 */
-  var p=fmPlayer(s.pid, d, now, W.world.sn), r=fmRng('trn|'+me+'|'+s.pid+'|'+s.st), pp=Object.assign({}, p, {trn:s.prog}), a=fmGrow(pp, 90, 6.8, r, FM_TRN_MUL[s.h]*(1+0.15*fmFacE(c,'tr')))||p.a, np={};
-  if(a!==p.a) np.a=a; var k=fmTraitPick(d, p.pos[0], s.prog); if(k){ var tr=fmTraitAdd(d, p.pos[0], a, k, FM_TRN_TX[s.h]); if(tr){ np.tx=tr.tx; np.tl=tr.tl; if(tr.a!==a) np.a=tr.a; out.learned=tr.learned; out.trait=k; out.tx=tr.tx[k]; } }
+  var slk=(typeof fmRsStage==='function' && fmRsStage(fmRsOf(d))>=2)?.5:1;      /* v0.43 태업: 훈련 효과 절반 · 훈련으로 출전 불만을 달랠 수 없음 */
+  var p=fmPlayer(s.pid, d, now, W.world.sn), r=fmRng('trn|'+me+'|'+s.pid+'|'+s.st), pp=Object.assign({}, p, {trn:s.prog}), a=fmGrow(pp, 90, 6.8, r, FM_TRN_MUL[s.h]*(1+0.15*fmFacE(c,'tr'))*slk)||p.a, np={}; out.slack=slk<1;
+  if(a!==p.a) np.a=a; var k=fmTraitPick(d, p.pos[0], s.prog); if(k){ var tr=fmTraitAdd(d, p.pos[0], a, k, Math.round(FM_TRN_TX[s.h]*slk)); if(tr){ np.tx=tr.tx; np.tl=tr.tl; if(tr.a!==a) np.a=tr.a; out.learned=tr.learned; out.trait=k; out.tx=tr.tx[k]; } }
   if(out.learned.length) patch.cnt.tl=fmCnt(c,'tl')+out.learned.length;
-  if(typeof fmUgTrain==='function'){ var ur=fmUgTrain(W, me, p, s.h, now); if(ur){ for(var uk in ur.np) np[uk]=ur.np[uk]; out.ug=ur.cut; out.ugClear=ur.clear; } }      /* v0.42: 못 뛴 경기를 훈련으로 달랜다 */
+  if(typeof fmUgTrain==='function' && slk===1){ var ur=fmUgTrain(W, me, p, s.h, now); if(ur){ for(var uk in ur.np) np[uk]=ur.np[uk]; out.ug=ur.cut; out.ugClear=ur.clear; } }      /* v0.42: 못 뛴 경기를 훈련으로 달랜다 */
   out.ca0=p.ca; out.ca1=np.a?fmCA(Object.assign({}, p, {a:np.a})):p.ca; out.up=np.a?FM_AT.map(function(k,i){ return [k, Math.round(((+np.a[i]||0)-(+p.a[i]||0))*100)/100]; }).filter(function(x){ return x[1]>0; }).sort(function(x,y){ return y[1]-x[1]; }).slice(0,3):[]; patch.pl[s.pid]=np; return {patches:[{coll:'fm_club', id:me, patch:patch}], out:out}; }
 
 /* ── 도전 래더: 다른 구단의 저장된 선발 · 전술과 언제든 대결 (컨디션 · 부상 · 리그에 영향 없음) ──
@@ -1956,16 +1961,22 @@ function fmAfter12(W, c, si, sum, kind, patch, fid, now){ if(!c || c.ai || !now)
     else if(wasInj && ofc){ var gl=(d.injG!=null?d.injG:fmInjConv(W, cid, d, now).left)-1; if(gl<=0){ np.inj=now; np.injE=now; np.injG=0; if(d.injR==null) np.injR=fmInjRecN(ph); } else np.injG=gl; }      /* 쉬는 동안 공식 경기 1번 → 1경기 줄어듦 */
     else if(ofc && d.injR>0) np.injR=d.injR-1;      /* 복귀 뒤 재부상 위험 경기 수 */
     if(!ofc || p.inj || d.loan) return;
-    var S=FM_SR[fmSrOf(W,cid,p,now,B)], T=fmUgT(p), ug=fmUgOf(W,cid,p,now,B), mn=x?(+x.mn||0):0, pt=played?0:(d.pt||0)+1, mor=np.m!=null?np.m:p.mor, st0=d.req?3:(d.cp?(d.cp[1]>=2?2:1):0), st1;
+    var S=FM_SR[fmSrOf(W,cid,p,now,B)], T=fmUgT(p), ug=fmUgOf(W,cid,p,now,B), mn=x?(+x.mn||0):0, pt=played?0:(d.pt||0)+1, mor=np.m!=null?np.m:p.mor, st0=d.req?3:(d.cp?(d.cp[1]>=2?2:1):0), st1, brk=0;
     ug=played?Math.max(0, ug-S[4]):ug+Math.round(S[3]*(mn>0?FM_UG.sub:1)); np.pt=pt; if(d.ugT) np.ugT=0;      /* 뛰면 풀리고 못 뛰면 쌓인다 · 30분 미만 교체 출전은 절반 */
-    if(d.prom){ var pr={need:d.prom.need, left:d.prom.left-1, got:d.prom.got+(played?1:0), at:d.prom.at}; if(pr.got>=pr.need){ np.prom=null; np.cp=null; np.req=d.ambR?1:0; np.pt=0; ug=0; mor=Math.min(100,mor+8); ib['mpk'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지켰습니다 — 불만이 사라지고 사기가 올랐습니다'}; } else if(pr.left<=0){ np.prom=null; np.req=1; np.cp=[now,2]; ug=Math.max(ug, T+FM_UG.T3); mor=Math.max(15,mor-15); ib['mpb'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지키지 못했습니다 — 이적을 요청했습니다'}; } else np.prom=pr; }
+    if(d.prom){ var pr={need:d.prom.need, left:d.prom.left-1, got:d.prom.got+(played?1:0), at:d.prom.at}; if(pr.got>=pr.need){ np.prom=null; np.cp=null; np.req=d.ambR?1:0; np.pt=0; ug=0; mor=Math.min(100,mor+8); ib['mpk'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지켰습니다 — 불만이 사라지고 사기가 올랐습니다'}; } else if(pr.left<=0){ brk=1; np.prom=null; np.req=1; np.cp=[now,2]; ug=Math.max(ug, T+FM_UG.T3); mor=Math.max(15,mor-15); ib['mpb'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지키지 못했습니다 — 이적을 요청했습니다'}; } else np.prom=pr; }
     else if(!d.req){ st1=fmUgStage(ug,T);
       if(st1>=3){ np.req=1; np.cp=[now,2]; mor=Math.max(15,mor-10); ib['mrq'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수가 이적을 요청했습니다 — 재계약을 거부하고 AI 구단 제안이 자주 들어옵니다. 출전 약속을 지키면 마음을 돌립니다'}; }
       else if(st1===2 && st0<2){ np.cp=[now,2]; mor=Math.max(15,mor-8); ib['mcf'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와 갈등이 생겼습니다 — 출전 불만이 커져 재계약 이야기를 듣지 않습니다. 계속 못 뛰면 이적을 요청합니다'}; }
       else if(st1===1 && st0<1){ np.cp=[now,1]; mor=Math.max(15,mor-6); ib['mcp'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수가 출전 시간에 불만을 드러냈습니다 ('+S[0]+' · '+S[6]+'는 뛰길 바랍니다). 뛰게 하거나 훈련 · 대화로 달래세요'}; }
       else if(st1<st0){ np.cp=st1?[now,1]:null; if(st0>=2) ib['mcx'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 갈등이 풀렸습니다'+(st1?' — 출전 불만은 아직 남아 있습니다':'')}; } }
     np.ug=ug;
+    /* v0.43 계약 앙금: 약속을 어기거나, 이적 요청을 그대로 두거나(판매 등록 · 출전 약속 없이), 갈등이 이어지면 쌓이고 — 원인이 없으면 공식 경기마다 풀린다 */
+    if(typeof fmRsPatch==='function'){ var rq1=np.req!=null?np.req:d.req, cp1=('cp' in np)?np.cp:d.cp, pm1=('prom' in np)?np.prom:d.prom, src=(rq1 && !pm1 && !(d.ask>0)?FM_RS.req:0)+(!rq1 && cp1 && cp1[1]>=2?FM_RS.cf:0), dv=(brk?fmRsGain(p.id, FM_RS.prom):0)+(src?fmRsGain(p.id, src):(fmRsOf(d)>0 && !brk?-FM_RS.dec:0));
+      if(dv){ var rx=fmRsPatch(p, d, dv, now, ib, 'a'+fid); if(rx.rs!=null) np.rs=rx.rs; if(rx.m!=null) mor=Math.max(15, mor-3); } }
     if(np.m!=null || mor!==p.mor) np.m=Math.round(mor); });
+  /* v0.43 연봉 인상 요청(이야기): 비슷한 능력 선수 급여의 절반도 못 받는 주전급이 있으면 시즌에 한 번, 가장 덜 받는 선수가 뜻을 전한다 — 들어주지 않아도 불이익은 없다 */
+  if(ofc && typeof FM_UP_R!=='undefined' && c.upQ!==sn && fmRng('up|'+cid+'|'+sn+'|'+fid)()<.2){ var cand=fmSquad(W, cid, now).filter(function(q){ var b=B&&B[q.id]; return b && (b.want==='core' || b.want==='key') && !q.d.loan && q.age<FM_VET && q.ct>=2 && q.w<FM_UP_R*fmWage(q); }).sort(function(a,b){ return a.w/fmWage(a)-b.w/fmWage(b); })[0];
+    if(cand){ patch.upQ=sn; (patch.pl[cand.id]=patch.pl[cand.id]||{}).upQ=sn; ib['mup'+cand.id+sn]={t:now, k:'squad', x:cand.n+' 선수 측이 연봉 인상을 바란다는 뜻을 전해 왔습니다 — 지금 경기당 '+fmPay2(cand.w)+', 비슷한 능력 선수는 '+fmPay2(fmWage(cand))+'. 재계약에서 올려 주면 크게 기뻐합니다(들어주지 않아도 당장 불이익은 없습니다)'}; } }
   var sw=fmStaffWage(c); if(sw && ofc) patch.led['stf|'+kind+'|'+sn+'|'+fid]=-fmR1(sw);
   if(ofc && fmStaffLv(c,'co')>=2 && patch.tf){ for(var fk in patch.tf) patch.tf[fk]=Math.min(FM_FAM_N*2+4, patch.tf[fk]+1); }
   if(ofc && opp && W.clubs[opp] && !W.clubs[opp].ai && fmRival(W,cid)===opp){ var b=0; if(sum.h===cid) b+=((kind==='E'?FMR.gate_E:(kind==='C'?FMR.gate_C:FMR.gate_L))+FMR.gate_st*fmFacE(c,'st'))*0.5; if(won) b+=(kind==='L'?FMR.win_L:FMR.win_CE); if(b) patch.led['dby|'+kind+'|'+sn+'|'+fid]=fmR1(b);
@@ -2062,33 +2073,66 @@ function fmScoutRec(W, me, now){ var lv=fmStaffLv(W.clubs[me],'sc'); if(!lv) ret
 /* ── 서버 정산(16)과 기기 모두가 쓰는 '때 되면 하는 일' 묶음 ── */
 function fmTick12(W, now){ var out=[]; try{ out=out.concat(fmSuperAuto(W, now)); }catch(e){} return out; }
 
-/* ───────── 계약 협상 (v0.42): 선수와 주고받는 재계약 ─────────
+/* ───────── 계약 협상 (v0.42 · 심리전 v0.43): 선수와 주고받는 재계약 ─────────
    FM 의 재계약처럼 조건(지위 · 기간 · 조항 · 급여 · 계약금)을 내밀면 선수가 받거나, 다시 부르거나, 자리를 뜬다.
    모두 순수 함수 — 같은 제안 목록을 다시 넣으면 늘 같은 결과가 나온다(fmNgReplay). 화면은 제안할 때마다 목록을 선수 기록(ng)에 저장하고,
    계약을 맺을 때 fmRenew 가 그 목록을 처음부터 다시 돌려 확인한다. 창을 닫았다 열어도 협상이 이어지므로 「닫고 다시 열어 인내심 되돌리기」가 안 된다.
 
    선수 속마음: 생각하는 급여(need). 처음엔 그보다 pad 만큼 높게 부르고, 구단이 조건을 올릴 때마다 조금씩 물러서 need 의 (1 − flex) 까지 내려온다.
-   말로 부르는 금액(FM_NG_MU)은 실제로 도장을 찍는 선(FM_NG_LA)보다 늘 높다 — 그 사이를 읽는 게 협상이다. pad · flex 는 협상마다 ±2%p 달라진다. */
+   말로 부르는 금액(FM_NG_MU)은 실제로 도장을 찍는 선(FM_NG_LA)보다 늘 높다 — 그 사이를 읽는 게 협상이다. pad · flex 는 협상마다 ±2%p 달라진다.
+
+   v0.43 심리전 — 제안 말고도 「말」을 건넬 수 있다(대화 카드: 팀의 미래 · 남아 달라 · 우승 비전 · 마지막 제안). 성격 · 팀 상황에 따라 먹히기도 하고 역효과도 난다.
+   선수도 수를 둔다: 다른 구단의 관심을 내세우고(진짜일 수도 허세일 수도), 분위기가 나쁘면 「급여를 조금 낮추는 대신 계약금」 같은 대안을 내민다.
+   제안 목록에는 말도 함께 남는다(['m', 카드]) — 다시 돌려도 같은 결과. 터무니없는 제안 · 결렬은 선수 마음에 앙금(rs)으로 남는다(아래 FM_RS). */
 var FM_NG={pro:{pad:.06, flex:.05, pat:4}, amb:{pad:.10, flex:.03, pat:3, hide:1, ins:.90, end:'later', dem:1.05}, loy:{pad:.03, flex:.07, pat:5}, tmp:{pad:.08, flex:.04, pat:3, hide:1, ins:.88, end:'walk'}, cal:{pad:.05, flex:.05, pat:5}, bal:{pad:.06, flex:.05, pat:4}};
 /* pad 처음에 얹어 부르는 비율 · flex 끝까지 가면 물러서는 비율 · pat 인내심(거절할 수 있는 횟수) · hide 바라는 급여를 먼저 말하지 않음 · ins 이 비율 아래 제안이면 바로 자리를 뜸 · end 그때의 끝맺음 */
 var FM_NG_MU=[1,.8,.55,.3,.15,.05], FM_NG_LA=[1,.6,.35,.15,0,0];      /* 구단이 조건을 올린 횟수별 — 말로 부르는 금액 · 실제로 받아들이는 선 (0 = 가장 낮은 선, 1 = 처음 부른 금액) */
 var FM_NG_CD={walk:3, out:2, later:1}, FM_NG_MOR={walk:6, out:3, later:2}, FM_NG_H=8;      /* 결렬 뒤 다시 협상하려면 치러야 하는 공식 경기 수 · 사기 하락 · 경기가 없을 때 경기 1번으로 치는 시간 */
-var FM_NG_LOY=[.10,.20], FM_NG_CP=1.08, FM_NG_LOW=.8;      /* 충성파 할인 10~20%(시즌마다 정해짐) · 출전 불만이 있으면 요구 +8% · 이 비율 아래 제안은 인내심이 2 줄어듦 */
+var FM_NG_LOY=[.10,.20], FM_NG_CP=1.08, FM_NG_LOW=.8;      /* 충성파 할인 10~20%(시즌마다 정해짐) · 출전 불만이 있으면 요구 +8% · 이 비율 아래 제안은 인내심이 2 줄어듦(터무니없는 제안) */
 var FM_SR_COMP=[0,20,45,75], FM_SR_UP=.97;      /* 바라는 것보다 1 · 2 · 3단계 낮은 지위의 보상 계약금(비슷한 능력 선수 경기당 급여의 몇 배) · 바라는 것보다 높은 지위는 한 단계마다 요구 −3%(2단계까지) */
 var FM_BN_U=8, FM_BN_CUT=.05, FM_BN_MAX=.10;      /* 보상을 넘는 계약금: 비슷한 능력 선수 경기당 급여의 8배마다 급여 요구 −5% (−10% 까지) */
+/* v0.43 */
+var FM_NG_MV={praise:'팀의 미래', loyal:'남아 달라', vision:'우승 비전', ult:'마지막 제안', call:'그 구단으로 가 보시죠', soothe:'조건을 맞춰 보겠다'}, FM_NG_TALK=['praise','loyal','vision','ult'];
+var FM_NG_HOT=80, FM_NG_RV={amb:.6, tmp:.45, pro:.3, bal:.3, cal:.2, loy:.1}, FM_NG_SC=[0,.65,.8,.92], FM_NG_ALT=30, FM_NG_YP=.97, FM_NG_AG=3;
+/* HOT 분위기가 이만큼 좋으면 선수가 한 걸음 더 물러선다 · RV 다른 구단 관심을 내세울 확률(팀 내 능력 8위 안이면 +10%p) · SC 스카우트 단계별 「진짜인지」 귀띔의 정확도
+   ALT 대안 조건: 깎아 준 급여 1경기분마다 계약금 몇 경기분 · YP 바라는 계약 기간(노장은 길게, 젊은 야망가는 짧게)을 맞춰 주면 요구 −3% · AG 팀 내 능력 이 순위 안이면 절반은 에이전트가 나온다 */
+/* 계약 앙금(rs): 터무니없는 제안 · 결렬 · 약속 위반 · 이적 요청 무시 · 갈등 지속이 쌓인다. 30 불평 · 60 태업(훈련 효과 절반) · 90 훈련 노쇼(훈련에 보낼 수 없음).
+   영향은 그 선수 본인에게만 — 경기 출전에는 영향이 없다. 원인이 없으면 공식 경기마다 −5, 시즌이 바뀌면 절반. 재계약 −50 · 면담 −20 · 공개 경고(성격에 따라). 다음 협상 때 「사과 계약금」(gr)을 요구한다 */
+var FM_RS={T:[30,60,90], MAX:120, dec:5, req:5, cf:3, low:6, ult:8, out:15, walk:25, later:10, prom:25, sign:50, meet:20, gr:[0,8,16,24], mul:{tmp:1.4, amb:1.2, bal:1, pro:.7, cal:.8, loy:.6}};
+var FM_RS_NM=['평온','불평','태업','훈련 노쇼'], FM_UP_R=.5;      /* FM_UP_R: 비슷한 능력 선수 급여의 이 비율도 못 받는 주전급은 시즌에 한 번 연봉 인상을 청한다(이야기만 — 무시해도 앙금은 쌓이지 않는다) */
+var FM_NG_GLAD={loy:'{n} 선수가 재계약 뒤 SNS에 한 줄을 남겼습니다 — 「이 팀이 제 집입니다」', amb:'{n} 선수가 재계약 소감을 밝혔습니다 — 「이제 우승만 남았습니다」', tmp:'{n} 선수가 계약서에 사인하며 크게 웃었습니다 — 「역시 감독님입니다!」', pro:'{n} 선수가 재계약 뒤 짧게 말했습니다 — 「믿어 주신 만큼 보여 드리겠습니다」', cal:'{n} 선수가 재계약 소감을 담담하게 전했습니다 — 「좋은 조건, 감사합니다」', bal:'{n} 선수가 재계약 소식을 팬들에게 직접 알렸습니다'};      /* 기쁘게 계약했을 때 받은 편지함 */
+function fmRsOf(d){ return fmClamp(+(d&&d.rs)||0, 0, FM_RS.MAX); }
+function fmRsStage(v){ return v>=FM_RS.T[2]?3:(v>=FM_RS.T[1]?2:(v>=FM_RS.T[0]?1:0)); }
+function fmRsGain(pid, v){ return Math.round(v*(FM_RS.mul[fmPers(pid)[0]]||1)); }
+/* 단계가 바뀔 때 받은 편지함 이야기 (성격마다 다르게) */
+var FM_RS_TX={
+  1:{tmp:'{n} 선수가 훈련장에서 코치진과 언성을 높였습니다. 구단에 쌓인 불만이 큽니다', amb:'{n} 선수 측근이 언론에 「구단이 선수의 가치를 몰라준다」고 흘렸습니다', loy:'{n} 선수가 조용히 실망을 내비쳤습니다 — 「이 팀을 사랑하지만, 서운한 건 서운한 겁니다」', pro:'{n} 선수가 구단에 공식적으로 불만을 전했습니다', cal:'{n} 선수가 인터뷰에서 짧게 답했습니다 — 「지금은 할 말이 없습니다」', bal:'{n} 선수가 인터뷰에서 구단에 대한 아쉬움을 털어놓았습니다'},
+  2:{tmp:'{n} 선수가 훈련 도중 공을 걷어차고 먼저 들어가 버렸습니다', amb:'{n} 선수가 SNS에 의미심장한 글을 올리고, 훈련은 대충 하고 있습니다', loy:'{n} 선수가 웃음을 잃었습니다. 훈련에도 힘이 없습니다', pro:'{n} 선수가 훈련에 시간만 채우고 돌아갑니다', cal:'{n} 선수가 훈련 내내 말이 없습니다. 몸만 와 있는 느낌입니다', bal:'{n} 선수가 훈련에 건성으로 임하고 있습니다'},
+  3:{tmp:'{n} 선수가 「몸이 안 좋다」며 훈련장에 나오지 않았습니다. 진짜 이유는 다들 압니다', amb:'{n} 선수가 훈련 대신 개인 트레이너와 따로 운동했습니다', loy:'{n} 선수가 연락을 받지 않습니다. 훈련장에도 오지 않았습니다', pro:'{n} 선수가 「구단의 답을 받기 전까지」 훈련에 나오지 않겠다고 통보했습니다', cal:'{n} 선수가 아무 말 없이 훈련장에 나오지 않았습니다', bal:'{n} 선수가 훈련장에 나타나지 않았습니다'}};
+var FM_RS_EFX=['', ' (사기 −3)', ' — 태업 중: 훈련 효과가 절반으로 줄고, 훈련으로 출전 불만을 달랠 수 없습니다', ' — 훈련 노쇼: 마음이 풀릴 때까지 훈련에 보낼 수 없습니다(경기에는 나옵니다)'];
+function fmRsMsg(p, s0, s1){ if(s1===s0) return ''; var k=fmPers(p.id)[0];
+  if(s1>s0) return (FM_RS_TX[s1][k]||FM_RS_TX[s1].bal).replace('{n}', p.n)+FM_RS_EFX[s1]+'. 선수 상세에서 면담 · 공개 경고로 다독이거나, 재계약으로 앙금을 풀 수 있습니다';
+  return s1===0?p.n+' 선수의 마음이 풀렸습니다 — 다시 밝게 훈련하고 있습니다':(s0===3?p.n+' 선수가 다시 훈련장에 나왔습니다 (아직 '+FM_RS_NM[s1]+' 중)':p.n+' 선수가 다시 훈련에 집중하기 시작했습니다 (불만은 남아 있습니다)'); }
+/* 앙금을 v 만큼 바꾸는 선수 패치 조각 + 단계가 바뀌면 받은 편지함 한 통 */
+function fmRsPatch(p, d, v, now, ib, key){ var r0=fmRsOf(d), r1=fmClamp(Math.round(r0+v), 0, FM_RS.MAX), s0=fmRsStage(r0), s1=fmRsStage(r1), o={}; if(r1===r0) return o; o.rs=r1; var m=fmRsMsg(p, s0, s1); if(m && ib) ib['mrs'+(key||'')+p.id+now.toString(36)]={t:now, k:'squad', x:m}; if(s1>s0 && s1===1) o.m=Math.max(15, ((d&&d.m!=null)?d.m:70)-3); return o; }
 
+function fmNgRank(W, me, pid){ var sq=fmSquad(W, me, 0).sort(function(a,b){ return b.ca-a.ca || (a.id<b.id?-1:1); }); for(var i=0;i<sq.length;i++) if(sq[i].id===pid) return i+1; return 99; }
 function fmNgProf(W, me, p){ var d=p.d||{}, pe=fmPers(p.id), k=pe[0], b=FM_NG[k]||FM_NG.bal, sn=W.world.sn, n=d.ngN||0, r=fmRng('ng|'+p.id+'|'+sn+'|'+n), j1=(r()-.5)*.04, j2=(r()-.5)*.04,
-    dem=k==='loy'?1-(FM_NG_LOY[0]+(FM_NG_LOY[1]-FM_NG_LOY[0])*fmRng('loy|'+p.id+'|'+sn)()):(b.dem||1);
-  return {k:k, pad:Math.max(.02, b.pad+j1), flex:Math.max(.01, b.flex+j2), pat:b.pat, hide:!!b.hide, ins:b.ins||0, end:b.end||'out', dem:dem, n:n}; }
+    dem=k==='loy'?1-(FM_NG_LOY[0]+(FM_NG_LOY[1]-FM_NG_LOY[0])*fmRng('loy|'+p.id+'|'+sn)()):(b.dem||1), st=d.st||{}, gs=fmRsStage(fmRsOf(d)), rk=fmNgRank(W, me, p.id),
+    q=[r(),r(),r(),r(),r(),r(),r()], ag=rk<=FM_NG_AG && q[0]<.5, hot=((+st.g||0)+(+st.as||0))>=8 || (+st.mom||0)>=3, last=p.ct<=1, inj=!!p.inj, rv=null;      /* 난수는 늘 같은 순서로 7개 — 팀 내 순위가 바뀌어도 다른 값이 밀리지 않게 */
+  if(q[1]<(FM_NG_RV[k]||.3)+(rk<=8?.1:0)){ rv={at:q[2]<.5?1:2, real:q[3]<(rk<=5?.7:(rk<=10?.45:.2))?1:0, sc:q[5], club:q[6]}; rv.spec=q[4]<(rv.real?.7:.3)?1:0; }      /* 진짜면 대개 구체적으로(구단 이름) 말하고, 허세면 대개 흐릿하게 — 대개일 뿐이다 */
+  return {k:k, pad:Math.max(.02, b.pad+j1)+.02*gs+(ag?.03:0)+(last?.02:0)+(hot?.02:0), flex:Math.max(.01, b.flex+j2), pat:Math.max(2, b.pat+(ag?1:0)-(gs>=2?1:0)), hide:!!b.hide, ins:b.ins||0, end:b.end||'out', dem:dem*(inj?.96:1), n:n,
+    gs:gs, ag:ag, hot:hot, last:last, inj:inj, yp:p.age>=FM_VET-2?'long':((k==='amb' && p.age<=26)?'short':''), rk:rk, rv:rv, bump:0}; }
 function fmNgTerms(t){ t=t||{}; return {w:fmR2(Math.max(.01, +t.w||0)), bn:fmR1(Math.max(0, +t.bn||0)), sr:t.sr, y:fmClamp(Math.round(+t.y||1),1,4), rc:FM_RC[t.rc||0]?(t.rc||0):0}; }
-/* 이 조건(지위 · 조항 · 계약금)에서 선수가 생각하는 급여 */
+/* 이 조건(지위 · 조항 · 계약금 · 기간)에서 선수가 생각하는 급여 */
 function fmNgCalc(W, me, p, t, now, P){ P=P||fmNgProf(W,me,p); var d=p.d||{}, sr=t.sr, RC=FM_RC[t.rc||0]||FM_RC[0], bn=Math.max(0, +t.bn||0);
   if(!FM_SR[sr]) return {err:'지위를 고르세요'}; if(sr==='yth' && p.age>FM_YTH_AGE) return {err:'유망주 지위는 '+FM_YTH_AGE+'세 이하만 받을 수 있습니다'};
   var full=fmSrCoreN(W,me,now,p.id)>=FM_SR_CORE; if(sr==='core' && full) return {err:'핵심 지위는 구단에 '+FM_SR_CORE+'명까지입니다'};
   var want=fmSrWant(W,me,p,now); if(want==='core' && full) want='key';
   var dn=Math.max(0, FM_SR[sr][5]-FM_SR[want][5]), up=Math.max(0, FM_SR[want][5]-FM_SR[sr][5]);
-  var base=fmDemand(p)*(p.mor>=80?.92:(p.mor>=60?1:1.1))*P.dem*(d.cp?FM_NG_CP:1)*FM_SR[sr][1], unit=fmR2(Math.max(.01, fmWage(p))), comp=dn?Math.max(.1, fmR1(FM_SR_COMP[dn]*unit)):0;      /* 계약금의 단위 = 비슷한 능력 선수의 급여(누구나 아는 값) — 선수의 속마음(요구액)이 계약금 계산으로 새지 않게 */
-  var sur=bn-comp, cut=sur>0?Math.min(FM_BN_MAX, FM_BN_CUT*sur/(FM_BN_U*unit)):0, m=RC[1]*(1-cut), tgt=Math.max(.01, base*Math.pow(FM_SR_UP, Math.min(2,up))*m), fl=fmR2(fmRenewFloor(p)*m), C={tgt:tgt, floor:fl, need:Math.max(tgt, fl), unit:unit, comp:comp, dn:dn, up:up, cut:cut, want:want, short:bn+1e-9<comp};
+  var base=fmDemand(p)*(p.mor>=80?.92:(p.mor>=60?1:1.1))*P.dem*(d.cp?FM_NG_CP:1)*FM_SR[sr][1], unit=fmR2(Math.max(.01, fmWage(p))), comp=dn?Math.max(.1, fmR1(FM_SR_COMP[dn]*unit)):0, gr=P.gs?fmR1(FM_RS.gr[P.gs]*unit):0;      /* 계약금의 단위 = 비슷한 능력 선수의 급여(누구나 아는 값) — 선수의 속마음(요구액)이 계약금 계산으로 새지 않게 */
+  var ty=t.y||0, yok=(P.yp==='long' && ty>=3) || (P.yp==='short' && ty>0 && ty<=2), sur=bn-comp-gr, cut=sur>0?Math.min(FM_BN_MAX, FM_BN_CUT*sur/(FM_BN_U*unit)):0, m=RC[1]*(1-cut)*(yok?FM_NG_YP:1), tgt=Math.max(.01, base*Math.pow(FM_SR_UP, Math.min(2,up))*m*(1+(P.bump||0))), fl=fmR2(fmRenewFloor(p)*m),
+    C={tgt:tgt, floor:fl, need:Math.max(tgt, fl), unit:unit, comp:comp, gr:gr, dn:dn, up:up, cut:cut, want:want, yok:yok, short:bn+1e-9<comp};
   C.open=fmNgLine(C, P, 1); return C; }
 /* 협상의 선: f = 1 처음 부르는 금액 … 0 가장 낮게 받아들이는 금액. 계약이 남은 선수의 「지금 급여보다 깎이지 않는다」(fmRenewFloor)는 어느 선에서도 지켜진다 — 그 급여가 이미 바라는 것보다 많으면 얹어 부르지 않는다 */
 function fmNgLine(C, P, f){ return fmR2(Math.max(C.floor, C.tgt*(1-P.flex+(P.pad+P.flex)*f))); }
@@ -2107,36 +2151,87 @@ function fmNgBlock(W, me, p, now){ var d=p.d||{}; if(d.loan) return '임대 선�
   if(d.rnAt>0 && now>0 && now-d.rnAt<FM_RN_CD) return '재계약한 지 얼마 안 됐습니다 — '+Math.max(1,Math.ceil((FM_RN_CD-(now-d.rnAt))/3600000))+'시간 뒤에 다시 협상할 수 있습니다';
   var w=now>0?fmNgWait(W, me, d, now):null; if(w) return (w.k==='later'?p.n+' 선수가 다음 일정 뒤에 다시 이야기하자고 했습니다':p.n+' 선수와의 협상이 결렬됐습니다')+' — 공식 경기 '+w.left+'번을 더 치른 뒤(늦어도 '+fm12Fmt(w.cap)+') 다시 협상할 수 있습니다';
   return ''; }
+/* 팀 상황(우승 비전 카드 · 첫 분위기): 리그 순위 위쪽 · 아래쪽, 챔스 출전 */
+function fmNgCtx(W, me){ var T=fmTable(W), i=T.findIndex(function(x){ return x.cid===me; }), n=T.length, cl=false, pl=T[i]?T[i].p:0; try{ cl=fmCLOn(W) && fmCL(W).rk[me]!=null; }catch(e){ cl=false; }
+  return {rank:i+1, n:n, cl:cl, top:(i>=0 && i<3 && pl>=3) || cl, bot:i>=0 && pl>=3 && i>=n-Math.ceil(n/3)}; }
 
 /* 협상 시작. 돌려주는 상태(S)는 화면이 들고 다닌다 — prof(속마음)는 화면에 그대로 보여 주지 않는다 */
 function fmNgOpen(W, me, pid, now){ var c=W.clubs[me], d=c&&c.pl&&c.pl[pid]; if(!d || !fmPlOk(d)) return {err:'내 선수가 아닙니다'}; var p=fmPlayer(pid, d, now, W.world.sn), blk=fmNgBlock(W, me, p, now); if(blk) return {err:blk};
-  var P=fmNgProf(W, me, p), full=fmSrCoreN(W,me,now,pid)>=FM_SR_CORE, want=fmSrWant(W,me,p,now); if(want==='core' && full) want='key';
-  return {pid:pid, sn:W.world.sn, n:P.n, prof:P, want:want, pat:P.pat, pat0:P.pat, step:0, best:0, last:0, mood:fmClamp(62+(p.mor>=80?10:(p.mor<50?-12:0))-(d.cp?15:0), 0, 100), offers:[], log:[], done:null, ask:null, shown:!P.hide}; }
+  var P=fmNgProf(W, me, p), full=fmSrCoreN(W,me,now,pid)>=FM_SR_CORE, want=fmSrWant(W,me,p,now), ctx=fmNgCtx(W, me); if(want==='core' && full) want='key';
+  var mood=62+(p.mor>=80?10:(p.mor<50?-12:0))-(d.cp?15:0)+(ctx.top?5:(ctx.bot?-5:0))-8*P.gs;
+  return {pid:pid, sn:W.world.sn, n:P.n, prof:P, want:want, ctx:ctx, pat:P.pat, pat0:P.pat, step:0, best:0, last:0, mood:fmClamp(mood, 0, 100), offers:[], log:[], done:null, ask:null, shown:!P.hide, used:{}, claim:null, alt:null, lt:null, ins:0}; }
 /* 지금 단계에서 이 조건이면 선수가 말로 부르는 급여 (말하지 않는 성격이 아직 입을 열지 않았으면 null) */
 function fmNgAsk(W, me, S, t, now){ if(!S || !S.shown) return null; var p=fmPlayer(S.pid, W.clubs[me].pl[S.pid], now, W.world.sn), C=fmNgCalc(W, me, p, fmNgTerms(t), now, S.prof); if(C.err) return null; return fmNgLine(C, S.prof, FM_NG_MU[S.step]); }
 function fmNgMood(m){ return m>=68?3:(m>=45?2:(m>=25?1:0)); }      /* 3 호의적(파랑) · 2 무난 · 1 불만(주황) · 0 화남(빨강) */
+function fmNgNOff(S){ var n=0; (S.offers||[]).forEach(function(o){ if(o && o[0]!=='m') n++; }); return n; }
+function fmNgEnd(N, k, sub){ N.done=k; N.pat=0; N.mood=k==='walk'?4:Math.min(N.mood, k==='later'?18:16); N.ask=null; N.reply={k:k, sub:sub}; N.log.push({r:N.reply}); return N; }
+function fmNgDeal(N, t, tone, sub, pre){ N.done='accept'; N.deal=t; N.tone=tone; N.mood=tone==='glad'?96:(tone==='ok'?84:70); N.ask=null; N.alt=null; if(N.claim) N.claim.open=0; N.reply={k:'accept', tone:tone, pre:pre||'', sub:sub||''}; N.log.push({r:N.reply}); return N; }
 /* 제안 한 번. 새 상태를 돌려준다(S 는 그대로). reply.k: accept 계약 · counter 다시 부름 · later · walk · out 결렬 · block 조건 자체가 안 됨(기록하지 않음) */
-function fmNgOffer(W, me, S, t, now){ if(!S || S.err || S.done) return S; t=fmNgTerms(t); var c=W.clubs[me], d=c.pl[S.pid], p=fmPlayer(S.pid, d, now, W.world.sn), P=S.prof, C=fmNgCalc(W, me, p, t, now, P), N=JSON.parse(JSON.stringify(S)), bad=fmNgCheck(W, me, p, t, now, C);
+function fmNgOffer(W, me, S, t, now){ if(!S || S.err || S.done) return S; t=fmNgTerms(t); var c=W.clubs[me], d=c.pl[S.pid], p=fmPlayer(S.pid, d, now, W.world.sn), N=JSON.parse(JSON.stringify(S)), P=N.prof, C=fmNgCalc(W, me, p, t, now, P), bad=fmNgCheck(W, me, p, t, now, C);
   if(bad){ N.reply={k:'block', err:bad}; return N; }
-  var ratio=t.w/C.need, up=ratio>S.best+.004, low=S.offers.length>0 && ratio<S.last-.004, pre=C.dn?'dn':(C.up?'up':'');
-  N.offers.push([t.w, t.bn, t.sr, t.y, t.rc]); N.log.push({me:1, t:t}); N.last=ratio; N.shown=true;
-  if(P.hide && P.ins && ratio<P.ins){ N.done=P.end; N.pat=0; N.mood=P.end==='walk'?4:18; N.reply={k:P.end, sub:'ins'}; N.log.push({r:N.reply}); return N; }      /* 생각한 금액보다 크게 낮다 → 다혈질은 결렬, 야망가는 다음 일정으로 */
+  var ratio=t.w/C.need, up=ratio>S.best+.004, low=fmNgNOff(S)>0 && ratio<S.last-.004, pre=C.dn?'dn':(C.up?'up':''), grOk=t.bn>=C.comp+C.gr-1e-9, r=fmRng('ngo|'+S.pid+'|'+S.sn+'|'+S.n+'|'+S.offers.length);
+  N.offers.push([t.w, t.bn, t.sr, t.y, t.rc]); N.log.push({me:1, t:t}); N.last=ratio; N.shown=true; N.lt=t; N.ins=ratio<FM_NG_LOW?FM_RS.low:0;
+  if(P.hide && P.ins && ratio<P.ins) return fmNgEnd(N, P.end, 'ins');      /* 생각한 금액보다 크게 낮다 → 다혈질은 결렬, 야망가는 다음 일정으로 */
+  var A=S.alt; if(A && t.w>=A.w-1e-9 && t.bn>=A.bn-1e-9 && t.sr===A.sr && t.y===A.y && t.rc===A.rc) return fmNgDeal(N, t, 'ok', 'alt', pre);      /* 선수가 내민 대안 조건을 받아들임 */
   if(up){ N.step=Math.min(S.step+1, FM_NG_LA.length-1); N.best=ratio; }      /* 조건이 나아져야 선수도 물러선다 */
-  var acc=fmNgLine(C, P, FM_NG_LA[N.step]), ask=fmNgLine(C, P, FM_NG_MU[N.step]);
-  if(t.w>=acc-1e-9){ N.done='accept'; N.deal=t; N.tone=t.w>=C.open-1e-9?'glad':(ratio>=1-1e-9?'ok':'grudge'); N.mood=N.tone==='glad'?96:(N.tone==='ok'?84:70); N.ask=null; N.reply={k:'accept', tone:N.tone, pre:pre}; N.log.push({r:N.reply}); return N; }
-  var gap=(acc-t.w)/acc, tgt=gap<=.03?74:(gap<=.07?56:(gap<=.12?40:(gap<=.2?27:12)));
-  N.pat=S.pat-((low || ratio<FM_NG_LOW)?2:1); N.mood=fmClamp(Math.round(S.mood*.35+tgt*.65)-(up?0:10)-(low?18:0)-(N.pat===1?6:0), 0, 100);
-  if(N.pat<=0){ N.done='out'; N.pat=0; N.mood=Math.min(N.mood, 16); N.reply={k:'out', sub:low?'low':(up?'far':'same')}; N.log.push({r:N.reply}); return N; }
-  N.ask=ask; N.reply={k:'counter', ask:ask, sub:low?'low':(!up?'same':(gap<=.07?'near':(gap<=.14?'mid':'far'))), pre:pre, first:S.offers.length===0}; N.log.push({r:N.reply}); return N; }
-function fmNgReplay(W, me, pid, offers, now){ var S=fmNgOpen(W, me, pid, now), i, o; if(S.err) return S; for(i=0;i<(offers||[]).length && !S.done;i++){ o=offers[i]||[]; S=fmNgOffer(W, me, S, {w:o[0], bn:o[1], sr:o[2], y:o[3], rc:o[4]}, now); if(S.reply.k==='block') return {err:S.reply.err}; } return S; }
+  var hot=S.mood>=FM_NG_HOT?1:0, acc=fmNgLine(C, P, FM_NG_LA[Math.min(N.step+hot, FM_NG_LA.length-1)]), ask=fmNgLine(C, P, FM_NG_MU[N.step]);      /* 분위기가 아주 좋으면 한 걸음 더 물러선다 */
+  if(t.w>=acc-1e-9 && grOk) return fmNgDeal(N, t, t.w>=C.open-1e-9?'glad':(ratio>=1-1e-9?'ok':'grudge'), '', pre);
+  var gap=t.w>=acc-1e-9?0:(acc-t.w)/acc, tgt=gap<=.03?74:(gap<=.07?56:(gap<=.12?40:(gap<=.2?27:12)));
+  N.pat=S.pat-((low || ratio<FM_NG_LOW)?2:1); N.mood=fmClamp(Math.round(S.mood*.35+tgt*.65)-(up?0:10)-(low?18:0)-(N.pat===1?6:0)-(grOk?0:4), 0, 100);
+  if(N.pat<=0) return fmNgEnd(N, 'out', low?'low':(up?'far':'same'));
+  N.ask=ask; N.reply={k:'counter', ask:ask, sub:!grOk && gap===0?'gr':(low?'low':(!up?'same':(gap<=.07?'near':(gap<=.14?'mid':'far')))), pre:pre, first:fmNgNOff(S)===0, gr:C.comp+C.gr};
+  /* 선수의 수 ① 다른 구단의 관심 (협상마다 정해진 때에 한 번) */
+  var rv=P.rv; if(rv && !S.claim && fmNgNOff(N)===rv.at+1){ var ais=fmLg(W).filter(function(x){ return W.clubs[x] && W.clubs[x].ai && !W.clubs[x].virt; }); N.claim={real:rv.real?1:0, spec:rv.spec, open:1, club:rv.spec && ais.length?ais[Math.floor(rv.club*ais.length)]:'', hint:fmNgHint(W, me, rv)}; N.reply.claim=1; }
+  /* 선수의 수 ② 분위기가 나쁘면 대안: 급여를 조금 깎는 대신 계약금 */
+  else if(!S.alt && !S.altN && fmNgNOff(N)>=2 && N.mood<=48 && N.pat>=2 && gap>.03 && r()<.7){ var aw=fmR2(Math.max(C.floor, t.w+(acc-t.w)*.35)), ab=Math.max(.5, Math.ceil((C.comp+C.gr+(acc-aw)*FM_NG_ALT)*2)/2); N.alt={w:aw, bn:ab, sr:t.sr, y:t.y, rc:t.rc}; N.altN=1; N.reply.alt=N.alt; }
+  N.log.push({r:N.reply}); return N; }
+/* 스카우트의 귀띔: 다른 구단의 관심이 진짜인지 (단계가 높을수록 정확) */
+function fmNgHint(W, me, rv){ var lv=fmStaffLv(W.clubs[me],'sc'); if(!lv) return -1; return (rv.sc<FM_NG_SC[lv])===!!rv.real?1:0; }      /* 1 「관심 구단이 있다」 · 0 「들리는 이야기가 없다」 · −1 스카우트 없음 */
+/* 말 한마디 (대화 카드 · 다른 구단 이야기에 대한 대답). 카드마다 협상에 한 번. 결과: good · neutral · bad */
+function fmNgMove(W, me, S, key, now){ if(!S || S.err || S.done) return S; var N=JSON.parse(JSON.stringify(S)), P=N.prof, k=P.k, used=N.used||(N.used={}), ctx=N.ctx||{}, d=W.clubs[me].pl[S.pid], p=fmPlayer(S.pid, d, now, W.world.sn), r=fmRng('ngm|'+S.pid+'|'+S.sn+'|'+S.n+'|'+key+'|'+S.offers.length)(), res='neutral', dm=0, dp=0, cs=0, real=0;
+  var blk=function(e){ N.reply={k:'block', err:e}; return N; };
+  if(key==='call' || key==='soothe'){ if(!S.claim || !S.claim.open) return blk('지금은 할 수 없는 말입니다'); }
+  else if(FM_NG_TALK.indexOf(key)<0) return blk('알 수 없는 말입니다'); else if(used[key]) return blk('이미 한 이야기입니다 — 같은 말은 두 번 통하지 않습니다');
+  if(key==='ult' && !S.lt) return blk('먼저 조건을 제안해야 「마지막 제안」이라고 할 수 있습니다');
+  N.offers.push(['m', key]); N.log.push({me:1, m:key}); N.ins=0; if(FM_NG_TALK.indexOf(key)>=0) used[key]=1;
+  if(key==='praise'){ var b=({amb:.8, tmp:.6, bal:.5, pro:.4, cal:.3, loy:.5}[k]||.5)+(p.age<=23?.2:0)-(p.age>=31?.3:0)-(P.gs>=2?.2:0);
+    if(P.ag) res='agent'; else if(r<b){ res='good'; dm=14; if(!S.shown){ N.shown=true; var t0=S.lt||{sr:S.want, rc:0, bn:0, y:2}, C0=fmNgCalc(W, me, p, t0, now, P); if(!C0.err) N.tell=fmNgLine(C0, P, FM_NG_MU[N.step]); } } else if(r<b+.25) dm=3; else { res='bad'; dm=-8; } }      /* 칭찬이 먹히면 말하지 않던 성격도 금액을 말한다 */
+  else if(key==='loyal'){ if(P.ag){ res='agent'; dp=1; dm=-8; } else if(k==='loy'){ res='good'; cs=1; dm=15; } else if(k==='amb'){ if(r<.15){ res='good'; dm=8; } else { res='bad'; dp=1; dm=-10; } }
+    else if(k==='tmp'){ if(r<.4){ res='good'; dm=10; } else { res='bad'; dp=1; dm=-8; } } else if(r<.45-(P.gs>=2?.2:0)){ res='good'; dm=10; } else dm=2; }
+  else if(key==='vision'){ if(ctx.top){ res='good'; dm=k==='amb'?12:10; if(k==='amb' || k==='pro') cs=1; } else if(ctx.bot){ res='bad'; dp=1; dm=-12; } else dm=k==='amb'?-4:2; }
+  else if(key==='ult'){ var t=S.lt, C=fmNgCalc(W, me, p, t, now, P), ln=fmNgLine(C, P, FM_NG_LA[Math.min(S.step+2, FM_NG_LA.length-1)]);
+    if(!C.err && t.w>=ln-1e-9 && t.bn>=C.comp+C.gr-1e-9){ N.reply={}; return fmNgDeal(N, t, 'grudge', 'ult', C.dn?'dn':(C.up?'up':'')); }
+    N.ins=FM_RS.ult; if(k==='tmp' && !P.ag) return fmNgEnd(N, 'walk', 'ult'); if(k==='amb' && !P.ag) return fmNgEnd(N, 'later', 'ult'); res='bad'; dp=2; dm=-20; }
+  else if(key==='call'){ real=S.claim.real; N.claim.open=0; if(real){ res='bad'; dp=1; dm=-15; P.bump=fmR2((P.bump||0)+.05); } else { res='good'; cs=2; dm=-6; } }
+  else if(key==='soothe'){ real=S.claim.real; N.claim.open=0; res='good'; dm=10; P.bump=fmR2((P.bump||0)+.02); }
+  N.mood=fmClamp(N.mood+dm, 0, 100); N.pat=S.pat-dp; if(cs) N.step=Math.min(N.step+cs, FM_NG_LA.length-1);
+  if(N.pat<=0) return fmNgEnd(N, 'out', 'mv');
+  N.reply={k:'move', mv:key, res:res, real:real}; if(N.tell){ N.reply.ask=N.tell; delete N.tell; } N.log.push({r:N.reply}); return N; }
+function fmNgReplay(W, me, pid, offers, now){ var S=fmNgOpen(W, me, pid, now), i, o; if(S.err) return S; for(i=0;i<(offers||[]).length && !S.done;i++){ o=offers[i]||[]; S=o[0]==='m'?fmNgMove(W, me, S, o[1], now):fmNgOffer(W, me, S, {w:o[0], bn:o[1], sr:o[2], y:o[3], rc:o[4]}, now); if(S.reply.k==='block') return {err:S.reply.err}; } return S; }
 /* 이어 하던 협상(같은 시즌 · 같은 회차)이 있으면 그 제안 목록 */
 function fmNgSaved(W, d){ var g=d&&d.ng; return (g && g.s===W.world.sn && g.n===(d.ngN||0) && Array.isArray(g.o) && g.o.length)?g.o:null; }
-/* 제안 뒤 저장할 것: 이어 가면 제안 목록, 결렬이면 대기(ngX) · 사기 하락 · 회차 +1. 계약 성사는 fmRenew 가 한다 */
-function fmNgPatch(W, me, S, now){ var q={pl:{}}, d=W.clubs[me].pl[S.pid], p=fmPlayer(S.pid, d, now, W.world.sn);
-  if(!S.done) q.pl[S.pid]={ng:{s:S.sn, n:S.n, o:S.offers}};
-  else if(S.done!=='accept') q.pl[S.pid]={ng:null, ngN:S.n+1, ngX:{at:now, m:FM_NG_CD[S.done]||2, k:S.done}, m:Math.max(15, p.mor-(FM_NG_MOR[S.done]||3))};
+/* 제안 · 말 뒤 저장할 것: 이어 가면 제안 목록, 결렬이면 대기(ngX) · 사기 하락 · 회차 +1. 터무니없는 제안 · 결렬은 앙금으로 남는다. 계약 성사는 fmRenew 가 한다 */
+function fmNgPatch(W, me, S, now){ var q={pl:{}}, ib={}, d=W.clubs[me].pl[S.pid], p=fmPlayer(S.pid, d, now, W.world.sn), add=(S.ins||0)+((S.done && S.done!=='accept')?(FM_RS[S.done]||0):0), x=add?fmRsPatch(p, d, fmRsGain(S.pid, add), now, ib, 'n'):{};
+  if(!S.done) q.pl[S.pid]=Object.assign({ng:{s:S.sn, n:S.n, o:S.offers}}, x);
+  else if(S.done!=='accept') q.pl[S.pid]=Object.assign({ng:null, ngN:S.n+1, ngX:{at:now, m:FM_NG_CD[S.done]||2, k:S.done}}, x, {m:Math.max(15, (x.m!=null?x.m:p.mor)-(FM_NG_MOR[S.done]||3))});
   else return [];
-  return [{coll:'fm_club', id:me, patch:q}]; }
+  if(Object.keys(ib).length) q.inbox=ib; return [{coll:'fm_club', id:me, patch:q}]; }
+
+/* ── 반항에 대한 감독의 대응 (v0.43): 면담(하루 한 번) · 공개 경고(시즌에 한 번) — 앙금이 불평 단계 이상일 때 ── */
+function fmRsTalk(W, me, pid, act, now){ var c=W.clubs[me], d=c&&c.pl&&c.pl[pid]; if(!d || !fmPlOk(d)) return {err:'내 선수가 아닙니다'}; var p=fmPlayer(pid, d, now, W.world.sn), rs=fmRsOf(d), st=fmRsStage(rs), k=fmPers(pid)[0], day=fmDay(now), sn=W.world.sn, ib={}, np, msg, v, ok;
+  if(st<1) return {err:p.n+' 선수는 구단에 쌓인 불만이 없습니다'};
+  if(act==='meet'){ if(d.rsD===day) return {err:'오늘은 이미 면담했습니다 — 내일 다시 이야기해 보세요'};
+    var ch=.45+(p.mor-50)/100+({pro:.15, loy:.25, cal:.1, amb:-.1, tmp:-.15}[k]||0)-.1*(st-1); ok=fmRng('rsm|'+pid+'|'+day)()<ch;
+    v=ok?-FM_RS.meet:4; np=fmRsPatch(p, d, v, now, ib, 'm'); np.rsD=day; np.m=Math.round(fmClamp(p.mor+(ok?3:-3), 15, 100));
+    msg=ok?p.n+' 선수가 속마음을 털어놓고 조금 누그러졌습니다':p.n+' 선수와의 면담이 겉돌았습니다 — 「말로만 하시는군요」'; }
+  else if(act==='warn'){ if(d.rsW===sn) return {err:'공개 경고는 한 시즌에 한 번만 할 수 있습니다'};
+    var r=fmRng('rsw|'+pid+'|'+sn)(), dm;
+    if(k==='amb' || k==='tmp'){ ok=r<(k==='amb'?.5:.35); v=ok?-30:(k==='amb'?15:20); dm=ok?-6:(k==='amb'?-10:-12); msg=ok?p.n+' 선수가 공개 경고를 받아들였습니다 — 「제가 지나쳤습니다」':p.n+' 선수가 공개 경고에 정면으로 맞섰습니다 — 「그렇게 나오신다면 저도 생각이 있습니다」 (앙금이 더 쌓였습니다)'; }
+    else if(k==='loy'){ ok=true; v=-25; dm=-10; msg=p.n+' 선수가 공개 경고에 상처받았지만 따르겠다고 했습니다'; }
+    else { ok=true; v=-35; dm=-5; msg=p.n+' 선수가 공개 경고 뒤 잘못을 인정했습니다 — 「다시 프로답게 하겠습니다」'; }
+    np=fmRsPatch(p, d, v, now, ib, 'w'); np.rsW=sn; np.m=Math.round(fmClamp(p.mor+dm, 15, 100)); }
+  else return {err:'알 수 없는 대화입니다'};
+  var q={pl:{}}; q.pl[pid]=np; if(Object.keys(ib).length) q.inbox=ib; return {patches:[{coll:'fm_club', id:me, patch:q}], msg:msg, ok:ok}; }
 
 /* ───────── v0.14 (로직): 전술 프리셋 · 선발 추천 · 마감 알림 ─────────
    1 전술 프리셋: 구단마다 이름 붙인 전술(포메이션 · 지시 · 역할 · 키커 · 선발 · 교체 명단)을 최대 FM_TP_MAX개 저장하고,
