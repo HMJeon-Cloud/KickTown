@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.40.0";
+var FM_VER="0.41.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -163,10 +163,12 @@ var FM_RW_G=[
     ['tour_xp','경험치 (단계마다 × 단계)','XP',5]]],
   ['dr','셔플 드래프트','방 경기가 끝나고 받을 때 (상금은 하루 가장 큰 한 번)',[
     ['dr_1','우승 상금','억',3],['dr_2','준우승 상금','억',1.5],['dr_3','3위 상금','억',0.5],['drx_1','우승 경험치','XP',30],['drx_2','준우승 경험치','XP',20],['drx_3','3위 경험치','XP',12],['drx_4','참가 경험치','XP',8]]],
+  ['pv','맞대결','감독끼리 함께 보며 전술을 주고받는 경기',[
+    ['pv_req','혼자 진행하기 전에 신청해야 하는 횟수','번',5,'공식 경기(리그 · 컵 · 챔스)의 상대가 감독이면 먼저 맞대결을 신청합니다. 이만큼 신청해도 성사되지 않으면(거절 · 1분 동안 수락 없음) 예전처럼 혼자 진행할 수 있습니다. 0이면 신청 없이 바로 혼자 진행할 수 있습니다'],['pv_sec','맞대결에서 경기 1분에 걸리는 시간','초',0.6,'맞대결은 이 빠르기 하나로만 진행합니다(혼자 볼 때의 ×1 과 같은 0.6초). 늘리면 서로 전술을 보고 대응할 시간이 길어집니다']]],
   ['ach','업적 · 구단','',[
     ['ach_m','업적 상금 배율','배',1,'업적마다 정해진 상금에 곱함 (올리면 새로 달성하는 업적부터)'],['ach_x','업적 경험치 배율','배',1],
     ['bud0','새 구단 시작 자금','억',80,'새로 창단하는 구단 · 새 리그부터']]]];
-var FM_RW_U={'억':[0,500,.1], 'XP':[0,1000,1], '경기':[0,50,1], '배':[0,5,.1]};
+var FM_RW_U={'억':[0,500,.1], 'XP':[0,1000,1], '경기':[0,50,1], '배':[0,5,.1], '번':[0,20,1], '초':[0.4,3,.1]};
 var FM_RW_D={}; FM_RW_G.forEach(function(g){ g[3].forEach(function(it){ FM_RW_D[it[0]]={k:it[0], g:g[0], n:it[1], u:it[2], def:it[3], note:it[4]||''}; }); });
 var FMR={}; for(var _rk in FM_RW_D) FMR[_rk]=FM_RW_D[_rk].def;
 function fmRwOk(k, v){ var d=FM_RW_D[k]; if(!d || typeof v!=='number' || !isFinite(v)) return false; var u=FM_RW_U[d.u]; return v>=u[0] && v<=u[1]; }
@@ -451,11 +453,12 @@ function fmTalk(M, si, kind){ var S=M.T[si]; if(S.talked || !FM_TALK[kind]) retu
   var txt=S.name+' 감독, 하프타임에 “'+FM_TALK[kind][1]+'” — '+(dm>=8?'선수들의 눈빛이 달라졌습니다':(dm>=3?'선수들이 고개를 끄덕입니다':(dm>=0?'분위기가 차분해졌습니다':'분위기가 가라앉았습니다'))); fmEv(M,{t:'talk',s:si,txt:txt,hl:0}); return {d:dm, good:good, txt:txt}; }
 /* 터치라인 지시: 10분 동안 한쪽을 끌어올리는 대신 다른 쪽을 내준다 (한 경기 3번, 사이 간격 12분) */
 var FM_SHOUT={push:['밀어붙여!',{a:.09,d:-.07}], hold:['지켜!',{d:.09,a:-.09}], focus:['집중!',{c:.06}]};
-function fmShoutLeft(M, si){ var S=M.T[si]; return {n:3-(S.shN||0), wait:Math.max(0,(S.shAt||-99)+12-M.min)}; }
+function fmShoutLeft(M, si){ var S=M.T[si]; return {n:3-(S.shN||0), wait:Math.max(0,(S.shAt==null?-99:S.shAt)+12-M.min)}; }      /* v0.41: 0분(킥오프 전)에 외친 것도 간격을 센다 */
 function fmShout(M, si, kind){ var S=M.T[si], sh=FM_SHOUT[kind], L=fmShoutLeft(M,si); if(!sh || M.done || L.n<=0 || L.wait>0) return null; S.shN=(S.shN||0)+1; S.shAt=M.min; S.bx=Object.assign({until:M.min+10}, sh[1]);
   if(kind==='focus') S.on.forEach(function(x){ if(x) x.cond=Math.max(5,x.cond-1.5); }); fmRate(S); fmEv(M,{t:'shout',s:si,txt:S.name+' 벤치에서 “'+sh[0]+'” 지시가 나옵니다',hl:0}); return S.bx; }
 function fmAiCoach(M, si){ var S=M.T[si], m=M.min, d=M.score[si]-M.score[1-si];
   if((m===46||m===60||m===68||m===76||m===84||m===100) && S.subs<5){ var n=m===46?1:2; for(var k=0;k<n && S.subs<5;k++){ var worst=null, ws=0; S.on.forEach(function(x){ if(!x||x.pos==='GK') return; var s=(82-x.cond)*.7+(m>=60?(6.5-x.rt)*8:0)+(x.yc&&m>=60?3:0)+(m>=76?3:0); if(s>ws){ ws=s; worst=x; } }); if(!worst||ws<6) break; var b=fmBestSub(S,worst); if(!b) break; fmSubDo(M,si,worst,b); } }
+  if(S.auto==='sub') return;      /* v0.41 맞대결: 코치는 지친 선수 교체만 — 멘탈리티는 감독이 직접 */
   /* v0.18 점수 · 시간에 따른 운영: 지고 있으면 60분부터 올리고 75분엔 총공세, 이기고 있으면 막판에 잠근다. 두 골 넘게 앞서면 일찍 내려선다 */
   var ch=false, t=S.tac; if(m===60 && d<0 && t.ment<4){ t.ment++; ch=true; } if(m===75 && d<0){ if(t.ment<4){ t.ment=4; ch=true; } if(t.press<2){ t.press=2; ch=true; } } if(m===70 && d>=2 && t.ment>1){ t.ment--; ch=true; } if(m===82 && d===1 && t.ment>1){ t.ment=1; if(t.line>0) t.line--; ch=true; } if(m===88 && d>=1 && t.ment>0){ t.ment=0; ch=true; } if(ch) fmRate(S); }
 function fmPens(M){ var r=M.rng, sc=[0,0], k=0, ord=[0,1].map(function(si){ return M.T[si].on.filter(function(x){ return x; }).sort(function(a,b){ return fmAv(b.p.a,'fin','cmp','set')-fmAv(a.p.a,'fin','cmp','set'); }); });
