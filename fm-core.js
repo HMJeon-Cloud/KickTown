@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.45.0";
+var FM_VER="0.46.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -668,14 +668,19 @@ function fmLxOf(W, cid, S, now){ var c=W.clubs[cid], old=(c&&c.lx)||{}, on=S.on.
   return {f:nm, xi:xi, h:(old.h||[]).concat([nm]).slice(-5), st:[t.ment, t.press, t.line, t.tempo, t.pass, t.width], t:now}; }
 /* ── 자동 진행: AI끼리 경기 · 마감 지난 경기 · 경매 정산 ── */
 function fmHuman(W, cid){ var c=W.clubs[cid]; return !!(c && !c.ai); }
-function fmAutoSim(W, now, limit){ var w=W.world, fx=fmFixtures(W), maxR=-1, res={r:{}}, n=0, late=now>(w.sAt||0)+(w.set.days||21)*86400000, extra=[];
+/* v0.46 밀린 경기를 한 번에 여러 개 자동으로 치를 때: 앞 경기의 구단 패치(선수 기록 · 컨디션 · 부상 · 사기)를 바로 W 에 반영해 다음 경기가 이어받게 한다.
+   전에는 모든 경기가 같은 옛 상태에서 계산돼 시즌 기록(출전 · 골)이 마지막 경기 몫만 남았다. 돌려주는 패치는 그대로라 호출한 쪽이 한 번 더 합쳐도 결과가 같다 */
+/* v0.46 한 번에 감독 구단 경기를 여러 개 자동 진행하면 두 번째 경기가 첫 경기 전 상태(출전 · 기록 · 체력)로 계산돼 앞 경기 기록이 덮였다.
+   복사본 세계에 앞 경기 결과를 반영해 다음 경기를 계산한다 (원래 세계 · 구단 문서는 건드리지 않음) */
+function fmAsKeep(W, p){ if(p && p.coll==='fm_club' && W.clubs[p.id] && p.patch) W.clubs[p.id]=fmMerge(JSON.parse(JSON.stringify(W.clubs[p.id])), JSON.parse(JSON.stringify(p.patch))); }
+function fmAutoSim(W, now, limit){ W=Object.assign({}, W); W.clubs=Object.assign({}, W.clubs); var w=W.world, fx=fmFixtures(W), maxR=-1, res={r:{}}, n=0, late=now>(w.sAt||0)+(w.set.days||21)*86400000, extra=[];
   fx.forEach(function(f){ if(fmRes(W,f.fid) && (fmHuman(W,f.h)||fmHuman(W,f.a)) && f.r>maxR) maxR=f.r; });
   if(!fmLg(W).some(function(c){ return fmHuman(W,c); })) return [];      /* 감독이 한 명도 없으면 아무것도 진행하지 않는다 (v0.10: 새 리그를 만들자마자 AI끼리 컵을 끝내 버리던 문제) */
-  fx.forEach(function(f){ if(n>=(limit||40) || fmRes(W,f.fid)) return; var hu=fmHuman(W,f.h)||fmHuman(W,f.a); if((!hu && f.r<=maxR) || late){ var M=fmPlay(W,f.fid,f.h,f.a,now,false); if(hu){ fmCommit(W,M,'L',f.fid,'auto',now).forEach(function(p){ if(p.coll==='fm_res') res.r[f.fid]=p.patch.r[f.fid]; else extra.push(p); }); } else res.r[f.fid]=fmResOf(M,f.fid,now,'ai'); n++; } });
-  fmCup(W).forEach(function(rd){ rd.forEach(function(t){ if(t.bye||t.res||!t.h||!t.a||n>=(limit||40)) return; var hu=fmHuman(W,t.h)||fmHuman(W,t.a); if(!hu||late){ var M=fmPlay(W,t.fid,t.h,t.a,now,true); if(hu){ fmCommit(W,M,'C',t.fid,'auto',now).forEach(function(p){ if(p.coll==='fm_res') res.r[t.fid]=p.patch.r[t.fid]; else extra.push(p); }); } else res.r[t.fid]=fmResOf(M,t.fid,now,'ai'); n++; } }); });
+  fx.forEach(function(f){ if(n>=(limit||40) || fmRes(W,f.fid)) return; var hu=fmHuman(W,f.h)||fmHuman(W,f.a); if((!hu && f.r<=maxR) || late){ var M=fmPlay(W,f.fid,f.h,f.a,now,false); if(hu){ fmCommit(W,M,'L',f.fid,'auto',now).forEach(function(p){ if(p.coll==='fm_res') res.r[f.fid]=p.patch.r[f.fid]; else { extra.push(p); fmAsKeep(W, p); } }); } else res.r[f.fid]=fmResOf(M,f.fid,now,'ai'); n++; } });
+  fmCup(W).forEach(function(rd){ rd.forEach(function(t){ if(t.bye||t.res||!t.h||!t.a||n>=(limit||40)) return; var hu=fmHuman(W,t.h)||fmHuman(W,t.a); if(!hu||late){ var M=fmPlay(W,t.fid,t.h,t.a,now,true); if(hu){ fmCommit(W,M,'C',t.fid,'auto',now).forEach(function(p){ if(p.coll==='fm_res') res.r[t.fid]=p.patch.r[t.fid]; else { extra.push(p); fmAsKeep(W, p); } }); } else res.r[t.fid]=fmResOf(M,t.fid,now,'ai'); n++; } }); });
   if(fmCLOn(W)){ var C=fmCL(W), el=now-(w.sAt||0), dayMs=86400000*(w.set.days||21)/21, maxE=-1; C.lp.forEach(function(f){ if(fmRes(W,f.fid) && (fmHuman(W,f.h)||fmHuman(W,f.a)) && f.r>maxE) maxE=f.r; });
     C.all.forEach(function(f){ if(n>=(limit||40) || f.res || !f.ready) return; var hu=fmHuman(W,f.h)||fmHuman(W,f.a), over=late || el>FM_CL_DAYS[f.st]*dayMs;
-      if(over || (!hu && (f.st!=='LP' || f.r<=maxE))){ var M=fmPlayE(W,f,now); if(hu){ fmCommit(W,M,'E',f.fid,'auto',now).forEach(function(p){ if(p.coll==='fm_res') res.r[f.fid]=p.patch.r[f.fid]; else extra.push(p); }); } else res.r[f.fid]=fmResOf(M,f.fid,now,'ai'); n++; } }); }
+      if(over || (!hu && (f.st!=='LP' || f.r<=maxE))){ var M=fmPlayE(W,f,now); if(hu){ fmCommit(W,M,'E',f.fid,'auto',now).forEach(function(p){ if(p.coll==='fm_res') res.r[f.fid]=p.patch.r[f.fid]; else { extra.push(p); fmAsKeep(W, p); } }); } else res.r[f.fid]=fmResOf(M,f.fid,now,'ai'); n++; } }); }
   return n?[{coll:'fm_res', id:'s'+w.sn, patch:res}].concat(extra):[]; }
 function fmAuctions(W, activeOnly){ var au=(W.market&&W.market.au)||{}, out=[]; for(var k in au){ var x=au[k]; if(!x||!x.pid) continue; if(activeOnly && x.done) continue; var top=null, bb={}; for(var c in (x.b||{})){ var b=x.b[c]; if(!b) continue; bb[c]=b; if(!top || b[0]>top.amt || (b[0]===top.amt && b[1]<top.at)) top={cid:c, amt:b[0], at:b[1]}; } out.push({key:k, pid:x.pid, sel:x.sel||'', min:x.min, st:x.st, end:x.end, b:bb, top:top, done:!!x.done, win:x.win||'', so:+x.so||0}); } return out; }
 function fmAuctionOf(W, pid){ return fmAuctions(W,true).filter(function(a){ return a.pid===pid; })[0]||null; }
@@ -3305,6 +3310,26 @@ function fmBkState(W, cid, now){ var c=W.clubs[cid]; if(!c || c.ai) return null;
   var _tc=fmTradeCheck; fmTradeCheck=function(W, t, now){ var e=_tc.apply(this, arguments); if(e) return e; if((t.get||[]).some(function(id){ return fmBkBan(W, t.from, id); }) || (t.give||[]).some(function(id){ return fmBkBan(W, t.to, id); })) return '이번 시즌에 파산으로 강제 판매된 선수는 그 구단이 다시 데려올 수 없습니다'; return e; };
 })();
 
+/* ───────── 난이도 (v0.46): AI 구단 시즌 보강 ─────────
+   실제 리그 점검(시즌 5): 감독 구단 주전 14명 평균 능력 91~95, AI 구단 84~87 → 1위 감독 구단이 AI 구단에게 93% 승리(38경기 36승).
+   AI 구단의 주간 강화(fmEnAi)는 실제 주(週)에 묶여 있어, 며칠이면 끝나는 시즌 속도를 못 따라갔다(5시즌 동안 대부분 강화 0).
+   그래서 시즌마다 한 번, 가장 강한 감독 구단보다 FM_AIB_GAP 낮은 전력까지 AI 구단 주전을 강화한다(실패 없음 · 선수마다 시즌당 FM_AIB_PER 단계 · 구단마다 FM_AIB_N 단계까지).
+   강화 단계는 선수 강화와 같은 규칙(최대 +FM_EN_MAX)이라 AI 구단도 끝없이 세지지 않는다. 숨은 보정이 아니라 선수 능력치 자체가 오르고, 가이드 · 소식에 알린다.
+   같은 자료면 늘 같은 결과(무작위 없음) — 기기 · 서버가 함께 돌아도 같은 값을 쓴다. 시즌마다 world.aib = 시즌 번호로 한 번만 */
+var FM_AIB_GAP=5, FM_AIB_N=28, FM_AIB_PER=2;
+function fmAiBoost(W, now){ var w=W&&W.world; if(!w || !w.clubs || w.aib===w.sn) return []; var lg=fmLg(W), hu=lg.filter(function(c){ return fmHuman(W,c); }); if(!hu.length) return [];
+  var top=Math.max.apply(null, hu.map(function(c){ return fmStrength(W,c,now); })), tgt=top-FM_AIB_GAP, out=[], tot=0, nc=0;
+  lg.forEach(function(cid){ var c=W.clubs[cid]; if(!c || !c.ai || c.virt) return; var fix=(typeof fmEnFixClub==='function'?fmEnFixClub(W, cid):null)||{}, sq=fmSquad(W,cid,now).filter(function(p){ return !p.d.loan; }).sort(function(a,b){ return b.ca-a.ca || (a.id<b.id?-1:1); }).slice(0,14);
+    if(!sq.length) return; var st={}, cur=function(){ var a=sq.map(function(p){ return st[p.id].ca; }).sort(function(x,y){ return y-x; }); return a.reduce(function(s,v){ return s+v; },0)/a.length; };
+    sq.forEach(function(p){ var a0=(fix[p.id] && fix[p.id].a)||p.d.a; st[p.id]={g:fmEnOf(p.d), a:a0.slice(), up:0, ca:fmCA(Object.assign({}, p, {a:a0}))}; });
+    var pl={}, n=0;
+    while(n<FM_AIB_N && cur()<tgt){ var T=sq.filter(function(p){ var s=st[p.id]; return s.g<FM_EN_MAX && s.up<FM_AIB_PER; }).sort(function(a,b){ return st[a.id].g-st[b.id].g || st[b.id].ca-st[a.id].ca || (a.id<b.id?-1:1); })[0]; if(!T) break;
+      var s=st[T.id]; s.a=fmEnUp(s.a, s.g); s.g++; s.up++; s.ca=fmCA(Object.assign({}, T, {a:s.a})); pl[T.id]=Object.assign(pl[T.id]||{}, fix[T.id]||{}, {a:s.a, en:s.g, ef:0, ev:2}); n++; }
+    if(n){ out.push({coll:'fm_club', id:cid, patch:{pl:pl}}); tot+=n; nc++; } });
+  var wp={aib:w.sn}; out.unshift({coll:'fm_world', id:'main', patch:wp});
+  if(tot) hu.forEach(function(cid){ var p={inbox:{}}; p.inbox['maib'+w.sn]={t:now+11, k:'season', x:'시즌 '+w.sn+' AI 구단 보강 — AI 구단 '+nc+'곳이 주전을 강화했습니다(모두 '+tot+'단계). AI 구단은 시즌마다 가장 강한 감독 구단보다 전력 '+FM_AIB_GAP+' 낮은 데까지 따라옵니다.'};      /* 열쇠를 고정해 여러 기기가 함께 돌아도 한 통 */ out.push({coll:'fm_club', id:cid, patch:p}); });
+  return out; }
+
 /* ───────── 서버 정산 (v0.12 · Supabase Edge Function kt-fm-tick 이 fm-core.js 로 불러 씀) ─────────
    기기가 아무도 앱을 열지 않아도 5분마다: 경매 마감 · AI 구단 구매 · 분할금 · 밀린 경기(코치) · 슈퍼컵 · 컵 추첨 소식.
    기기에서 하던 것과 같은 함수 · 같은 시드라 둘이 함께 돌아도 결과가 같다(먼저 한 쪽이 처리하면 다른 쪽은 할 일이 없음).
@@ -3335,6 +3360,7 @@ function fmServerTick(rows, now){ var W=fmTickBuild(rows), out=[], did=[]; if(!W
   step('경매 마감', function(){ return fmSettle(W, now); });
   step('AI 구단 구매', function(){ return typeof fmAiBuys==='function'?fmAiBuys(W, now):[]; });
   step('AI 구단 영입', function(){ return typeof fmAiShop==='function'?fmAiShop(W, now):[]; });      /* v0.18 */
+  step('AI 구단 시즌 보강', function(){ return typeof fmAiBoost==='function'?fmAiBoost(W, now):[]; });      /* v0.46 */
   step('주간 베스트 11 · AI 강화', function(){ return typeof fmWeekly27==='function'?fmWeekly27(W, now):[]; });      /* v0.27 */
   step('승부 예측 정산', function(){ return typeof fmPdSettle==='function'?fmPdSettle(W, now):[]; });
   step('내기 · 라이벌전 정산', function(){ return typeof fmBetSettle==='function'?fmBetSettle(W, now):[]; });
