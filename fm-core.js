@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.50.1";
+var FM_VER="0.50.3";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -46,14 +46,17 @@ var FM_AGE_STEP=2;
 function fmAgeYr(sn){ return Math.floor((Math.max(1, sn||1)-1)/FM_AGE_STEP); }
 function fmAgeUp(sn){ return fmAgeYr(sn)>fmAgeYr(sn-1); }      /* 시즌 sn 으로 넘어올 때 한 살 먹는가 */
 function fmAge(p, sn){ return FM_YEAR+fmAgeYr(sn)-p.by; }
-function fmGenAttrs(pos, ca, traits, seed, age){
-  var W=FM_W[pos], r=fmRng('at'+seed), T=fmCaTo20(ca), a=[], i, k;
-  for(i=0;i<33;i++){ var w=W[i]; a[i]= w? T+(w-3)*1.2+r.g()*1.2 : (i>=27? 1+r()*2.5 : (pos==='GK'? 2+r()*5 : T-6.5+r.g()*1.6)); }
+/* v0.50.3 능력치 만들기: 만들 때의 100(=20) 제한을 없애고 장단점을 뚜렷하게 — 주력 능력치 간격 1.2 → FM_GEN_SP. 종합(포지션 가중 평균)은 그대로.
+   ver 1 = 예전 방식(다시 계산할 때 「처음 모양」을 빼는 데만 쓴다) · FM_AGV = 지금 방식 번호(선수 기록 d.agv) */
+var FM_GEN_SP=1.6, FM_AGV=2;
+function fmGenAttrs(pos, ca, traits, seed, age, ver){
+  var W=FM_W[pos], r=fmRng('at'+seed), T=fmCaTo20(ca), a=[], i, k, old=ver===1, sp=old?1.2:FM_GEN_SP, hi=old?20:1e9;
+  for(i=0;i<33;i++){ var w=W[i]; a[i]= w? T+(w-3)*sp+r.g()*1.2 : (i>=27? 1+r()*2.5 : (pos==='GK'? 2+r()*5 : T-6.5+r.g()*1.6)); }
   (traits||[]).forEach(function(t){ var m=FM_TR[t]; if(m) for(k in m){ if(W[FM_AI[k]] || FM_AI[k]<27) a[FM_AI[k]]+=m[k]; } });
   if(age<=21){ [12,13,15,16,20].forEach(function(j){ a[j]-=(22-age)*0.45; }); [21,22,26].forEach(function(j){ a[j]+=.5; }); }
   if(age>=31){ [21,22,23,26].forEach(function(j){ a[j]-=(age-30)*0.5; }); [12,13,15,16,20].forEach(function(j){ a[j]+=Math.min(2,(age-30)*0.4); }); }
-  for(var it=0;it<3;it++){ var s=0, ws=0; for(i=0;i<33;i++) if(W[i]){ s+=W[i]*fmClamp(a[i],1,20); ws+=W[i]; } var d=T-s/ws; for(i=0;i<33;i++) if(W[i]) a[i]+=d; }
-  return a.map(function(v){ return fmR1(fmClamp(v,1,20)); });
+  for(var it=0;it<3;it++){ var s=0, ws=0; for(i=0;i<33;i++) if(W[i]){ s+=W[i]*fmClamp(a[i],1,hi); ws+=W[i]; } var d=T-s/ws; for(i=0;i<33;i++) if(W[i]) a[i]+=d; }
+  return a.map(function(v){ return fmR1(fmClamp(v,1,hi)); });
 }
 
 /* 선수 기본 정보: 실존 팩 + 가상 유망주 */
@@ -88,7 +91,7 @@ function fmRegenBase(id, wseed){ var fm=/^f(\d+)_(\d+)_(\d+)$/.exec(id); if(fm) 
 var FM_WSEED='0';
 function fmBase(id){ return FM_BASE[id] || (FM_BASE[id]=fmRegenBase(id, FM_WSEED)); }
 /* 구단이 가진 선수 상태(d) → 화면·엔진에서 쓰는 선수 객체 */
-function fmNewDyn(id, now){ var b=fmBase(id); return {a:fmGenAttrs(b.pos[0], b.ca, b.tr, id, FM_YEAR-(b.by0!=null?b.by0:b.by)), c:[100,now||0], m:70, inj:0, sus:0, tr:'auto', st:{}}; }
+function fmNewDyn(id, now){ var b=fmBase(id); return {a:fmGenAttrs(b.pos[0], b.ca, b.tr, id, FM_YEAR-(b.by0!=null?b.by0:b.by)), agv:FM_AGV, c:[100,now||0], m:70, inj:0, sus:0, tr:'auto', st:{}}; }
 function fmCond(d, now, rm){ var c=d.c||[100,0]; return fmClamp(c[0]+Math.max(0,(now-c[1])/3600000)*FM_REC*(rm||1),0,100); }
 var FM_REC=3.2;   /* 시간당 컨디션 회복 */
 /* 자유계약 선수도 나이를 먹는다 (v0.12 · 0.18.1 두 시즌에 한 살): 한 살 먹는 시즌마다, 소속이 없어도 FM_VET(33)세부터 신체 능력이, FM_VET_TECH(35)세부터 기술이 떨어진다 (구단 선수의 시즌 넘김과 같은 규칙 · 시드 고정) */
@@ -2469,10 +2472,10 @@ function fmDueAlerts(W, now){ var w=W.world; if(!w || !w.clubs) return []; var s
    실제로 함께 큰 성공을 거둔 선수들이 같은 팀에서 함께 선발로 나오면, 그 경기 동안 함께 나온 선수마다 「자기 특성 능력치」 4가지가 오른다(카드 100점 눈금).
    · 파트너 p (듀오 · 트리오): 모두 선발이면 +FM_PT_B.p        · 라인 l (그 시즌의 수비 · 중원 · 공격): FM_PT_MIN 명 이상 선발이면 +FM_PT_B.l
    · 스쿼드 t (트레블 · 챔스 · 월드컵 · 유로 · 리그 우승 · 2002 4강 신화 …): 3 · 5 · 7명 이상 선발이면 +1 · +2 · +3 (FM_PT_T)
-   겹치면 모두 더한다(한 선수가 여러 조합). 한 능력치에 더해지는 조합 몫의 합은 최대 FM_PT_MAX. 능력치 한도는 없다 — 팀 케미처럼 맨 마지막에 그대로 얹혀 100을 넘는다(v15 fmChemAllOn).
+   겹치면 모두 더한다(한 선수가 여러 조합). 한 능력치에 더해지는 조합 몫은 모두 더한다(0.50.2 — 예전 최대 +10). 능력치 한도는 없다 — 팀 케미처럼 맨 마지막에 그대로 얹혀 100을 넘는다(v15 fmChemAllOn).
    특성 능력치(fmPtAt) = 선수의 특성(스피드 · 골 결정력 · 패스 마스터 …)이 올리는 능력치를 큰 순서로 4가지 — 선수마다 다르다(부스케츠: 위치 선정 · 예측력 · 패스 · 판단력).
    모든 구단(감독 · AI · 해외)에 똑같이. 이름은 선수 팩 이름과 같아야 한다(test/v49.js 가 확인) — 팩에 없는 선수는 빼고, 남은 인원이 조건보다 적으면 그 조합은 쓰지 않는다 */
-var FM_PT_B={p:3, l:2}, FM_PT_T=[[7,3],[5,2],[3,1]], FM_PT_MAX=10, FM_PT_MIN=3, FM_PT_ALL=0.2;      /* v0.49.1 절반으로: 파트너 +3 · 라인 +2 · 스쿼드 +1/+2/+3 · 합 최대 +10 (0.49.0: +6 · +4 · +2/+4/+6 · 최대 +20) */      /* FM_PT_ALL: 카드 점수 1 = 세부 능력치 +0.2 (팀 케미 FM_CHEM_ALL 과 같은 눈금) */
+var FM_PT_B={p:3, l:2}, FM_PT_T=[[7,3],[5,2],[3,1]], FM_PT_MIN=3, FM_PT_ALL=0.2;      /* v0.49.1 절반으로: 파트너 +3 · 라인 +2 · 스쿼드 +1/+2/+3 · 합 최대 +10 (0.49.0: +6 · +4 · +2/+4/+6 · 최대 +20) */      /* FM_PT_ALL: 카드 점수 1 = 세부 능력치 +0.2 (팀 케미 FM_CHEM_ALL 과 같은 눈금) */
 var FM_PT_KR={p:'파트너', l:'라인', t:'스쿼드'};
 var FM_PT=[
   /* 파트너 — 듀오 · 트리오 (모두 선발) */
@@ -2607,7 +2610,7 @@ function fmPtAt(id){ if(FM_PT_AT[id]) return FM_PT_AT[id]; var b=fmBase(id); if(
 /* 경기용 선발 목록(엔진 fmSide 의 on)에 조합 효과를 정한다: x.pt={c:[{i,v,n}], add:{능력치:카드 점수}} — 능력치에 얹는 것은 fmChemAllOn(맨 마지막 · 한도 없음) */
 function fmPtOn(on){ var ids={}, done={}, n=0; on.forEach(function(x){ if(x){ ids[x.id]=x; x.pt=null; } });
   on.forEach(function(x){ if(!x) return; fmPtOf(x.id).forEach(function(c){ if(done[c.i]) return; done[c.i]=1; var here=c.ids.filter(function(id){ return ids[id]; }), v=fmPtVal(c, here.length); if(!v) return;
-    here.forEach(function(id){ var y=ids[id], P=y.pt||(y.pt={c:[], add:{}}); P.c.push({i:c.i, v:v, n:here.length}); fmPtAt(id).forEach(function(k){ P.add[k]=Math.min(FM_PT_MAX, (P.add[k]||0)+v); }); }); }); });
+    here.forEach(function(id){ var y=ids[id], P=y.pt||(y.pt={c:[], add:{}}); P.c.push({i:c.i, v:v, n:here.length}); fmPtAt(id).forEach(function(k){ P.add[k]=(P.add[k]||0)+v;      /* v0.50.2 합 한도 없음 */ }); }); }); });
   on.forEach(function(x){ if(x && x.pt) n++; }); return n; }
 /* 한 구단의 조합 현황(화면용): 선수단에 2명 이상 모인 조합 [{c, sq:[선수단 인원], xi:[선발 인원], v:지금 몫, max:모두 선발이면 몫, need:다음 단계 인원}] — 발동 중 · 큰 순 */
 function fmPtClub(W, cid, xi, now){ var sq=fmSquad(W, cid, now), has={}, inXi={}, seen={}, out=[]; sq.forEach(function(p){ has[p.id]=1; }); (xi||[]).forEach(function(id){ if(id) inXi[id]=1; });
@@ -2689,12 +2692,14 @@ function fmChemFor(id, cnt){ var b=fmChemB(id); if(!b) return null; var pos=b.po
 function fmChemOn(on, o){ FM_CHEM_NALL=(o && typeof o.cid==='string' && o.cid.indexOf('N:')===0)?1:0; var cnt=fmChemCount(on.map(function(x){ return x && x.id; })), n=0, et=fmEnChemOn(on);
   on.forEach(function(x){ if(!x) return; var c=fmChemFor(x.id, cnt); if(et){ c=c||{nat:null, club:null, clubs:[], add:{}, all:0}; c.en=et; c.all+=et; } if(!c) return; x.chem=c; n++; }); FM_CHEM_NALL=0;      /* 누가 무엇을 받는지만 정한다 — 능력치에 얹는 것은 fmChemAllOn(다른 효과가 붙은 뒤 마지막) */
   return n; }
-/* v0.47 강화 케미: 선발 11명이 모두 +1 이상이면 11명 모두의 전체(모든 능력치 · 종합) +1, 모두 +5 이상 +2, 모두 +8 이상 +3 — 팀 케미와 함께 더한다(경기 동안 · 선발만) */
-var FM_EN_CHEM=[[8,3],[5,2],[1,1]];
+/* v0.47 강화 케미: 선발 11명이 모두 +3 이상(0.50.2, 예전 +1)이면 11명 모두의 전체(모든 능력치 · 종합) +1, 모두 +5 이상 +2, 모두 +8 이상 +3 — 팀 케미와 함께 더한다(경기 동안 · 선발만) */
+var FM_EN_CHEM=[[8,3],[5,2],[3,1]];
+/* 화면 · 도움말 글: 「+3 이상 +1 · +5 이상 +2 · +8 이상 +3」 (sep 사이) */
+function fmEnChemTxt(sep){ return FM_EN_CHEM.slice().reverse().map(function(t){ return '+'+t[0]+' 이상 +'+t[1]; }).join(sep||' · '); }
 function fmEnChemT(lv){ if(!lv || lv.length<11) return 0; var m=Math.min.apply(null, lv); for(var i=0;i<FM_EN_CHEM.length;i++) if(m>=FM_EN_CHEM[i][0]) return FM_EN_CHEM[i][1]; return 0; }
 function fmEnChemLv(c, ids){ return (ids||[]).filter(Boolean).map(function(id){ var d=c&&c.pl&&c.pl[id]; return (d && typeof fmEnOf==='function')?fmEnOf(d):0; }); }      /* 구단 선수 자료로 (화면용) */
 function fmEnChemOn(on){ var L=on.filter(Boolean); if(L.length<11 || typeof fmEnOf!=='function') return 0; return fmEnChemT(L.map(function(x){ return fmEnOf(x.p && x.p.d); })); }
-/* 다음 단계까지: {t 지금 단계, need 다음 단계 기준(+1 · +5 · +8 또는 0), short 기준에 못 미친 선발 수} */
+/* 다음 단계까지: {t 지금 단계, need 다음 단계 기준(+3 · +5 · +8 또는 0), short 기준에 못 미친 선발 수} */
 function fmEnChemSt(lv){ var t=fmEnChemT(lv), nx=0, i; for(i=FM_EN_CHEM.length-1;i>=0;i--) if(FM_EN_CHEM[i][1]>t){ nx=FM_EN_CHEM[i][0]; break; } return {t:t, need:nx, short:nx?(lv||[]).filter(function(g){ return g<nx; }).length+Math.max(0, 11-(lv||[]).length):0}; }
 /* 케미를 능력치에 얹는다(v0.38 전체 · v0.39 특성도 같은 눈금): 모든 능력치에 케미 숫자만큼, 특성 능력치에는 그 단계만큼 더 — 카드 점수 1 = 세부 능력치 +FM_CHEM_ALL.
    한도 위로도 얹는다. 다른 효과(인폼 · 파트너 · 주발 · 키)가 한도까지 붙은 「뒤」 맨 마지막에 얹어야(엔진 fmSide) 그 효과들이 한도에 막혀 줄지 않고, 숫자만큼 정확히 오른다 */
@@ -2773,6 +2778,20 @@ function fmExpandAI(W, me, n, now){ if(fmAdmin(W)!==me) return {err:'관리자�
    0.18.0 에서 리그 확장으로 만든 구단은 선수가 처음부터 0.18.0 규칙으로 만들어졌는데도 복구가 한 번 더 들어갔다(0.18.0 의 실수) — 그만큼 도로 뺀다.
      0.18.0 이 처음 돈 때(T1) = 감독 구단 소식 magf1 의 시각. 그 뒤에 생긴 확장 구단(exp · at > T1)이 여기에 해당. 0.18.1 부터는 만들 때 agf 를 찍는다.
    구단 문서마다 한 번(agf=FM_AGF). 능력치는 1~20. 감독 구단에는 소식 한 줄 */
+/* v0.50.3 능력치 다시 계산: 만들 때의 100 제한을 없애고 장단점을 뚜렷하게 바꾼 방식(fmGenAttrs)을 이미 리그에 있는 모든 선수(감독 · AI · 해외 구단)에.
+   그동안 쌓인 변화(성장 · 훈련 · 특성 · 나이 · 예전 맞춤)는 그대로 두고 「처음 만들 때의 모양」만 바꾼다: 새 a = 지금 a + (새 방식 − 예전 방식) → 종합(가중 평균)은 그대로.
+   선수마다 agv 표시 — 이미 새 방식인 선수(새로 만든 선수 포함)는 건드리지 않아 두 번 바뀌지 않는다. 재미로 선수는 팀 앱 능력이 불러와진 뒤에만(그 전엔 다음에). */
+function fmAgvA(pid, a){ var b=fmBase(pid); if(!b || !b.pos || !a) return null; var pos=b.pos[0], W=FM_W[pos], age=FM_YEAR-(b.by0!=null?b.by0:b.by), o=fmGenAttrs(pos, b.ca, b.tr, pid, age, 1), nw=fmGenAttrs(pos, b.ca, b.tr, pid, age),
+    k=(fmCaAt(o, pos)-fmCaAt(nw, pos))*0.2;      /* 두 방식의 반올림 차이까지 맞춰 주 포지션 종합이 똑같게 */
+  return a.map(function(v, i){ return Math.max(1, Math.round(((+v||0)+(nw[i]-o[i])+(W[i]?k:0))*100)/100); }); }
+function fmAgvMig(W, now){ var out=[];
+  for(var cid in W.clubs){ var c=W.clubs[cid]; if(!c || !c.pl) continue; var pl={}, n=0;
+    for(var pid in c.pl){ var d=c.pl[pid]; if(!d || !d.a || (+d.agv||0)>=FM_AGV) continue; if(pid.charAt(0)==='h' && !(FM_BASE[pid] && FM_BASE[pid].hp)) continue;
+      var a=fmAgvA(pid, d.a); if(!a) continue; pl[pid]={a:a, agv:FM_AGV}; n++; }
+    if(!n) continue; var p={pl:pl};
+    if(!c.ai && !c.virt && c.mgr && !(c.inbox && c.inbox.agv2) && typeof fmMsg==='function'){ var ib=fmMsg(now, 'squad', '선수 능력치 기준이 바뀌었습니다 — 만들 때의 100 제한을 없애고 장점 · 단점이 더 뚜렷해졌습니다(강점은 100을 넘고 약점은 조금 낮아짐). 종합은 그대로이고, 성장 · 훈련 · 특성으로 오른 몫도 그대로입니다.'), k0=Object.keys(ib)[0]; p.inbox={agv2:ib[k0]}; }
+    out.push({coll:'fm_club', id:cid, patch:p}); }
+  return out; }
 var FM_AGF=2, FM_AGE_R=[[31,34],[34,37]];      /* 예전 규칙(시즌마다 한 살)의 하락 시작 나이 [신체, 기술] */
 function fmAgeDecl(b, sn, k){ var ph=0, te=0, s, age;
   if(k<FM_AGE_R.length){ var R=FM_AGE_R[k], by0=b.by0!=null?b.by0:b.by; for(s=2;s<=sn;s++){ age=FM_YEAR+s-1-by0; if(age>=R[0]) ph+=(age-R[0]+1)*0.22+0.1; if(age>=R[1]) te+=0.2; } }
@@ -3092,7 +3111,7 @@ function fmHpDrop(W, me, pid, now){ if(fmAdmin(W)!==me) return {err:'관리자�
 function fmHpMig(W, now){ var hp=W.world.hp; if(!hp) return []; var own=fmOwner(W), wp={hp:{}}, cps={}, n=0;
   for(var id in hp){ var h=hp[id]; if(!h || h.v===FM_HP_V || !h.n || !Array.isArray(h.pos)) continue; n++; var shp=FM_HP_FIX[String(h.n).trim()], nh=Object.assign({}, h, {ca:Math.min(FM_HP_PA, (+h.ca||FM_HP_CA-FM_HP_CA_ADD)+FM_HP_CA_ADD), v:FM_HP_V}); if(shp){ nh.pos=shp.pos.slice(); nh.tr=shp.tr.slice(); }
     wp.hp[id]={ca:nh.ca, pos:nh.pos, tr:nh.tr||[], v:FM_HP_V}; var o=own[id], d=o&&W.clubs[o].pl[id];
-    if(d && d.a){ FM_BASE[id]=fmHpBase(id, h); var cur=fmPlayer(id, d, now, W.world.sn), grown=cur?Math.max(0, cur.ca-(+h.ca||0)):0; FM_BASE[id]=fmHpBase(id, Object.assign({}, nh, {ca:Math.min(FM_HP_PA, nh.ca+grown)})); var a=fmNewDyn(id, now).a; (cps[o]=cps[o]||{pl:{}}).pl[id]={a:a}; }
+    if(d && d.a){ FM_BASE[id]=fmHpBase(id, h); var cur=fmPlayer(id, d, now, W.world.sn), grown=cur?Math.max(0, cur.ca-(+h.ca||0)):0; FM_BASE[id]=fmHpBase(id, Object.assign({}, nh, {ca:Math.min(FM_HP_PA, nh.ca+grown)})); var a=fmNewDyn(id, now).a; (cps[o]=cps[o]||{pl:{}}).pl[id]={a:a, agv:typeof FM_AGV!=='undefined'?FM_AGV:0}; }
     FM_BASE[id]=fmHpBase(id, nh); }
   if(!n) return []; var out=[{coll:'fm_world', id:'main', patch:wp}]; for(var cid in cps) out.push({coll:'fm_club', id:cid, patch:cps[cid]}); return out; }
 
@@ -3539,6 +3558,7 @@ function fmServerTick(rows, now){ var W=fmTickBuild(rows), out=[], did=[]; if(!W
   var step=function(nm, f){ var ps=[]; try{ ps=f()||[]; }catch(e){ did.push(nm+' 오류: '+(e&&e.message)); return; } ps=ps.filter(Boolean); if(!ps.length) return; did.push(nm+' '+ps.length); fmTickApply(W, ps); out=out.concat(ps); };
   step('부상 기준 변경', function(){ return typeof fmInjMig==='function'?fmInjMig(W, now):[]; });
   step('에이징 커브 복구', function(){ return typeof fmAgeMig==='function'?fmAgeMig(W, now):[]; });      /* v0.18 */
+  step('능력치 다시 계산', function(){ return typeof fmAgvMig==='function'?fmAgvMig(W, now):[]; });      /* v0.50.2 */
   step('강화 기준 변경', function(){ return typeof fmEnMig==='function'?fmEnMig(W, now):[]; });      /* v0.37 */
   step('프리셋 선발 통일', function(){ return typeof fmTpMig==='function'?fmTpMig(W, now):[]; });      /* v0.40 */
   step('전설 이동 선수 교체', function(){ return typeof fmLegSwap==='function'?fmLegSwap(W, now):[]; });      /* v0.22 */
