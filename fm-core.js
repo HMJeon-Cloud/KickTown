@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.47.1";
+var FM_VER="0.48.1";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -3159,8 +3159,19 @@ function fmEnhance(W, me, pid, mat, now){ var c=W.clubs[me]; if(!c || c.ai) retu
   np.et=n+1; np.ev=2; if(old) np.enS=[]; if(fx) np.a=fx;      /* 예전 기록은 여기서 정리 · 새 기준 표시 */
   if(ok){ np.en=g+1; np.a=fmEnUp(d.a, g); np.ef=0; }
   else { np.ef=(+d.ef||0)+1; if(g>=1){ np.en=g-1; np.a=fmEnDown(d.a, g); } }      /* v0.27.2 실패하면 한 단계 내려간다 */
+  var news=ok?fmEnNews(W, me, pid, p, d, g+1, now):null; if(news){ np.enB=[g+1, now]; news.forEach(function(x){ out.push(x); }); }      /* v0.48.1 +5 이상 성공 → 다른 감독 모두에게 소식 */
   patch.pl[pid]=np; patch.led['en|'+pid+'|'+now]=-fee; if(ok) patch.cnt={en:fmCnt(c,'en')+1};
-  out.unshift({coll:'fm_club', id:me, patch:patch}); return {patches:out, ok:ok, ch:ch, from:g, g:ok?g+1:Math.max(0,g-1), drop:!ok && g>=1, fee:fee, mat:mp?mp.map(function(x){ return x.n; }).join(', '):'강화석', nm:mp?mp.length:0}; }
+  out.unshift({coll:'fm_club', id:me, patch:patch}); return {patches:out, ok:ok, ch:ch, from:g, g:ok?g+1:Math.max(0,g-1), drop:!ok && g>=1, fee:fee, mat:mp?mp.map(function(x){ return x.n; }).join(', '):'강화석', nm:mp?mp.length:0, news:news?news.length:0}; }
+/* v0.48.1 강화 소식: 감독 구단 선수가 +FM_EN_NEWS 이상으로 강화에 성공하면 다른 감독 구단 모두의 받은편지함에 한 줄(k:'en' · p: 선수) —
+   홈 › 소식 · 앱을 열고 있으면 위쪽 알림 띠 · 휴대폰 알림(종류 「선수 강화 소식」; 서버 함수를 다시 올리기 전에는 「구단 소식」으로 감).
+   같은 선수가 하루 안에 같은 단계 이하를 다시 찍으면(실패로 내려갔다 다시 오름) 또 보내지 않는다 — 더 높은 단계는 바로 보낸다. */
+var FM_EN_NEWS=5, FM_EN_NEWS_GAP=86400000;
+function fmEnNewsOk(d, lv, now){ var b=d && d.enB; return lv>=FM_EN_NEWS && !(Array.isArray(b) && +b[0]>=lv && now-(+b[1]||0)<FM_EN_NEWS_GAP); }
+function fmEnNewsText(c, p, lv){ var tr=fmEnTierKr(lv); return (c.nm||'한 구단')+(c.mgr&&c.mgr.n?'('+c.mgr.n+' 감독)':'')+' — '+p.n+' +'+lv+' 강화 성공! ('+tr+' 강화'+(lv>=FM_EN_MAX?' · 최고 단계':'')+')'; }
+function fmEnNews(W, me, pid, p, d, lv, now){ var c=W.clubs[me]; if(!c || c.ai || !p || !fmEnNewsOk(d, lv, now)) return null;
+  var x=fmEnNewsText(c, p, lv), out=[];
+  fmLg(W).forEach(function(cid){ var o=W.clubs[cid]; if(cid===me || !o || o.ai || !o.mgr) return; var m=fmMsg(now, 'en', x); for(var k in m){ m[k].p=pid; m[k].c=me; m[k].g=lv; } out.push({coll:'fm_club', id:cid, patch:{inbox:m}}); });
+  return out; }
 /* 평균 강화석 수 (안내용): 능력 ca 인 선수를 +0 에서 +tgt 까지 강화석으로 올릴 때 — 실패 하락 · 연속 실패 보너스까지 넣은 기댓값 */
 function fmEnExp(ca, tgt){ var K=Math.ceil(FM_EN_PITY_MAX/FM_EN_PITY), E=[], g, e, it;
   for(g=0;g<=tgt;g++){ E[g]=[]; for(e=0;e<=K;e++) E[g][e]=0; }
