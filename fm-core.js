@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.51.1";
+var FM_VER="0.51.2";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -166,8 +166,8 @@ var FM_RW_G=[
   ['tour','원정 투어','단계를 처음 통과할 때 (하루 한 번씩)',[
     ['tour_1','1단계 상금','억',0.2],['tour_2','2단계 상금','억',0.3],['tour_3','3단계 상금','억',0.4],['tour_4','4단계 상금','억',0.5],['tour_5','5단계 상금','억',0.6],['tour_6','6단계 상금','억',0.8],['tour_7','7단계 상금','억',1],['tour_8','8단계 상금','억',1.2],
     ['tour_xp','경험치 (단계마다 × 단계)','XP',5]]],
-  ['dr','셔플 드래프트','방 경기가 끝나고 받을 때 (상금은 하루 가장 큰 한 번)',[
-    ['dr_1','우승 상금','억',3],['dr_2','준우승 상금','억',1.5],['dr_3','3위 상금','억',0.5],['drx_1','우승 경험치','XP',30],['drx_2','준우승 경험치','XP',20],['drx_3','3위 경험치','XP',12],['drx_4','참가 경험치','XP',8]]],
+  ['dr','셔플 드래프트','방 경기가 끝나고 받을 때 (상금은 하루 합계 상한까지)',[
+    ['dr_1','우승 상금','억',3],['dr_2','준우승 상금','억',1.5],['dr_3','3위 상금','억',0.5],['dr_cap','하루 최대 상금','억',10,'그날 받은 셔플 드래프트 상금을 모두 더해 이만큼까지 (넘는 만큼은 들어오지 않음 · 0이면 상한 없음)'],['drx_1','우승 경험치','XP',30],['drx_2','준우승 경험치','XP',20],['drx_3','3위 경험치','XP',12],['drx_4','참가 경험치','XP',8]]],
   ['pv','맞대결','감독끼리 함께 보며 전술을 주고받는 경기',[
     ['pv_req','혼자 진행하기 전에 신청해야 하는 횟수','번',5,'공식 경기(리그 · 컵 · 챔스)의 상대가 감독이면 먼저 맞대결을 신청합니다. 이만큼 신청해도 성사되지 않으면(거절 · 1분 동안 수락 없음) 예전처럼 혼자 진행할 수 있습니다. 0이면 신청 없이 바로 혼자 진행할 수 있습니다'],['pv_sec','맞대결에서 경기 1분에 걸리는 시간','초',0.6,'맞대결은 이 빠르기 하나로만 진행합니다(혼자 볼 때의 ×1 과 같은 0.6초). 늘리면 서로 전술을 보고 대응할 시간이 길어집니다']]],
   ['ach','업적 · 구단','',[
@@ -183,7 +183,7 @@ function fmRwRound(k, v){ var st=FM_RW_U[FM_RW_D[k].u][2]; return st>=1 ? Math.r
 function fmRwApply(W){ var k; for(k in FM_RW_D) FMR[k]=fmRw(W, k);
   if(typeof FM_LD_WIN!=='undefined'){ FM_LD_WIN=FMR.ld_win; FM_LD_DRAW=FMR.ld_draw; FM_LD_CAP=FMR.ld_cap; FM_LD_XPN=FMR.ld_xpn; FM_LD_WK=[FMR.ld_wk1, FMR.ld_wk2, FMR.ld_wk3]; }
   if(typeof FM_TOUR_PAY!=='undefined') FM_TOUR_PAY=[1,2,3,4,5,6,7,8].map(function(i){ return FMR['tour_'+i]; });
-  if(typeof FM_DR_PRIZE!=='undefined'){ FM_DR_PRIZE=[FMR.dr_1, FMR.dr_2, FMR.dr_3]; FM_DR_XP=[FMR.drx_1, FMR.drx_2, FMR.drx_3, FMR.drx_4]; }
+  if(typeof FM_DR_PRIZE!=='undefined'){ FM_DR_PRIZE=[FMR.dr_1, FMR.dr_2, FMR.dr_3]; if(typeof FM_DR_CAP!=='undefined') FM_DR_CAP=FMR.dr_cap; FM_DR_XP=[FMR.drx_1, FMR.drx_2, FMR.drx_3, FMR.drx_4]; }
   if(typeof FM_WCH_PRIZE!=='undefined') FM_WCH_PRIZE=[[FMR.wc_em, FMR.wc_ex], [FMR.wc_hm, FMR.wc_hx]];
   if(typeof FM_AW_PRIZE!=='undefined'){ FM_AW_PRIZE={p:FMR.aw_p, y:FMR.aw_y, g:FMR.aw_g, a:FMR.aw_a, k:FMR.aw_k, m:FMR.aw_m, xi:FMR.aw_xi}; FM_AW_XP={m:FMR.awx_m, p:FMR.awx_p}; }
   if(typeof FM_MS!=='undefined') for(k in FM_MS) if(FM_RW_D['ms_'+k]) FM_MS[k][1]=FMR['ms_'+k];
@@ -1118,7 +1118,7 @@ var FM_ACH=[
 function fmAchTopUp(W, me, now){ var c=W.clubs[me]; if(!c || c.ai || FMR.ach_m<1) return null; var got=c.ach||{}, led=c.led||{}, p={led:{}}, add=0, n=0; FM_ACH.forEach(function(a){ var base=a._b?a._b[1]:a[5]; if(!got[a[0]] || !base) return; var k='ach|'+a[0], old=+(led[k]||0); if(old<base){ p.led[k]=base; add+=base-old; n++; } });      /* v0.10.1 상금 상향 차액만 (설정 배율로 올린 것은 새 업적부터) */
   if(!n) return null; add=Math.round(add*10)/10; p.inbox={}; p.inbox['machup1']={t:now, k:'season', x:'업적 상금이 올랐습니다 — 이미 달성한 업적 '+n+'개의 차액 '+fmMoney(add)+'을 받았습니다'}; return {patches:[{coll:'fm_club', id:me, patch:p}], add:add, n:n}; }
 function fmAchNew(W, me, now){ var c=W.clubs[me]; if(!c || c.ai) return null; var got=c.ach||{}, nw=FM_ACH.filter(function(a){ return !got[a[0]] && a[3](c); }); if(!nw.length) return null;
-  var p={ach:{}, led:{}, inbox:{}}, xp=0; nw.forEach(function(a,i){ p.ach[a[0]]=now; xp+=a[4]; if(a[5]) p.led['ach|'+a[0]]=a[5]; p.inbox['mach'+a[0]]={t:now+i, k:'season', x:'업적 달성 — 「'+a[1]+'」 '+a[2]+(a[4]?' · 경험치 +'+a[4]:'')+(a[5]?' · '+fmMoney(a[5]):'')}; });
+  var p={ach:{}, led:{}, inbox:{}}, xp=0; nw.forEach(function(a,i){ p.ach[a[0]]=now; xp+=a[4]; if(a[5]) p.led['ach|'+a[0]]=a[5]; p.inbox['mach'+a[0]]={t:now+i, k:'season', x:'업적 달성 — 「'+a[1]+'」 '+a[2]+(a[4]?' · 경험치 +'+a[4]:'')+(a[5]?' · 업적 상금 '+fmMoney(a[5]):'')}; });
   if(xp) p.xp=(+c.xp||0)+xp; if(!Object.keys(p.led).length) delete p.led; return {patches:[{coll:'fm_club', id:me, patch:p}], list:nw}; }
 
 /* ───────── 경기 분석 (v0.10): 히트맵 · 패스맵 · 모멘텀 ─────────
@@ -1572,9 +1572,9 @@ function fmPressHint(o, K){ var h=[]; if(o.risk) h.push('선수들의 반응이 
    · 드래프트: 모두 20명씩 든 꾸러미를 받아 동시에 한 명씩 뽑고 꾸러미를 옆 사람에게 넘긴다. 한 픽당 제한 시간, 넘기면 자동 픽.
      픽은 picks['라운드_자리'] = 선수 ID (자동이면 끝에 *). 라운드 시작 시각 rt[라운드]. 어느 기기에서 다시 계산해도 같은 결과가 나온다
    · 전술 준비(FM_DR_PREP초) → 경기: 토너먼트 · 조별리그+토너먼트 · 리그(부상 · 피로 없음, 단판 승부는 연장 · 승부차기)
-   · 결과는 한 번에 계산해 저장하고, 라운드마다 FM_DR_REV초 간격으로 공개. 보상은 각자 자기 구단에 받는다(하루 상금은 가장 큰 한 번만) */
+   · 결과는 한 번에 계산해 저장하고, 라운드마다 FM_DR_REV초 간격으로 공개. 보상은 각자 자기 구단에 받는다(하루 상금 합계는 FM_DR_CAP 까지 — 0.51.1, 그 전에는 하루 가장 큰 한 번만) */
 var FM_DR_PACK=20, FM_DR_SQ=[14,16,18,20], FM_DR_PK=[30,60,90], FM_DR_FMT={ko:'토너먼트', gr:'조별리그 + 토너먼트', lg:'리그'}, FM_DR_MAX=32, FM_DR_LGMAX=12;
-var FM_DR_PREP=75, FM_DR_REV=15, FM_DR_GRACE=4, FM_DR_PRIZE=[3,1.5,.5], FM_DR_XP=[30,20,12,8];
+var FM_DR_PREP=75, FM_DR_REV=15, FM_DR_GRACE=4, FM_DR_PRIZE=[3,1.5,.5], FM_DR_XP=[30,20,12,8], FM_DR_CAP=10;      /* 하루 상금 합계 상한(억) — 0이면 상한 없음 */
 /* 끝난 방은 결과 공개가 끝나고 14일 동안 남는다 (그 뒤 방 목록을 연 사람이 지운다). 보상도 그 안에 받는다 */
 var FM_DR_KEEP=14*86400000;
 function fmDrEnd(D){ return (+D.ps||+D.at||0)+(((D.res&&D.res.R)||0)*FM_DR_REV*1000); }
@@ -1674,15 +1674,19 @@ function fmDrResPatch(D, now){ var st=fmDrState(D, now); if(D.st!=='draft' || !s
 /* 공개: 라운드 k 는 ps + k×FM_DR_REV 초에 */
 function fmDrShown(D, now){ if(!D.res || !D.ps) return 0; return Math.max(0, Math.min(D.res.R, Math.floor((now-D.ps)/(FM_DR_REV*1000))+1)); }
 function fmDrOver(D, now){ return !!(D.res && fmDrShown(D, now)>=D.res.R); }
-/* 보상: 자리 순위 1 · 2 · 3(·4) — 상금은 하루에 가장 큰 한 번만(장부 키 dr|날짜) */
+/* 보상: 자리 순위 1 · 2 · 3(·4) — 상금은 하루 합계 FM_DR_CAP 까지(장부 키 dr|날짜 = 그날 받은 합계) */
 /* 순위 표시: 토너먼트에서 떨어진 팀은 같은 라운드끼리 공동 순위 (3 · 5 · 9 · 17위) */
 function fmDrPlaceNo(D, i){ var X=D.res||{}, N=(D.order||[]).length; if(X.fmt==='lg') return i+1; var Q=X.gs?Math.min(N, X.gs.length*2):N; if(i<2 || i>=Q) return i+1; var p=2; while(p*2<=i) p*=2; return p+1; }
 function fmDrPlace(D, cid){ var rk=D.rk||[]; return rk.indexOf(cid); }
 function fmDrPrize(D, place){ var ko=(D.res&&D.res.fmt)!=='lg'; if(place===0) return [FM_DR_PRIZE[0], FM_DR_XP[0]]; if(place===1) return [FM_DR_PRIZE[1], FM_DR_XP[1]]; if(place===2 || (place===3 && ko && (D.order||[]).length>=4)) return [FM_DR_PRIZE[2], FM_DR_XP[2]]; return [0, FM_DR_XP[3]]; }
 function fmDrClaim(W, me, id, D, now){ var c=W.clubs[me]; if(!c || c.ai || !D || D.ws!==String(W.world.seed)) return null; if(!fmDrOver(D, now)) return null; if(now-fmDrEnd(D)>FM_DR_KEEP) return null; if((c.drc||{})[id]) return null; var pl=fmDrPlace(D, me); if(pl<0) return null;
-  var pz=fmDrPrize(D, pl), day=fmDay(now), k='dr|'+day, old=+((c.led||{})[k]||0), p={drc:{}, xp:(+c.xp||0)+pz[1], cnt:{drp:fmCnt(c,'drp')+1}}; p.drc[id]=now; if(pz[0]>old){ p.led={}; p.led[k]=pz[0]; } if(pl===0) p.cnt.drw=fmCnt(c,'drw')+1;
-  p.inbox=fmMsg(now,'season','셔플 드래프트 「'+(D.nm||'')+'」 '+fmDrPlaceNo(D,pl)+'위 — 경험치 +'+pz[1]+(pz[0]?(pz[0]>old?' · 상금 '+fmMoney(pz[0]):' · 상금은 오늘 이미 받았습니다(하루 가장 큰 한 번)'):''));
-  return {patches:[{coll:'fm_club', id:me, patch:p}], place:pl, no:fmDrPlaceNo(D,pl), prize:pz[0]>old?pz[0]:0, xp:pz[1]}; }
+  var pz=fmDrPrize(D, pl), day=fmDay(now), k='dr|'+day, old=+((c.led||{})[k]||0), cap=FM_DR_CAP>0?FM_DR_CAP:Infinity, sum=fmR1(Math.min(cap, old+pz[0])), got=Math.max(0, fmR1(sum-old)), p={drc:{}, xp:(+c.xp||0)+pz[1], cnt:{drp:fmCnt(c,'drp')+1}}; p.drc[id]=now; if(got>0){ p.led={}; p.led[k]=sum; } if(pl===0) p.cnt.drw=fmCnt(c,'drw')+1;
+  p.inbox=fmMsg(now,'season','셔플 드래프트 「'+(D.nm||'')+'」 '+fmDrPlaceNo(D,pl)+'위 — 경험치 +'+pz[1]+fmDrPzTxt(pz[0], got, sum));
+  return {patches:[{coll:'fm_club', id:me, patch:p}], place:pl, no:fmDrPlaceNo(D,pl), prize:got, full:pz[0], day:sum, xp:pz[1]}; }
+/* 상금 안내 한 줄: 「 · 상금 3억 (오늘 6억 / 하루 최대 10억)」 · 상한에 닿으면 받은 만큼만 */
+function fmDrPzTxt(full, got, sum){ if(!(full>0)) return ''; var cap=FM_DR_CAP>0?fmMoney(FM_DR_CAP):'';
+  if(!(got>0)) return ' · 상금은 오늘 하루 최대('+cap+')를 이미 다 받았습니다'; if(!cap) return ' · 상금 '+fmMoney(got);
+  return ' · 상금 '+fmMoney(got)+(got<full?' ('+fmMoney(full)+' 중 — 하루 최대 '+cap+'에 닿음)':' (오늘 합계 '+fmMoney(sum)+' / 하루 최대 '+cap+')'); }
 /* 업적 */
 if(typeof FM_ACH!=='undefined' && !FM_ACH.some(function(a){ return a[0]==='dr1'; })){ FM_ACH.push(['dr1','드래프트 챔피언','셔플 드래프트 우승',function(c){ return fmCnt(c,'drw')>=1; },60,6]); FM_ACH.push(['dr5','드래프트 단골','셔플 드래프트 5번 참가',function(c){ return fmCnt(c,'drp')>=5; },40,4]); }
 
