@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.57.1";
+var FM_VER="0.58.1";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -550,7 +550,8 @@ function fmExpand(W, name, ph, nm, now, by){ var w=W.world, lg=fmLg(W), no=lg.le
 function fmKick(W, me, cid, now){ if(fmAdmin(W)!==me) return {err:'관리자만 할 수 있습니다'}; if(cid===me) return {err:'관리자 본인은 해제할 수 없습니다'}; var c=W.clubs[cid]; if(!c || c.ai) return {err:'감독이 없는 구단입니다'};
   var p={ai:true, mgr:{n:'', pin:'', at:0, out:now}}, fx=(typeof fmWxFree==='function')?fmWxFree(c, now, 'out'):null; if(fx){ p.wx=null; p.led=fx.led; }      /* v0.40 급여 예산으로 옮겨 둔 돈은 이적 예산으로 되돌린다(AI 구단은 급여 상한이 없다) */
   return {patches:[{coll:'fm_club', id:cid, patch:p}]}; }
-/* 경기 후 회복: 연속으로 여러 경기를 하는 사람이 많을 때 관리자가 올린다 (기본 0 = 예전 규칙) */
+/* 경기 후 회복: 경기 직후 잃은 컨디션의 일부를 바로 되찾는다. 0.58 부터 새 리그 기본은 0.6(빠름) — 전 시즌 시뮬레이션에서 0(없음)이면 경기권을 받는 대로 뛰는 감독이
+   AI 구단(컨디션 97 고정)에 크게 밀렸다(승점/경기 0.4 안팎). 값이 없는 예전 리그는 그대로 0. 관리자가 없음 · 보통(0.4) · 빠름(0.6) 중에서 고친다 */
 /* v0.57 경기 수에 맞춘 속도: 리그 경기가 22경기(12구단)보다 많으면 그 비율만큼 경기권이 빨리 차고(최대 보유도 늘고) 컨디션도 빨리 돌아온다.
    12구단 리그는 1(그대로) · 16구단 30경기 → 약 1.36 · 20구단 38경기 → 약 1.73 */
 function fmLgRounds(W){ var w=W.world||{}, n=(w.lgs && w.lgs.length && typeof FM_LG_N!=='undefined')?FM_LG_N:((w.clubs||[]).length||12); return 2*(n-1); }
@@ -589,7 +590,7 @@ function fmNewWorld(seed, size, now){
   var forms=['4-4-2','4-2-3-1','4-3-3','4-1-4-1','4-4-2','4-2-3-1','3-5-2','4-3-1-2'], clubs=sq.map(function(ids,i){ var pl={}; ids.forEach(function(id){ pl[id]=fmNewDyn(id, now); });
     return {id:'c'+(i+1), nm:names[i][0], col:names[i][1], ai:true, bud0:FM_BUD0, led:{}, tac:Object.assign({}, FM_TAC0, {form:forms[r.i(forms.length)], ment:1+r.i(3), press:r.i(3), tempo:r.i(3)}), xi:[], bn:[], pl:pl, inbox:{}, at:now}; });
   var ids=clubs.map(function(c){ return c.id; });
-  return {world:{v:1, seed:String(seed), at:now, sn:1, sAt:now, size:size, clubs:ids, cup:fmCupOrder(ids, r), cupDraw:1, fmv:(typeof FM_VER!=='undefined'?FM_VER:''), set:{perDay:4, aucH:12, days:21}, hist:{}, cl0:1}, clubs:clubs, res:{r:{}, live:{}}, market:{au:{}, log:{}}, fr:{log:{}}};
+  return {world:{v:1, seed:String(seed), at:now, sn:1, sAt:now, size:size, clubs:ids, cup:fmCupOrder(ids, r), cupDraw:1, fmv:(typeof FM_VER!=='undefined'?FM_VER:''), set:{perDay:4, aucH:12, days:21, rec:.6}, hist:{}, cl0:1}, clubs:clubs, res:{r:{}, live:{}}, market:{au:{}, log:{}}, fr:{log:{}}};
 }
 /* ── 조회 ── */
 function fmSquad(W, cid, now){ var c=W.clubs[cid], out=[]; if(!c) return out; for(var id in (c.pl||{})){ if(!fmPlOk(c.pl[id]) || c.pl[id].fl) continue;      /* v0.52 해외 임대 중(d.fl)은 선수단에서 빠진다 */ var p=fmPlayer(id, c.pl[id], now, W.world.sn, (c.ai?1:1+0.1*fmFacE(c,'md'))*fmPaceK(W)); if(p) out.push(p); } return out; }
@@ -2011,6 +2012,7 @@ function fmAfter12(W, c, si, sum, kind, patch, fid, now){ if(!c || c.ai || !now)
     var S=FM_SR[fmSrOf(W,cid,p,now,B)], T=fmUgT(p), ug=fmUgOf(W,cid,p,now,B), mn=x?(+x.mn||0):0, pt=played?0:(d.pt||0)+1, mor=np.m!=null?np.m:p.mor, st0=d.req?3:(d.cp?(d.cp[1]>=2?2:1):0), st1, brk=0;
     ug=played?Math.max(0, Math.min(ug, T+FM_UG.T3+FM_UG.cap)-S[4]):Math.min(T+FM_UG.T3+FM_UG.cap, ug+Math.round(S[3]*(mn>0?FM_UG.sub:1))); np.pt=pt; if(d.ugT) np.ugT=0;      /* 뛰면 풀리고 못 뛰면 쌓인다 · 30분 미만 교체 출전은 절반 */
     if(d.prom){ var pr={need:d.prom.need, left:d.prom.left-1, got:d.prom.got+(played?1:0), at:d.prom.at}; if(pr.got>=pr.need){ np.prom=null; np.cp=null; np.req=d.ambR?1:0; np.pt=0; ug=0; mor=Math.min(100,mor+8); ib['mpk'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지켰습니다 — 불만이 사라지고 사기가 올랐습니다'}; } else if(pr.left<=0){ brk=1; np.prom=null; np.req=1; np.cp=[now,2]; ug=Math.max(ug, T+FM_UG.T3); mor=Math.max(15,mor-15); ib['mpb'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지키지 못했습니다 — 이적을 요청했습니다'}; } else np.prom=pr; }
+    else if(d.req && !d.ambR && played && ug<=0 && !(d.ask>0)){ np.req=0; np.cp=null; np.pt=0; mor=Math.min(100,mor+5); ib['mrw'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수가 꾸준히 뛰면서 마음을 돌렸습니다 — 이적 요청을 거둬들였습니다. 다시 재계약 이야기를 들을 수 있습니다'}; }      /* v0.58 출전으로 생긴 이적 요청은 출전 불만이 0 이 될 때까지 뛰면 풀린다(FM 처럼 마음을 돌림) — 판매 등록 중이거나 구단 수준(야망) 때문이면 그대로 */
     else if(!d.req){ st1=fmUgStage(ug,T);
       if(st1>=3){ np.req=1; np.cp=[now,2]; mor=Math.max(15,mor-10); ib['mrq'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수가 이적을 요청했습니다 — 재계약을 거부하고 AI 구단 제안이 자주 들어옵니다. 출전 약속을 지키면 마음을 돌립니다'}; }
       else if(st1===2 && st0<2){ np.cp=[now,2]; mor=Math.max(15,mor-8); ib['mcf'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와 갈등이 생겼습니다 — 출전 불만이 커져 재계약 이야기를 듣지 않습니다. 계속 못 뛰면 이적을 요청합니다'}; }
@@ -4088,6 +4090,37 @@ var FM_CONF_NM={E:'유럽', S:'남미', A:'아시아', F:'아프리카', N:'북�
 var FM_EV_Q={WC:{n:48, q:{E:16,F:9,A:8,S:6,N:6,O:1}}, EU:{n:24, q:{E:24}}, CA:{n:16, q:{S:10,N:6}}, AS:{n:24, q:{A:24}}};
 function fmNtOff(nat){ var d=FM_NT[nat]; return d?-3*d[1]:-12; }
 
+/* ── v0.58 휴식기 대회 상금: 실제 대회의 상금 구조(FM 처럼 대회마다 상금 규정) ──
+   p 참가 · w/d 조별리그 승/무 · r32 r16 qf sf 그 라운드에 오르면 더함(누적) · 결승에서 지면 ru, 우승하면 ru 대신 ch
+   v0.58.1 게임 환율: 실제 상금(백만 달러) × FM_TN_FX. 게임의 리그 1위 상금 260억 ≈ 실제 프리미어리그 우승팀이 리그에서 받는 중앙 배분금
+     (2024/25 리버풀 £174.9M ≈ 2.3억 달러) → 1백만 달러 ≈ 1.1억. 유로 표는 1유로 = 1.08달러로 바꾼 뒤 곱한다.
+     그래서 실제처럼 클럽 월드컵 우승(최대 약 124억)은 리그 1위 상금의 절반쯤이고(첼시 2025 1.146억 달러 ÷ 리버풀 리그 배분금 ≈ 0.5), 경기당으로는 리그보다 크다.
+     (0.58.0 은 1백만 달러 = 1억 · 클럽 월드컵 참가비를 유럽 밖 구단 기준 9.55 로 잡아 우승 최대 97.5억 — 리그 1위의 37% 로 실제보다 작았다)
+   클럽 월드컵 = FIFA 클럽 월드컵 2025. 참가비는 유럽 구단 범위(12.81~38.19)의 가운데 25.5 — 리그마다 상금이 같은 게임이라 모든 구단 같게.
+     리그의 실구단(감독 · AI) 모두 받는다(가상 · 해외 구단은 장부가 없음)
+   월드컵 = FIFA 월드컵 2026 순위별 상금(조별 탈락 10.5 → 10 · 32강 11 · 16강 15 · 8강 19 · 4강 27~29 → 28 · 준우승 33 · 우승 50) — 누적으로 바꿔 적었다
+   유로 · 아시안컵(24개국) = UEFA 유로 2024(유로) · 코파 아메리카(16개국 · 8강부터) = 같은 표에서 16강을 뺀 것 — 대회 크기에 맞춤(실제 아시안컵 · 코파 상금은 이보다 훨씬 적다)
+   국가대항전 상금은 실제로는 축구협회가 받는다. 게임에서는 그 나라를 맡은 감독의 구단에 준다 */
+var FM_TN_FX=1.1, FM_EUR_USD=1.08;
+var FM_TN_REAL={CW:{cur:'USD', p:25.5, w:2, d:1, r16:7.5, qf:13.125, sf:21, ru:30, ch:40}, WC:{cur:'USD', p:10, w:0, d:0, r32:1, r16:4, qf:4, sf:9, ru:5, ch:22}, EU:{cur:'EUR', p:9.25, w:1, d:0.5, r16:1.5, qf:2.5, sf:4, ru:5, ch:8}};
+function fmTnGame(R){ var k=FM_TN_FX*(R.cur==='EUR'?FM_EUR_USD:1), o={}; for(var x in R) if(x!=='cur') o[x]=fmR1(R[x]*k); return o; }      /* 실제 상금표 → 게임 억 */
+var FM_CW_PZ2=fmTnGame(FM_TN_REAL.CW);
+var FM_EV_PZ2={WC:fmTnGame(FM_TN_REAL.WC), EU:fmTnGame(FM_TN_REAL.EU)};
+FM_EV_PZ2.AS=FM_EV_PZ2.EU; FM_EV_PZ2.CA=FM_EV_PZ2.EU;
+var FM_TN_STK={'32강':'r32', '16강':'r16', '8강':'qf', '준결승':'sf'};
+/* 한 팀의 상금 {amt, p, w, d, wd, st:[[단계, 금액]], fin:'ru'|'ch'|'', reach:마지막 단계 이름} — TN: fmTnBuild 결과 */
+function fmTnPrize(TN, id, T){ var o={amt:0, p:T.p||0, w:0, d:0, wd:0, st:[], fin:'', reach:'조별리그'}; if(!TN || !id) return o; var nSt=TN.stages.length;
+  TN.stages.slice(0,3).forEach(function(rd){ rd.forEach(function(f){ if(!f.res || (f.h!==id && f.a!==id)) return; var my=f.h===id?f.res.hg:f.res.ag, op=f.h===id?f.res.ag:f.res.hg; if(my>op) o.w++; else if(my===op) o.d++; }); });
+  o.wd=o.w*(T.w||0)+o.d*(T.d||0);
+  for(var s=3;s<nSt;s++){ var f=TN.stages[s].filter(function(x){ return x.h===id || x.a===id; })[0]; if(!f) break; var nm=fmTnStageNm(nSt, s); o.reach=nm;
+    if(s===nSt-1){ if(f.res){ o.fin=f.win===id?'ch':'ru'; o.st.push([o.fin==='ch'?'우승':'준우승', T[o.fin]||0]); } }
+    else if(FM_TN_STK[nm] && T[FM_TN_STK[nm]]) o.st.push([nm, T[FM_TN_STK[nm]]]); }
+  o.amt=fmR1(o.p+o.wd+o.st.reduce(function(a,x){ return a+x[1]; },0)); return o; }
+function fmEvPzT(k){ return FM_EV_PZ2[k]||FM_EV_PZ2.EU; }
+/* 우승까지 갔을 때(조별리그 전승)의 상금 — 안내용 */
+function fmTnPzMax(T, n){ var nSt=fmTnStages(n), a=(T.p||0)+3*(T.w||0); for(var s=3;s<nSt-1;s++){ var k=FM_TN_STK[fmTnStageNm(nSt, s)]; if(k) a+=T[k]||0; } return fmR1(a+(T.ch||0)); }
+function fmTnPzTxt(T, n){ var nSt=fmTnStages(n), L=['참가 '+fmMoney(T.p)]; if(T.w) L.push('조별리그 승 '+fmMoney(T.w)+' · 무 '+fmMoney(T.d)); for(var s=3;s<nSt-1;s++){ var nm=fmTnStageNm(nSt, s), k=FM_TN_STK[nm]; if(k && T[k]) L.push(nm+' +'+fmMoney(T[k])); } L.push('준우승 +'+fmMoney(T.ru)+' · 우승 +'+fmMoney(T.ch)); return L.join(' · '); }
+
 /* ── 대회 틀: 조별리그 + 토너먼트 ── */
 var FM_TN_FMT={48:[12,8], 32:[8,0], 24:[6,4], 16:[4,0], 8:[2,0]};      /* 참가 수: [조 수, 3위로 올라가는 팀 수] */
 function fmTnKo(n){ var F=FM_TN_FMT[n]; return F[0]*2+F[1]; }
@@ -4211,8 +4244,8 @@ fmEvSide=function(W, nat, now, vsStr){ var e=fmEvNow(W); if(!e || e.v!==2) retur
 /* ── 시작 ── */
 var _fmEvStart57=fmEvStart;
 fmEvStart=function(W, now){ var H=fmEvH(W), w=W.world, B=fmEvBuild2(W, now), nm=FM_EV_KINDS[B.k].nm, end=now+H*3600000, pkEnd=Math.min(end-12*3600000, fmAwakeAt(now, FM_EV_PKH2*3600000)), ev={v:2, sn:w.sn, k:B.k, nv:B.nv, at:now, pkEnd:pkEnd, end:end, st:'on', pk:{}, pf:{}, asg:0, r:{}, t:B.t}, when=typeof fmDueFmt==='function'?fmDueFmt(pkEnd):'';      /* 고르기 시간도 깨어 있는 시간으로 센다 */
-  var out=[{coll:'fm_world', id:'main', patch:{ev:ev, cw:fmCwNew2(W, now, end)}}];
-  fmLg(W).forEach(function(c){ if(!fmHuman(W,c)) return; var ib={}; ib['mev'+w.sn]={t:now, k:'season', x:'시즌 '+w.sn+' 종료. 새 시즌 전까지 최대 '+H+'시간 동안 국가대항전('+nm+' · '+B.t.length+'개국)과 클럽 월드컵이 열립니다. 도전 › 시즌 뒤 대회에서 맡고 싶은 나라를 1~'+FM_EV_WISH+'지망으로 고르세요'+(when?'('+when+'까지)':'')+' — 이번 시즌 순위가 낮은 감독부터 배정합니다. 두 대회가 모두 끝나면 바로 새 시즌이 시작됩니다. 우승 상금 '+fmMoney(FM_EV_PZ[0])}; out.push({coll:'fm_club', id:c, patch:{inbox:ib}}); });
+  var cw=fmCwNew2(W, now, end), out=[{coll:'fm_world', id:'main', patch:{ev:ev, cw:cw}}];
+  fmLg(W).forEach(function(c){ if(!fmHuman(W,c)) return; var ib={}; ib['mev'+w.sn]={t:now, k:'season', x:'시즌 '+w.sn+' 종료. 새 시즌 전까지 최대 '+H+'시간 동안 국가대항전('+nm+' · '+B.t.length+'개국 · 맡은 나라 우승 '+fmMoney(fmTnPzMax(fmEvPzT(B.k), B.t.length))+')과 클럽 월드컵(우승 최대 '+fmMoney(fmTnPzMax(FM_CW_PZ2, cw.t.length))+')이 열립니다. 도전 › 시즌 뒤 대회에서 맡고 싶은 나라를 1~'+FM_EV_WISH+'지망으로 고르세요'+(when?'('+when+'까지)':'')+' — 이번 시즌 순위가 낮은 감독부터 배정합니다. 두 대회가 모두 끝나면 바로 새 시즌이 시작됩니다.'}; out.push({coll:'fm_club', id:c, patch:{inbox:ib}}); });
   return out; };
 /* 뛴 선수의 성장(v2): 공식 경기의 FM_EV_GK 만큼 */
 function fmEvGrow2(W, M, fid, now){ if(!M) return []; var s=fmSummary(M), own=fmOwner(W), by={}, sn=W.world.sn; [0,1].forEach(function(si){ var pl=(s.pl&&s.pl[si])||{}; for(var id in pl){ var x=pl[id], o=own[id], c=o&&W.clubs[o]; if(!c || c.virt || !x || !(x.mn>0)) continue; var d=c.pl[id]; if(!fmPlOk(d)) continue;
@@ -4243,8 +4276,8 @@ function fmEvTick2(W, now, cap){ var e=fmEvNow(W), out={wp:{}, clubs:{}, any:fal
   if(out.n){ out.any=true; out.wp.ev=Object.assign(out.wp.ev||{}, {r:add}); }
   E=fmEvSt(W2);
   if(E && E.champ){ out.any=true; out.wp.ev=Object.assign(out.wp.ev||{}, {st:'done', champ:E.champ}); var S=E.rounds, fin=S[S.length-1][0], ru=fin.win===fin.h?fin.a:fin.h, semi=[]; S[S.length-2].forEach(function(f){ semi.push(f.win===f.h?f.a:f.h); }); var nmOf=function(n){ return FM_NAT[n]||n; }, hist={}; hist['s'+e.sn]={ev:{champ:E.champ, k:e.k, mgr:E.of[E.champ]?W.clubs[E.of[E.champ]].mgr.n:''}}; out.wp.hist=hist;
-    fmLg(W).forEach(function(c){ if(!fmHuman(W,c)) return; var nat=(e.pk||{})[c], amt=nat?(nat===E.champ?FM_EV_PZ[0]:(nat===ru?FM_EV_PZ[1]:(semi.indexOf(nat)>=0?FM_EV_PZ[2]:0))):0, p={inbox:{}};
-      p.inbox['mevd'+e.sn]={t:now, k:'season', x:FM_EV_KINDS[e.k].nm+' 우승 — '+nmOf(E.champ)+(E.of[E.champ]?' ('+W.clubs[E.of[E.champ]].mgr.n+' 감독)':'')+'. 결승 '+nmOf(fin.h)+' '+fin.res.hg+' : '+fin.res.ag+' '+nmOf(fin.a)+(fin.res.pk?' (PK '+fin.res.pk[0]+'-'+fin.res.pk[1]+')':'')+(amt?' · 내 상금 '+fmMoney(amt):'')};
+    fmLg(W).forEach(function(c){ if(!fmHuman(W,c)) return; var nat=(e.pk||{})[c], P=nat?fmTnPrize(E.tn, nat, fmEvPzT(e.k)):null, amt=P?P.amt:0, p={inbox:{}};      /* v0.58 실제 대회 상금 구조 */
+      p.inbox['mevd'+e.sn]={t:now, k:'season', x:FM_EV_KINDS[e.k].nm+' 우승 — '+nmOf(E.champ)+(E.of[E.champ]?' ('+W.clubs[E.of[E.champ]].mgr.n+' 감독)':'')+'. 결승 '+nmOf(fin.h)+' '+fin.res.hg+' : '+fin.res.ag+' '+nmOf(fin.a)+(fin.res.pk?' (PK '+fin.res.pk[0]+'-'+fin.res.pk[1]+')':'')+(amt?' · '+nmOf(nat)+' '+P.reach+(P.fin==='ch'?' 우승':(P.fin==='ru'?' 준우승':''))+' — 내 상금 '+fmMoney(amt):'')};
       if(amt){ p.led={}; p.led['ev|'+e.sn]=amt; } out.clubs[c]=out.clubs[c]?fmMerge(out.clubs[c], p):p; }); }
   return out; }
 
@@ -4268,7 +4301,10 @@ function fmCwTick2(W, now, cap){ var c=fmCwNow(W), out={wp:{}, clubs:{}, any:fal
     if(!did || out.n>=cap) break; }
   if(out.n){ out.any=true; out.wp.cw={r:add}; S=fmCwSt(W2); }
   if(S && S.champ){ out.any=true; out.wp.cw=Object.assign(out.wp.cw||{}, {st:'done', champ:S.champ}); var R=S.rounds, fin=R[R.length-1][0], ru=fin.win===fin.h?fin.a:fin.h, semi=[]; R[R.length-2].forEach(function(f){ semi.push(f.win===f.h?f.a:f.h); }); var nmOf=function(id){ return (W.clubs[id]||{nm:id}).nm; }, hist={}; hist['s'+c.sn]={cw:{champ:S.champ, nm:nmOf(S.champ)}}; out.wp.hist=hist;
-    fmLg(W).forEach(function(cid){ if(!fmHuman(W,cid)) return; var amt=cid===S.champ?FM_CW_PZ[0]:(cid===ru?FM_CW_PZ[1]:(semi.indexOf(cid)>=0?FM_CW_PZ[2]:0)), p={inbox:{}}; p.inbox['mcwd'+c.sn]={t:now, k:'season', x:'클럽 월드컵 우승 — '+nmOf(S.champ)+'. 결승 '+nmOf(fin.h)+' '+fin.res.hg+' : '+fin.res.ag+' '+nmOf(fin.a)+(fin.res.pk?' (PK '+fin.res.pk[0]+'-'+fin.res.pk[1]+')':'')+(amt?' · 내 상금 '+fmMoney(amt):'')}; if(amt){ p.led={}; p.led['cw|'+c.sn]=amt; } out.clubs[cid]=out.clubs[cid]?fmMerge(out.clubs[cid], p):p; }); }
+    fmLg(W).forEach(function(cid){ var cl=W.clubs[cid]; if(!cl || cl.virt) return; var inIt=c.t.indexOf(cid)>=0, P=inIt?fmTnPrize(S.tn, cid, FM_CW_PZ2):null, amt=P?P.amt:0, p={};      /* v0.58 실제 대회 상금 구조 · 참가한 실구단 모두(AI 포함) */
+      if(amt){ p.led={}; p.led['cw|'+c.sn]=amt; }
+      if(fmHuman(W,cid)){ p.inbox={}; p.inbox['mcwd'+c.sn]={t:now, k:'season', x:'클럽 월드컵 우승 — '+nmOf(S.champ)+'. 결승 '+nmOf(fin.h)+' '+fin.res.hg+' : '+fin.res.ag+' '+nmOf(fin.a)+(fin.res.pk?' (PK '+fin.res.pk[0]+'-'+fin.res.pk[1]+')':'')+(amt?' · 내 구단 '+P.reach+(P.fin==='ch'?' 우승':(P.fin==='ru'?' 준우승':''))+' — 상금 '+fmMoney(amt)+'(참가 '+fmMoney(P.p)+(P.wd?' · 승무 '+fmMoney(P.wd):'')+(P.st.length?' · '+P.st.map(function(x){ return x[0]+' '+fmMoney(x[1]); }).join(' · '):'')+')':'')}; }
+      if(Object.keys(p).length) out.clubs[cid]=out.clubs[cid]?fmMerge(out.clubs[cid], p):p; }); }
   return out; }
 /* 두 대회의 자동 진행을 한 묶음으로(한 번에 최대 FM_EV_CAP 경기씩 — 화면이 멈추지 않게 나눠서) */
 var _fmEvTick57=fmEvTick;
