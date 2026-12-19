@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.57.0";
+var FM_VER="0.57.1";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -4059,15 +4059,15 @@ var _fmEvGate56=fmEvGate; fmEvGate=function(W, now){ var g=_fmEvGate56(W, now); 
    2) 대회 틀(조별리그 + 토너먼트 · 실제 대회와 같은 참가 수):
         월드컵 48개국(12조 · 조 1 · 2위 + 3위 8팀 → 32강) · 유로 24개국(6조 · 조 1 · 2위 + 3위 4팀 → 16강) · 코파 아메리카 16개국(4조 → 8강) · 아시안컵 24개국(6조 → 16강)
         클럽 월드컵 32구단(8조 → 16강). 리그가 하나뿐이면 리그 전 구단 + 해외 구단으로 16 · 24 · 32구단.
-      진행: 단계(조별리그 1 · 2 · 3차전 → 토너먼트 라운드)마다 마감이 있다(휴식기 길이 ÷ 단계 수 — 24시간 · 8단계면 2시간 45분).
-        한 단계가 모두 끝나야 다음 단계가 열린다. AI 끼리의 경기는 단계가 열리는 대로 자동, 감독이 낀 경기는 감독이 「경기 시작」(결과는 바로 계산)하거나 그 단계 마감이 지나면 자동.
+      진행(0.57.1): 조별리그 3경기는 순서 없이 내 속도로, 토너먼트 경기는 두 팀이 정해지면 바로(같은 라운드의 다른 경기를 기다리지 않는다). 마감은 조별리그 한 번 + 토너먼트 라운드마다 —
+        깨어 있는 시간(한국 시각 8~24시)만 세어 나누므로 밤에는 마감이 없다. AI 끼리의 경기는 준비되는 대로 자동, 감독이 낀 경기는 「경기 시작」(결과는 바로 계산)하거나 그 마감이 지나면 자동.
         → 감독들이 일찍 치르면 대회도 일찍 끝나고, 아무도 안 눌러도 휴식기 끝에는 결승까지 끝난다.
    3) 대표팀: 나라마다 26명(실제 대회와 같은 수) — 모든 실구단 선수 + 자유계약 실존 선수 가운데 지금 능력순 · 포지션별. 모자란 자리는 가상 선수(능력은 그 나라의 축구 수준 FM_NT 에 따라).
-        감독은 나라를 맡은 뒤 포메이션 · 전술 · 선발 11명을 정한다(club.nt). 정하지 않으면 구단 전술 + 자동 선발. 나라 고르기 2시간(감독이 모두 고르면 바로 시작),
-        그 뒤에도 아직 탈락하지 않은 AI 나라는 언제든 맡을 수 있다.
+        감독은 1~3지망을 내고(순위가 낮은 감독부터 배정) 맡은 나라의 포메이션 · 전술 · 선발 11명을 정한다(club.nt). 정하지 않으면 구단 전술 + 자동 선발.
+        배정 뒤에도 아직 탈락하지 않은 AI 나라는 언제든 맡을 수 있다.
       성장: 대회에서 뛴 선수는 공식 경기의 FM_EV_GK(절반)만큼 성장한다 — 경기 수가 많이 늘어난 만큼 한 경기 몫을 줄였다.
    4) 리그 여러 개(world.cupL): 리그마다 리그컵(world.js fmCupLg) — 가상 구단끼리의 컵 경기는 여기서 빠른 결과로.
-   world.ev={v:2, sn, k, nv, at, pkEnd, end, st, pk:{cid:nat}, t:[{nat, r:[실존 선수 id], k:[가상 선수 자리]}] (전력순), r:{fid:{h,a,hg,ag,pk,sc?,at,by}}, champ}
+   world.ev={v:2, sn, k, nv, at, pkEnd, end, st, pf:{cid:[지망 나라]}, asg:배정 시각(0 = 아직), pk:{cid:nat}, t:[{nat, r:[실존 선수 id], k:[가상 선수 자리]}] (전력순), r:{fid:{h,a,hg,ag,pk,sc?,at,by}}, champ}
    world.cw={v:2, sn, at, end, st, t:[구단 id] (전력순), r:{...}, champ}
    예전 틀(v 없음 — 8개국 · 8구단 단판)로 시작해 아직 끝나지 않은 대회는 예전 규칙 그대로 끝까지 간다. */
 FM_EV_H=24; FM_EV_HS=[0,24,36,48]; FM_EV_MULTI_H=24;
@@ -4096,7 +4096,15 @@ function fmTnSeedOrd(K){ var o=[1,2]; while(o.length<K){ var n=o.length*2, x=[];
 function fmTnWin(res){ return res?(res.hg>res.ag?res.h:(res.hg<res.ag?res.a:(res.pk&&res.pk[0]>res.pk[1]?res.h:res.a))):''; }
 function fmTnCmp(a, b){ return b.pts-a.pts || (b.gf-b.ga)-(a.gf-a.ga) || b.gf-a.gf || a.k-b.k || (a.gi||0)-(b.gi||0); }
 function fmTnStageNm(nSt, s){ if(s<3) return '조별리그 '+(s+1)+'차전'; var left=nSt-s; return left===1?'결승':left===2?'준결승':left===3?'8강':left===4?'16강':'32강'; }
-function fmTnDl(t0, end, nSt, s){ return Math.round(t0+(end-t0)*(s+1)/nSt); }
+/* v0.57.1 마감: 조별리그는 한 구간(3경기 몫 — 순서 없이 내 속도로), 토너먼트는 라운드마다 1 몫. 밤(한국 시각 0~8시)은 세지 않는다 —
+   깨어 있는 시간(8~24시)만 이어 붙여 나누므로 마감이 밤에 걸리지 않는다. 마지막 마감은 휴식기 끝(end)을 넘지 않는다 */
+var FM_EV_WAKE=[8,24], FM_EV_WISH=3;
+function fmKst0(t){ return Math.floor((t+9*3600000)/86400000)*86400000-9*3600000; }      /* 그 시각이 든 한국 날짜의 0시(UTC ms) */
+function fmAwakeIn(a, b){ var s=0; for(var d=fmKst0(a); d<b; d+=86400000){ var x=Math.max(a, d+FM_EV_WAKE[0]*3600000), y=Math.min(b, d+FM_EV_WAKE[1]*3600000); if(y>x) s+=y-x; } return s; }
+function fmAwakeAt(a, ms){ var d=fmKst0(a); for(var i=0;i<60;i++, d+=86400000){ var x=Math.max(a, d+FM_EV_WAKE[0]*3600000), y=d+FM_EV_WAKE[1]*3600000; if(y<=x) continue; if(y-x>=ms-60000) return Math.min(y, x+ms); ms-=y-x; } return a+ms; }      /* 1분 안쪽의 차이로 다음 날 아침으로 넘어가지 않게 */
+function fmIsNight(t){ var h=((t+9*3600000)%86400000)/3600000; return h<FM_EV_WAKE[0] || h>=FM_EV_WAKE[1]; }
+function fmTnUnits(s){ return s<3?3:s+1; }
+function fmTnDl(t0, end, nSt, s){ var A=fmAwakeIn(t0, end); if(!(A>0)) return Math.round(t0+(end-t0)*fmTnUnits(s)/nSt); var t=Math.round(fmAwakeAt(t0, A*fmTnUnits(s)/nSt)); if(fmIsNight(t) && !fmIsNight(t-60000)) t-=60000; return t; }      /* 깨어 있는 시간이 끝나는 자정 정각이면 23:59 로 */
 /* ids: 참가자(강한 순 — 앞에서부터 포트 1 · 2 · 3 · 4) · pre: 경기 id 앞머리 · R: 결과 · seed: 조 추첨
    → {n, G, groups:[{ids, fx, tb, done}], stages:[[{fid, s, rd, gi, h, a, res, win, ready}]], open(열려 있는 단계 · 끝났으면 -1), champ, alive:{id:1}} */
 function fmTnBuild(ids, pre, R, seed){ var n=ids.length, F=FM_TN_FMT[n]; if(!F) return null; R=R||{}; var G=F[0], r=fmRng(seed), pots=[0,1,2,3].map(function(p){ return fmShuffle(ids.slice(p*G, p*G+G), r); }), groups=[], stages=[[],[],[]], gi, s, i;
@@ -4113,7 +4121,7 @@ function fmTnBuild(ids, pre, R, seed){ var n=ids.length, F=FM_TN_FMT[n]; if(!F) 
   var ord=fmTnSeedOrd(K), cur=[], st=3; for(i=0;i<K;i+=2) cur.push([gDone?seeds[ord[i]-1]:'', gDone?seeds[ord[i+1]-1]:'']);
   while(cur.length){ var rd=cur.map(function(p, j){ return mk(st, j, p[0], p[1], null); }); stages.push(rd); if(cur.length===1) break; var nx=[]; for(i=0;i<rd.length;i+=2) nx.push([rd[i].win, rd[i+1].win]); cur=nx; st++; }
   var open=-1; for(s=0;s<stages.length;s++) if(stages[s].some(function(f){ return !f.res; })){ open=s; break; }
-  if(open>=0) stages[open].forEach(function(f){ f.ready=!!(f.h && f.a); });
+  stages.forEach(function(rd){ rd.forEach(function(f){ f.ready=!!(f.h && f.a) && !f.res; }); });      /* v0.57.1: 조별리그 3경기는 순서 없이 · 토너먼트는 두 팀이 정해지면 바로(같은 라운드의 다른 경기를 기다리지 않는다) */
   var alive={}; if(!gDone) ids.forEach(function(id){ alive[id]=1; }); else { seeds.forEach(function(id){ alive[id]=1; }); for(s=3;s<stages.length;s++) stages[s].forEach(function(f){ if(f.win){ delete alive[f.win===f.h?f.a:f.h]; } }); }
   var fin=stages[stages.length-1][0]; return {n:n, G:G, wild:F[1], groups:groups, stages:stages, open:open, champ:fin.win||'', gDone:gDone, third:third, alive:alive}; }
 function fmTnFind(TN, fid){ var f=null; TN.stages.forEach(function(rd){ rd.forEach(function(x){ if(x.fid===fid) f=x; }); }); return f; }
@@ -4154,12 +4162,29 @@ function fmEvTeam(W, nat){ var T=fmEvTeams(W); for(var i=0;i<T.length;i++) if(T[
 function fmEvPls(W, T, now){ var own=fmOwner(W), sn=W.world.sn; return T.ids.map(function(id){ var o=own[id], src=o&&W.clubs[o]?W.clubs[o].pl[id]:null, d=src?{a:src.a.slice()}:{a:fmFreeDyn(id, now, sn).a}; d.c=[100,now]; d.m=75; var p=fmPlayer(id, d, now, sn); p.cond=100; p.inj=0; p.sus=0; p.sp=90; return p; }).filter(Boolean); }
 function fmEvIs2(W){ var e=fmEvNow(W); return !!(e && e.v===2); }
 function fmEvOf(e){ var of={}, k; for(k in (e.pk||{})) if(e.pk[k]) of[e.pk[k]]=k; return of; }
-/* 나라 고르기가 끝났는가: 2시간이 지났거나, 감독이 모두 골랐거나 */
-function fmEvPkOver(W, e, now){ if(now>=e.pkEnd) return true; var hu=fmLg(W).filter(function(c){ return fmHuman(W,c); }); return hu.every(function(c){ return !!(e.pk||{})[c]; }); }
+/* v0.57.1 나라 고르기: 지망 → 배정. 고르기 시간(깨어 있는 시간으로 FM_EV_PKH2 시간) 동안 감독마다 1~3지망(ev.pf)을 내고,
+   그 시간이 끝나거나 감독이 모두 내면 방금 끝난 시즌 순위가 낮은 감독부터 지망 차례대로 배정(ev.pk · ev.asg=배정 시각). 같은 순위(다른 리그)끼리는 추첨.
+   지망이 모두 먼저 배정됐거나 지망을 내지 않은 감독은, 배정 뒤 남은 나라를 직접 맡을 수 있다(먼저 고른 감독 차지 · 탈락 전까지).
+   ev.asg 가 없는 대회(0.57.0 에서 시작)는 예전 규칙(처음부터 먼저 고른 감독 차지) */
+function fmEvNew(e){ return !!(e && e.asg!=null); }
+function fmEvWishOver(W, e, now){ if(now>=e.pkEnd) return true; var hu=fmLg(W).filter(function(c){ return fmHuman(W,c); }); return hu.length>0 && hu.every(function(c){ var L=(e.pf||{})[c]; return !!(L && L.length); }); }
+/* 경기를 시작해도 되는가(나라 배정이 끝났는가) */
+function fmEvPkOver(W, e, now){ if(fmEvNew(e)) return e.asg>0; if(now>=e.pkEnd) return true; var hu=fmLg(W).filter(function(c){ return fmHuman(W,c); }); return hu.every(function(c){ return !!(e.pk||{})[c]; }); }
+function fmEvRkIdx(W, cid){ try{ if(typeof fmMulti==='function' && fmMulti(W)) return fmRankOf(W, cid).i; return fmTable(W).findIndex(function(t){ return t.cid===cid; }); }catch(x){ return -1; } }
+function fmEvAssign(W, e){ var hu=fmLg(W).filter(function(c){ return fmHuman(W,c); }), ok={}, tie={}, pk={}, got={}, taken={}; fmEvTeams(W).forEach(function(t){ ok[t.nat]=1; });
+  fmShuffle(hu, fmRng('evasg|'+W.world.seed+'|'+e.sn)).forEach(function(c, i){ tie[c]=i; });
+  var rk={}; hu.forEach(function(c){ rk[c]=fmEvRkIdx(W, c); }); var ord=hu.slice().sort(function(a,b){ return rk[b]-rk[a] || tie[a]-tie[b]; });
+  ord.forEach(function(c){ var L=((e.pf||{})[c]||[]).filter(function(n){ return ok[n]; }); got[c]=L.length?-1:0; for(var i=0;i<L.length;i++) if(!taken[L[i]]){ taken[L[i]]=1; pk[c]=L[i]; got[c]=i+1; break; } });
+  return {pk:pk, got:got, ord:ord}; }
+function fmEvWish(W, me, nat, now){ var e=fmEvNow(W); if(!e || e.v!==2 || e.st!=='on' || !fmEvNew(e)) return {err:'지금은 지망을 낼 수 없습니다'}; if(e.asg>0) return {err:'배정이 끝났습니다 — 남은 나라를 직접 고르세요'}; if(!fmHuman(W,me)) return {err:'감독만 고를 수 있습니다'}; if(!fmEvTeam(W, nat)) return {err:'참가국이 아닙니다'};
+  var L=((e.pf||{})[me]||[]).slice(), i=L.indexOf(nat); if(i>=0) L.splice(i,1); else { if(L.length>=FM_EV_WISH) return {err:'지망은 '+FM_EV_WISH+'개까지입니다 — 하나를 빼고 고르세요'}; L.push(nat); }
+  var q={ev:{pf:{}}}; q.ev.pf[me]=L; return {list:L, patches:[{coll:'fm_world', id:'main', patch:q}]}; }
+/* 같은 나라를 지망한 감독 수 {nat:n} */
+function fmEvWishCnt(e){ var o={}, k; for(k in (e.pf||{})) ((e.pf||{})[k]||[]).forEach(function(n){ o[n]=(o[n]||0)+1; }); return o; }
 var _fmEvSt57=fmEvSt;
 fmEvSt=function(W){ var e=fmEvNow(W); if(!e) return null; if(e.v!==2) return _fmEvSt57(W); var T=fmEvTeams(W), TN=fmTnBuild(T.map(function(t){ return t.nat; }), 'N'+e.sn+'_', e.r||{}, 'ev|'+W.world.seed+'|'+e.sn);
-  return {v:2, ev:e, teams:T, tn:TN, rounds:TN.stages, champ:TN.champ, of:fmEvOf(e), nSt:TN.stages.length, t0:e.pkEnd}; };
-function fmEvDl(E, s){ return fmTnDl(E.ev.pkEnd, E.ev.end, E.nSt, s); }
+  return {v:2, ev:e, teams:T, tn:TN, rounds:TN.stages, champ:TN.champ, of:fmEvOf(e), nSt:TN.stages.length, t0:(e.asg>0 && e.asg<e.pkEnd)?e.asg:e.pkEnd}; };
+function fmEvDl(E, s){ return fmTnDl(E.t0, E.ev.end, E.nSt, s); }      /* 배정이 일찍 끝나면 그때부터 */
 
 /* ── 대표팀 관리(club.nt): 포메이션 · 전술 · 선발 ── */
 var FM_NT_KEYS=['ment','tempo','pass','width','press','line','tackle','trans','dtrans'];
@@ -4185,9 +4210,9 @@ fmEvSide=function(W, nat, now, vsStr){ var e=fmEvNow(W); if(!e || e.v!==2) retur
 
 /* ── 시작 ── */
 var _fmEvStart57=fmEvStart;
-fmEvStart=function(W, now){ var H=fmEvH(W), w=W.world, B=fmEvBuild2(W, now), nm=FM_EV_KINDS[B.k].nm, end=now+H*3600000, ev={v:2, sn:w.sn, k:B.k, nv:B.nv, at:now, pkEnd:now+Math.min(FM_EV_PKH2, H/4)*3600000, end:end, st:'on', pk:{}, r:{}, t:B.t};
+fmEvStart=function(W, now){ var H=fmEvH(W), w=W.world, B=fmEvBuild2(W, now), nm=FM_EV_KINDS[B.k].nm, end=now+H*3600000, pkEnd=Math.min(end-12*3600000, fmAwakeAt(now, FM_EV_PKH2*3600000)), ev={v:2, sn:w.sn, k:B.k, nv:B.nv, at:now, pkEnd:pkEnd, end:end, st:'on', pk:{}, pf:{}, asg:0, r:{}, t:B.t}, when=typeof fmDueFmt==='function'?fmDueFmt(pkEnd):'';      /* 고르기 시간도 깨어 있는 시간으로 센다 */
   var out=[{coll:'fm_world', id:'main', patch:{ev:ev, cw:fmCwNew2(W, now, end)}}];
-  fmLg(W).forEach(function(c){ if(!fmHuman(W,c)) return; var ib={}; ib['mev'+w.sn]={t:now, k:'season', x:'시즌 '+w.sn+' 종료. 새 시즌 전까지 최대 '+H+'시간 동안 국가대항전('+nm+' · '+B.t.length+'개국)과 클럽 월드컵이 열립니다. 도전 › 대회에서 나라를 맡고 대표팀의 전술 · 선발을 정하세요. 두 대회가 모두 끝나면 바로 새 시즌이 시작됩니다. 우승 상금 '+fmMoney(FM_EV_PZ[0])}; out.push({coll:'fm_club', id:c, patch:{inbox:ib}}); });
+  fmLg(W).forEach(function(c){ if(!fmHuman(W,c)) return; var ib={}; ib['mev'+w.sn]={t:now, k:'season', x:'시즌 '+w.sn+' 종료. 새 시즌 전까지 최대 '+H+'시간 동안 국가대항전('+nm+' · '+B.t.length+'개국)과 클럽 월드컵이 열립니다. 도전 › 시즌 뒤 대회에서 맡고 싶은 나라를 1~'+FM_EV_WISH+'지망으로 고르세요'+(when?'('+when+'까지)':'')+' — 이번 시즌 순위가 낮은 감독부터 배정합니다. 두 대회가 모두 끝나면 바로 새 시즌이 시작됩니다. 우승 상금 '+fmMoney(FM_EV_PZ[0])}; out.push({coll:'fm_club', id:c, patch:{inbox:ib}}); });
   return out; };
 /* 뛴 선수의 성장(v2): 공식 경기의 FM_EV_GK 만큼 */
 function fmEvGrow2(W, M, fid, now){ if(!M) return []; var s=fmSummary(M), own=fmOwner(W), by={}, sn=W.world.sn; [0,1].forEach(function(si){ var pl=(s.pl&&s.pl[si])||{}; for(var id in pl){ var x=pl[id], o=own[id], c=o&&W.clubs[o]; if(!c || c.virt || !x || !(x.mn>0)) continue; var d=c.pl[id]; if(!fmPlOk(d)) continue;
@@ -4199,20 +4224,24 @@ function fmGrMerge(GR, list){ list.forEach(function(g){ GR[g.id]=GR[g.id]?fmMerg
 
 /* ── 나라 맡기 · 경기 시작 · 자동 진행(v2) ── */
 var _fmEvPick57=fmEvPick;
-fmEvPick=function(W, me, nat, now){ var e=fmEvNow(W); if(e && e.v!==2) return _fmEvPick57(W, me, nat, now); var E=fmEvSt(W); if(!E || E.ev.st!=='on') return {err:'지금은 대회 기간이 아닙니다'}; if(!fmHuman(W,me)) return {err:'감독만 고를 수 있습니다'}; if(!fmEvTeam(W, nat)) return {err:'참가국이 아닙니다'};
+fmEvPick=function(W, me, nat, now){ var e=fmEvNow(W); if(e && e.v!==2) return _fmEvPick57(W, me, nat, now); if(fmEvNew(e) && !(e.asg>0)) return {err:'지금은 지망을 내는 시간입니다 — 배정이 끝난 뒤 남은 나라를 고를 수 있습니다'}; var E=fmEvSt(W); if(!E || E.ev.st!=='on') return {err:'지금은 대회 기간이 아닙니다'}; if(!fmHuman(W,me)) return {err:'감독만 고를 수 있습니다'}; if(!fmEvTeam(W, nat)) return {err:'참가국이 아닙니다'};
   if(E.of[nat] && E.of[nat]!==me) return {err:'다른 감독이 먼저 골랐습니다'}; var cur=E.ev.pk&&E.ev.pk[me]; if(cur===nat) return {err:'이미 맡은 나라입니다'};
   var played=function(n){ return E.rounds.some(function(rd){ return rd.some(function(f){ return (f.h===n||f.a===n) && f.res; }); }); }; if(cur && played(cur)) return {err:'맡은 나라가 이미 경기를 치러 바꿀 수 없습니다'}; if(!E.tn.alive[nat]) return {err:'이미 탈락한 나라입니다'};
   var q={ev:{pk:{}}}; q.ev.pk[me]=nat; return {patches:[{coll:'fm_world', id:'main', patch:q}]}; };
 var _fmEvPlay57=fmEvPlay;
 fmEvPlay=function(W, me, fid, now){ var e=fmEvNow(W); if(e && e.v!==2) return _fmEvPlay57(W, me, fid, now); var E=fmEvSt(W); if(!E || E.ev.st!=='on') return {err:'지금은 대회 기간이 아닙니다'}; var nat=E.ev.pk&&E.ev.pk[me], f=fmTnFind(E.tn, fid);
-  if(!f || !f.h || !f.a) return {err:'아직 상대가 정해지지 않았습니다'}; if(f.res) return {err:'이미 끝난 경기입니다'}; if(!nat || (f.h!==nat && f.a!==nat)) return {err:'내가 맡은 나라의 경기가 아닙니다'}; if(!fmEvPkOver(W, E.ev, now)) return {err:'나라 고르기 시간이 끝난 뒤에 시작할 수 있습니다'}; if(!f.ready) return {err:'앞 단계의 경기가 모두 끝나야 시작할 수 있습니다'};
+  if(!f || !f.h || !f.a) return {err:'아직 상대가 정해지지 않았습니다'}; if(f.res) return {err:'이미 끝난 경기입니다'}; if(!fmEvPkOver(W, E.ev, now)) return {err:'나라 배정이 끝난 뒤에 시작할 수 있습니다'}; if(!nat || (f.h!==nat && f.a!==nat)) return {err:'내가 맡은 나라의 경기가 아닙니다'}; if(!f.ready) return {err:'아직 상대가 정해지지 않았습니다'};
   var res=fmEvRun(W, f, now, me); if(!res) return {err:'경기를 시작할 수 없습니다'}; var q={ev:{r:{}}}; q.ev.r[fid]=res; return {res:res, patches:[{coll:'fm_world', id:'main', patch:q}].concat(fmEvGrow2(W, fmEvRun.M, fid, now))}; };
 /* 국가대항전 자동 진행 → {wp:{ev:…, hist?}, clubs:{cid:patch}, any} */
-function fmEvTick2(W, now, cap){ var e=fmEvNow(W), out={wp:{}, clubs:{}, any:false, n:0}; if(!e || e.v!==2 || e.st!=='on' || !fmEvPkOver(W, e, now)) return out; var add={}, W2={world:Object.assign({}, W.world, {ev:Object.assign({}, e, {r:Object.assign({}, e.r||{})})}), clubs:W.clubs, market:W.market, res:W.res}, E=null, guard=0;
-  while(guard++<12){ E=fmEvSt(W2); if(E.tn.open<0) break; var s=E.tn.open, dl=fmEvDl(E, s), did=false, last=s===E.nSt-1;
-    E.rounds[s].forEach(function(f){ if(!f.ready || f.res || out.n>=cap) return; var hu=E.of[f.h]||E.of[f.a]; if(hu && now<dl) return; var res=fmEvRun(W2, f, now, 'auto'); if(!res) return; res=fmTnPack(res, !!hu || last); add[f.fid]=res; W2.world.ev.r[f.fid]=res; did=true; out.n++; fmGrMerge(out.clubs, fmEvGrow2(W, fmEvRun.M, f.fid, now)); });
+function fmEvTick2(W, now, cap){ var e=fmEvNow(W), out={wp:{}, clubs:{}, any:false, n:0}; if(!e || e.v!==2 || e.st!=='on') return out; var add={}, W2={world:Object.assign({}, W.world, {ev:Object.assign({}, e, {r:Object.assign({}, e.r||{})})}), clubs:W.clubs, market:W.market, res:W.res}, E=null, guard=0;
+  if(fmEvNew(e) && !(e.asg>0)){ if(!fmEvWishOver(W, e, now)) return out; var A=fmEvAssign(W, e); W2.world.ev.pk=A.pk; W2.world.ev.asg=now; out.wp.ev={pk:A.pk, asg:now}; out.any=true;      /* 지망 → 배정 */
+    A.ord.forEach(function(c){ var g=A.got[c], nat=A.pk[c], p={inbox:{}}; p.inbox['mevp'+e.sn]={t:now, k:'season', x:g>0?'국가대항전 배정 — '+(FM_NAT[nat]||nat)+'('+g+'지망)을 맡았습니다. 도전 › 시즌 뒤 대회 › 대표팀 관리에서 포메이션 · 전술 · 선발을 정하세요.':(g<0?'국가대항전 배정 — 지망한 나라를 모두 순위가 더 낮은 감독이 먼저 배정받았습니다. 참가국에서 남은 나라를 직접 고를 수 있습니다.':'국가대항전 배정이 끝났습니다 — 지망을 내지 않았습니다. 참가국에서 남은 나라를 직접 고를 수 있습니다.')}; out.clubs[c]=p; }); }
+  else if(!fmEvPkOver(W, e, now)) return out;
+  while(guard++<12){ E=fmEvSt(W2); if(E.tn.open<0) break; var did=false;
+    E.rounds.forEach(function(rd, s){ var dl=fmEvDl(E, s), last=s===E.nSt-1; rd.forEach(function(f){ if(!f.ready || f.res || out.n>=cap) return; var hu=E.of[f.h]||E.of[f.a]; if(hu && now<dl) return; var res=fmEvRun(W2, f, now, 'auto'); if(!res) return; res=fmTnPack(res, !!hu || last); add[f.fid]=res; W2.world.ev.r[f.fid]=res; did=true; out.n++; fmGrMerge(out.clubs, fmEvGrow2(W, fmEvRun.M, f.fid, now)); }); });
     if(!did || out.n>=cap) break; }
-  if(out.n){ out.any=true; out.wp.ev={r:add}; E=fmEvSt(W2); }
+  if(out.n){ out.any=true; out.wp.ev=Object.assign(out.wp.ev||{}, {r:add}); }
+  E=fmEvSt(W2);
   if(E && E.champ){ out.any=true; out.wp.ev=Object.assign(out.wp.ev||{}, {st:'done', champ:E.champ}); var S=E.rounds, fin=S[S.length-1][0], ru=fin.win===fin.h?fin.a:fin.h, semi=[]; S[S.length-2].forEach(function(f){ semi.push(f.win===f.h?f.a:f.h); }); var nmOf=function(n){ return FM_NAT[n]||n; }, hist={}; hist['s'+e.sn]={ev:{champ:E.champ, k:e.k, mgr:E.of[E.champ]?W.clubs[E.of[E.champ]].mgr.n:''}}; out.wp.hist=hist;
     fmLg(W).forEach(function(c){ if(!fmHuman(W,c)) return; var nat=(e.pk||{})[c], amt=nat?(nat===E.champ?FM_EV_PZ[0]:(nat===ru?FM_EV_PZ[1]:(semi.indexOf(nat)>=0?FM_EV_PZ[2]:0))):0, p={inbox:{}};
       p.inbox['mevd'+e.sn]={t:now, k:'season', x:FM_EV_KINDS[e.k].nm+' 우승 — '+nmOf(E.champ)+(E.of[E.champ]?' ('+W.clubs[E.of[E.champ]].mgr.n+' 감독)':'')+'. 결승 '+nmOf(fin.h)+' '+fin.res.hg+' : '+fin.res.ag+' '+nmOf(fin.a)+(fin.res.pk?' (PK '+fin.res.pk[0]+'-'+fin.res.pk[1]+')':'')+(amt?' · 내 상금 '+fmMoney(amt):'')};
@@ -4231,11 +4260,11 @@ fmCwSt=function(W){ var c=fmCwNow(W); if(!c) return null; if(c.v!==2) return _fm
 function fmCwDl(S, s){ return fmTnDl(S.cw.at, S.cw.end, S.nSt, s); }
 var _fmCwPlay57=fmCwPlay;
 fmCwPlay=function(W, me, fid, now){ var c=fmCwNow(W); if(c && c.v!==2) return _fmCwPlay57(W, me, fid, now); var S=fmCwSt(W); if(!S || S.cw.st!=='on') return {err:'지금은 대회 기간이 아닙니다'}; var f=fmTnFind(S.tn, fid);
-  if(!f || !f.h || !f.a) return {err:'아직 상대가 정해지지 않았습니다'}; if(f.res) return {err:'이미 끝난 경기입니다'}; if(f.h!==me && f.a!==me) return {err:'내 구단의 경기가 아닙니다'}; if(!f.ready) return {err:'앞 단계의 경기가 모두 끝나야 시작할 수 있습니다'};
+  if(!f || !f.h || !f.a) return {err:'아직 상대가 정해지지 않았습니다'}; if(f.res) return {err:'이미 끝난 경기입니다'}; if(f.h!==me && f.a!==me) return {err:'내 구단의 경기가 아닙니다'}; if(!f.ready) return {err:'아직 상대가 정해지지 않았습니다'};
   var res=fmCwRun(W, f, now, me); if(!res) return {err:'경기를 시작할 수 없습니다'}; var q={cw:{r:{}}}; q.cw.r[fid]=res; return {res:res, patches:[{coll:'fm_world', id:'main', patch:q}].concat(fmEvGrow2(W, fmCwRun.M, fid, now))}; };
 function fmCwTick2(W, now, cap){ var c=fmCwNow(W), out={wp:{}, clubs:{}, any:false, n:0}; if(!c || c.v!==2 || c.st!=='on') return out; var add={}, W2={world:Object.assign({}, W.world, {cw:Object.assign({}, c, {r:Object.assign({}, c.r||{})})}), clubs:W.clubs, market:W.market, res:W.res}, S=null, guard=0;
-  while(guard++<12){ S=fmCwSt(W2); if(!S) return out; if(S.tn.open<0) break; var s=S.tn.open, dl=fmCwDl(S, s), did=false, last=s===S.nSt-1;
-    S.rounds[s].forEach(function(f){ if(!f.ready || f.res || out.n>=cap) return; var hu=fmHuman(W,f.h)||fmHuman(W,f.a); if(hu && now<dl) return; var res=fmCwRun(W2, f, now, 'auto'); if(!res) return; res=fmTnPack(res, hu || last); add[f.fid]=res; W2.world.cw.r[f.fid]=res; did=true; out.n++; fmGrMerge(out.clubs, fmEvGrow2(W, fmCwRun.M, f.fid, now)); });
+  while(guard++<12){ S=fmCwSt(W2); if(!S) return out; if(S.tn.open<0) break; var did=false;
+    S.rounds.forEach(function(rd, s){ var dl=fmCwDl(S, s), last=s===S.nSt-1; rd.forEach(function(f){ if(!f.ready || f.res || out.n>=cap) return; var hu=fmHuman(W,f.h)||fmHuman(W,f.a); if(hu && now<dl) return; var res=fmCwRun(W2, f, now, 'auto'); if(!res) return; res=fmTnPack(res, hu || last); add[f.fid]=res; W2.world.cw.r[f.fid]=res; did=true; out.n++; fmGrMerge(out.clubs, fmEvGrow2(W, fmCwRun.M, f.fid, now)); }); });
     if(!did || out.n>=cap) break; }
   if(out.n){ out.any=true; out.wp.cw={r:add}; S=fmCwSt(W2); }
   if(S && S.champ){ out.any=true; out.wp.cw=Object.assign(out.wp.cw||{}, {st:'done', champ:S.champ}); var R=S.rounds, fin=R[R.length-1][0], ru=fin.win===fin.h?fin.a:fin.h, semi=[]; R[R.length-2].forEach(function(f){ semi.push(f.win===f.h?f.a:f.h); }); var nmOf=function(id){ return (W.clubs[id]||{nm:id}).nm; }, hist={}; hist['s'+c.sn]={cw:{champ:S.champ, nm:nmOf(S.champ)}}; out.wp.hist=hist;
@@ -4251,8 +4280,8 @@ var _fmEvGate57=fmEvGate;
 fmEvGate=function(W, now){ var H=fmEvH(W); if(!(H>0)) return null; var e=fmEvNow(W); if(!e) return {patches:fmEvStart(W, now)}; if(e.v!==2) return _fmEvGate57(W, now);
   var ps=fmEvTick(W, now); if(ps.length) return {patches:ps}; var c=fmCwNow(W); if(e.st==='done' && (!c || c.st==='done' || !fmCwSt(W))) return null; if(now>=e.end+3600000) return null; return {wait:1, end:e.end}; };
 /* 내가 지금 치를 수 있는 대회 경기 [{k:'N'|'K', f, dl}] */
-function fmEvMine(W, me, now){ var out=[], E=fmEvSt(W); if(E && E.v===2 && E.ev.st==='on' && fmEvPkOver(W, E.ev, now)){ var nat=(E.ev.pk||{})[me]; if(nat && E.tn.open>=0) E.rounds[E.tn.open].forEach(function(f){ if(f.ready && !f.res && (f.h===nat||f.a===nat)) out.push({k:'N', f:f, dl:fmEvDl(E, f.s)}); }); }
-  var S=fmCwSt(W); if(S && S.v===2 && S.cw.st==='on' && S.tn.open>=0) S.rounds[S.tn.open].forEach(function(f){ if(f.ready && !f.res && (f.h===me||f.a===me)) out.push({k:'K', f:f, dl:fmCwDl(S, f.s)}); }); return out; }
+function fmEvMine(W, me, now){ var out=[], E=fmEvSt(W); if(E && E.v===2 && E.ev.st==='on' && fmEvPkOver(W, E.ev, now)){ var nat=(E.ev.pk||{})[me]; if(nat) E.rounds.forEach(function(rd){ rd.forEach(function(f){ if(f.ready && !f.res && (f.h===nat||f.a===nat)) out.push({k:'N', f:f, dl:fmEvDl(E, f.s)}); }); }); }
+  var S=fmCwSt(W); if(S && S.v===2 && S.cw.st==='on') S.rounds.forEach(function(rd){ rd.forEach(function(f){ if(f.ready && !f.res && (f.h===me||f.a===me)) out.push({k:'K', f:f, dl:fmCwDl(S, f.s)}); }); }); return out; }
 /* 내 구단 선수의 대표팀 차출 [{nat, nm, ids, alive, mine}] */
 function fmEvCalls(W, me){ var e=fmEvNow(W); if(!e || e.v!==2) return []; var c=W.clubs[me], E=fmEvSt(W), out=[]; if(!c) return out; E.teams.forEach(function(t){ var ids=t.ids.filter(function(id){ return c.pl && fmPlOk(c.pl[id]); }); if(ids.length) out.push({nat:t.nat, nm:t.nm, ids:ids, alive:!!E.tn.alive[t.nat] && !E.champ || E.champ===t.nat, mgr:E.of[t.nat]||''}); }); return out.sort(function(a,b){ return b.ids.length-a.ids.length; }); }
 
