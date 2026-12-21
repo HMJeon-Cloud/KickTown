@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.59.1";
+var FM_VER="0.59.2";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -560,11 +560,11 @@ var FM_REC_K=[0,.4,.6];
 function fmRecK(W){ var v=+((W.world&&W.world.set&&W.world.set.rec)||0); return FM_REC_K.indexOf(v)>=0?v:0; }
 function fmSetRec(W, me, v){ if(fmAdmin(W)!==me) return {err:'관리자만 할 수 있습니다'}; v=+v; if(FM_REC_K.indexOf(v)<0) return {err:'고를 수 없는 값입니다'}; return {patches:[{coll:'fm_world', id:'main', patch:{set:{rec:v}}}]}; }
 /* 리그 초기화 때 관리자를 이어 간다: 같은 이름 · PIN 으로 새 리그의 구단을 바로 맡고(같은 이름의 구단이 있으면 그 구단, 없으면 첫 구단을 예전 이름 · 색으로) 관리자가 된다.
-   하루 경기 수 · 경기 후 회복 설정도 이어 간다. 다른 감독은 다시 신청해 승인받아야 한다 */
+   하루 경기 수 · 경기 후 회복 · 충전 간격 설정도 이어 간다. 다른 감독은 다시 신청해 승인받아야 한다 */
 function fmCarryAdmin(D, keep, now){ if(!keep || !keep.n || !keep.pin) return null; var cs=D.clubs, c=cs.filter(function(x){ return keep.nm && x.nm===keep.nm; })[0];
   if(!c){ c=cs[0]; if(keep.nm){ c.nm=keep.nm; if(keep.col) c.col=keep.col; } }
   var W={world:D.world, clubs:{}}; cs.forEach(function(x){ W.clubs[x.id]=x; }); fmMerge(c, fmJoinPatch(W, c.id, keep.n, keep.pin, '', now).patch);
-  D.world.adm=c.id; if(keep.set){ if(+keep.set.perDay>=1) D.world.set.perDay=+keep.set.perDay; if(FM_REC_K.indexOf(+keep.set.rec)>0) D.world.set.rec=+keep.set.rec; } return c.id; }
+  D.world.adm=c.id; if(keep.set){ if(+keep.set.perDay>=1) D.world.set.perDay=+keep.set.perDay; if(FM_REC_K.indexOf(+keep.set.rec)>0) D.world.set.rec=+keep.set.rec; if(typeof FM_TK_M!=='undefined' && FM_TK_M.indexOf(+keep.set.tkM)>=0) D.world.set.tkM=+keep.set.tkM; } return c.id; }      /* v0.59.2 충전 간격(실제 시간)도 이어 간다 */
 function fmSetPerDay(W, me, n){ if(fmAdmin(W)!==me) return {err:'관리자만 할 수 있습니다'}; n=Math.round(+n); if(!(n>=1 && n<=12)) return {err:'하루 경기 수는 1~12 사이로 정합니다'}; return {patches:[{coll:'fm_world', id:'main', patch:{set:{perDay:n}}}]}; }
 /* PIN: 영문 대소문자 · 숫자 · 특수문자 4~20자 (공백 · 한글 제외, 대소문자 구분). 예전 숫자 PIN 도 그대로 맞는다 */
 var FM_PIN_RULE='영문·숫자·특수문자 4~20자';
@@ -1011,15 +1011,23 @@ function fmDly(c, now){ var d=fmDay(now), x=(c&&c.dly)||{}; if(x.d===d) return {
   return {d:d, ldm:0, ldx:0, ldw:0, trn:0, td:0, tr:0, tb:0, tp:0}; }      /* trn: 오늘 「보낸」 훈련(v0.33.1 — 전에는 받은 날에 셌다) · td: 오늘 받은 훈련(미션용) */      /* ldm 래더 상금 · ldx 경험치 받은 래더 경기 · ldw 래더 승 · trn 훈련 · tr 투어 도전 · tb 투어 오늘 최고 단계 · tp 상금 받은 단계 */
 function fmCnt(c, k){ return +((c&&c.cnt&&c.cnt[k])||0); }
 
-/* ── 경기권: 최대 보유(설정 perDay) · 충전 간격(설정 tkH 시간) ── */
+/* ── 경기권: 최대 보유(설정 perDay × 리그 속도) · 충전 간격(설정 tkM 분 = 실제 시간, 없으면 tkH 시간 ÷ 리그 속도) ── */
 var FM_TK_H=[2,3,4];
 function fmTkCap(W){ return Math.max(1, Math.round((+(W.world.set&&W.world.set.perDay)||4)*fmPaceK(W))); }      /* v0.57 리그 경기가 22경기보다 많으면 그 비율만큼(fmPaceK) 더 모으고 더 빨리 찬다 */
 function fmTkH(W){ var h=+(W.world.set&&W.world.set.tkH)||3; return FM_TK_H.indexOf(h)>=0?h:3; }
-function fmTk(W, cid, now){ var c=W.clubs[cid], cap=fmTkCap(W), H=Math.round(fmTkH(W)*3600000/fmPaceK(W)), t=c&&c.tk;
+/* v0.59.2 충전 간격을 실제 시간으로 정한다(set.tkM 분 — 1시간 · 1시간 30분 · 2시간 · 2시간 30분 · 3시간 · 4시간). 정했으면 리그 경기 수에 따라 바뀌지 않는다.
+   정하지 않은 리그는 예전 규칙 그대로(충전 간격 tkH 시간 ÷ 리그 속도 fmPaceK) */
+var FM_TK_M=[60,90,120,150,180,240];
+function fmTkM(W){ var m=+(W.world.set&&W.world.set.tkM); return FM_TK_M.indexOf(m)>=0?m:0; }
+function fmTkMs(W){ var m=fmTkM(W); return m?m*60000:Math.round(fmTkH(W)*3600000/fmPaceK(W)); }
+function fmMinTxt(m){ m=Math.round(m); var h=Math.floor(m/60), r=m%60; return (h?h+'시간':'')+(r?(h?' ':'')+r+'분':''); }      /* 104 → 1시간 44분 */
+function fmTkTxt(W){ return fmMinTxt(fmTkMs(W)/60000); }
+function fmSetTkM(W, me, m){ if(fmAdmin(W)!==me) return {err:'관리자만 할 수 있습니다'}; m=+m; if(FM_TK_M.indexOf(m)<0) return {err:'고를 수 없는 값입니다'}; return {patches:[{coll:'fm_world', id:'main', patch:{set:{tkM:m}}}]}; }
+function fmTk(W, cid, now){ var c=W.clubs[cid], cap=fmTkCap(W), H=fmTkMs(W), t=c&&c.tk;
   if(!t || t.t==null || !(t.t>0)) return {n:cap, cap:cap, next:0, base:now, H:H};
   var k=Math.floor(Math.max(0, now-t.t)/H), n=Math.min(cap, Math.max(0, +t.n||0)+k), base=n>=cap?now:t.t+k*H; return {n:n, cap:cap, next:n>=cap?0:base+H-now, base:base, H:H}; }
 function fmTkUse(W, cid, now){ var s=fmTk(W,cid,now); if(s.n<=0) return null; return {n:s.n-1, t:s.n>=s.cap?now:s.base}; }
-function fmSetTkH(W, me, h){ if(fmAdmin(W)!==me) return {err:'관리자만 할 수 있습니다'}; h=+h; if(FM_TK_H.indexOf(h)<0) return {err:'고를 수 없는 값입니다'}; return {patches:[{coll:'fm_world', id:'main', patch:{set:{tkH:h}}}]}; }
+function fmSetTkH(W, me, h){ if(fmAdmin(W)!==me) return {err:'관리자만 할 수 있습니다'}; h=+h; if(FM_TK_H.indexOf(h)<0) return {err:'고를 수 없는 값입니다'}; return {patches:[{coll:'fm_world', id:'main', patch:{set:{tkH:h, tkM:null}}}]}; }      /* 예전 방식(리그 속도로 나눔)으로 — 실제 시간 설정(tkM)은 지운다 */
 
 /* ── 감독 레벨 ── */
 function fmLevel(xp){ xp=Math.max(0, +xp||0); var lv=1, need=100; while(xp>=need && lv<99){ xp-=need; lv++; need=100+25*(lv-1); } return {lv:lv, cur:Math.round(xp), need:need}; }
