@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.61.0";
+var FM_VER="0.62.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -874,8 +874,9 @@ function fmOfferNo(me, id){ var p={ofx:{}}; p.ofx[id]=1; return [{coll:'fm_club'
 /* ───────── 기자회견: press.js (v0.10 — 경기 상황별 질문) ───────── */
 /* ───────── 오늘의 미션: 날마다 3개 (구단 · 날짜로 정해진다). 내가 직접 치른 경기만 센다. 보상은 장부에 한 번만 ───────── */
 var FM_MS={ld:['도전 래더 1승',1,1], trn:['훈련 2번 마치기',1,2], tour:['원정 투어 3단계 통과',1.5,3], play:['공식 경기 1경기 치르기',1,1], win:['공식 경기 승리',1.5,1], g3:['공식 경기에서 합계 3골',1.5,3], cs:['무실점 경기',1.5,1], fr:['친선전(도전장) 1경기',.5,1], play2:['공식 경기 2경기 치르기',1.5,2], win2:['하루 2승',2.5,2]};
+var FM_MS_N=3;      /* 하루 미션 수 (0.62: 알림 글도 이 값을 쓴다) */
 function fmMissions(W, cid, now){ var day=fmDay(now), r=fmRng('ms|'+day+'|'+cid), rest=['win','g3','cs','fr','play2','win2','ld','trn','tour'], pick=['play'], c=W.clubs[cid]||{}, led=c.led||{}, st={n:0,w:0,g:0,cs:0,fr:0}, RR=(W.res&&W.res.r)||{}, lg=(W.fr&&W.fr.log)||{}, f;
-  while(pick.length<3) pick.push(rest.splice(r.i(rest.length),1)[0]);
+  while(pick.length<FM_MS_N) pick.push(rest.splice(r.i(rest.length),1)[0]);
   for(f in RR){ var x=RR[f]; if(!x || x.by!==cid || (x.h!==cid && x.a!==cid) || fmDay(x.at||0)!==day) continue; var mg=x.h===cid?x.hg:x.ag, og=x.h===cid?x.ag:x.hg, pw=x.pk?(x.h===cid?x.pk[0]>x.pk[1]:x.pk[1]>x.pk[0]):false; st.n++; st.g+=mg; if(mg>og || (mg===og && pw)) st.w++; if(og===0) st.cs++; }
   for(f in lg){ var y=lg[f]; if(y && f.slice(-cid.length)===cid && fmDay(y.t||0)===day) st.fr++; }
   var dl=typeof fmDly==='function'?fmDly(c,now):{}, cur={play:st.n, play2:st.n, win:st.w, win2:st.w, g3:st.g, cs:st.cs, fr:st.fr, ld:dl.ldw||0, trn:dl.td||0, tour:dl.tb||0};
@@ -4688,6 +4689,74 @@ function fmNegView(W, me, pid, now){ var e=fmNegErr(W, me, pid, now), S=fmNegOf(
       if(txt.length) Object.assign(w.inbox, fmMsg(now+1, 'transfer', nm+' — 협상 조건 적용: '+txt.join(' · '))); });
     Object.keys(add).forEach(function(cid){ ps.push({coll:'fm_club', id:cid, patch:add[cid]}); }); return ps; }; })();
 
+/* ══════════ v0.62 데이터 — 규칙 한 곳 · 형식 변경 등록부 ══════════
+   (기기에 저장해 두는 리그 자료는 store.js FMS.idb)
+
+   A. 알림 함수가 읽는 값(world.pub)
+      알림 함수(kt-fm-push)는 경기권 최대 · 충전 간격 · 이적시장 일정 · 리그 마감을 「앱과 똑같은 식」으로 따로 계산해 왔다.
+      규칙이 바뀔 때마다 함수도 고쳐 다시 배포해야 했고(0.57 · 0.59.1 · 0.59.2), 빼먹으면 알림과 화면이 어긋났다.
+      0.62: 그 값을 앱(이 파일 — 서버 정산도 같은 fm-core.js)이 계산해 리그 문서 world.pub 에 적어 두고, 함수는 읽기만 한다.
+      함수에는 예전 계산이 안전장치로 남는다 — pub 이 없거나, pub 을 만들 때의 설정(in · sAt · 구단 수)이 지금과 다르면 그쪽을 쓴다.
+      · pub = {v, fv, in:[[설정 이름, 값]…], sAt, n, lg, tk:{cap, H}, sch:[{id, at, un, cat, title, body, tag}…], day:{body, mon}}
+      · 서버 정산(5분마다) · 기기(앱을 열 때)가 값이 달라졌을 때만 고쳐 쓴다. 나보다 새 버전이 적은 값은 건드리지 않는다.
+
+   B. 형식 변경(마이그레이션) 등록부 + 완료 기록(world.mig)
+      「한 번만 하면 되는」 자료 형식 변경이 서버(tick.js)와 기기(ui2.js housekeep)에 따로 적혀 있었고, 끝난 뒤에도 매번 모든 구단 · 선수를 훑었다.
+      0.62: 목록은 FM_MIGS 하나. 서버와 기기가 같은 목록을 순서대로 돌리고, 「할 일이 없다」고 확인된 것은 world.mig 에 적어 다시 훑지 않는다.
+      · 두 단계: 할 일이 있으면 그 패치만 내고(기록하지 않음), 다음에 훑어 할 일이 없을 때 기록한다 — 저장이 중간에 끊겨도 빠뜨리지 않는다.
+      · 새 형식 변경은 새 이름으로 목록에 넣는다(기록에 없으니 돈다). 관리자는 관리 › 운영에서 기록을 지워 다시 점검시킬 수 있다(다시 돌아도 결과는 같다).
+      · 계속 필요한 정리(떠난 선수 정리 · 전설 이동 선수 교체 · 재미로 선수 맞춤)는 형식 변경이 아니라 등록부에 넣지 않는다. */
+
+/* ── A. world.pub ── */
+function fmVer62Lt(a, b){ var x=String(a||'0').split('.'), y=String(b||'0').split('.'); for(var i=0;i<Math.max(x.length,y.length);i++){ var d=(+x[i]||0)-(+y[i]||0); if(d) return d<0; } return false; }
+var FM_PUB_V=1, FM_PUB_IN=['perDay','tkH','tkM','days'];      /* 경기권 · 일정이 기대는 리그 설정 — 알림 함수가 「지금 설정과 같은가」를 보는 데 쓴다 */
+function fmPubWhen(t){ var d=new Date(t+9*3600000); return (d.getUTCMonth()+1)+'/'+d.getUTCDate()+' '+d.getUTCHours()+':'+('0'+d.getUTCMinutes()).slice(-2); }
+function fmPubOf(W){ var w=W&&W.world; if(!w || !w.clubs) return null; var set=w.set||{}, sAt=+w.sAt||0, days=+set.days||21, dm=86400000*days/21, dl=sAt+days*86400000, sch=[];
+  if(sAt){ FM_WIN.forEach(function(x, i){ var op=sAt+x[0]*dm, cl=sAt+x[1]*dm, nm=FM_WIN_KR[i];
+      sch.push({id:'win|'+sAt+'|'+i+'|o', at:Math.round(op), un:Math.round(cl), cat:'lg', title:nm+' 열림', body:nm+'이 열렸어요 — '+fmPubWhen(cl)+'까지 다른 구단 선수도 영입할 수 있습니다', tag:'win'});
+      if(cl-op>86400000) sch.push({id:'win|'+sAt+'|'+i+'|d', at:Math.round(cl-86400000), un:Math.round(cl), cat:'lg', title:'데드라인 데이', body:nm+'이 '+fmPubWhen(cl)+'에 닫혀요 — 이제 구단 소속 선수 경매는 2시간입니다', tag:'win'}); });
+    sch.push({id:'lgdl|'+sAt, at:dl-86400000, un:dl, cat:'lg', title:'리그 마감 하루 전', body:fmPubWhen(dl)+'에 리그 마감 — 그 뒤 남은 경기는 코치가 저장된 선발로 치릅니다', tag:'lgdl'}); }
+  return {v:FM_PUB_V, fv:(typeof FM_VER!=='undefined' && FM_VER)||'', in:FM_PUB_IN.map(function(k){ return [k, set[k]==null?null:set[k]]; }), sAt:sAt, n:(w.clubs||[]).length, lg:(w.lgs||[]).length,
+    tk:{cap:fmTkCap(W), H:fmTkMs(W)}, sch:sch,
+    day:{body:'오늘의 미션 '+FM_MS_N+'개 · 훈련 '+FM_TRN_CAP+'회가 새로 열렸어요', mon:'이번 주 주간 챌린지 '+((typeof FM_WCH_PRIZE!=='undefined' && FM_WCH_PRIZE.length)||2)+'개가 새로 나왔어요 · '}}; }
+/* 키 순서와 상관없이 같은 값인가 (서버는 문서의 키 순서를 바꿔 돌려준다) */
+function fmPubSame(a, b){ if(a===b) return true; if(a==null || b==null || typeof a!=='object' || typeof b!=='object') return false; if(Array.isArray(a)!==Array.isArray(b)) return false;
+  if(Array.isArray(a)){ if(a.length!==b.length) return false; for(var i=0;i<a.length;i++) if(!fmPubSame(a[i], b[i])) return false; return true; }
+  var ka=Object.keys(a), kb=Object.keys(b); if(ka.length!==kb.length) return false; for(var j=0;j<ka.length;j++) if(!Object.prototype.hasOwnProperty.call(b, ka[j]) || !fmPubSame(a[ka[j]], b[ka[j]])) return false; return true; }
+/* 값이 달라졌을 때만 고쳐 쓴다 → 패치들 */
+function fmPubTick(W, now){ var P=fmPubOf(W); if(!P) return []; var cur=W.world.pub;
+  if(cur && cur.fv && P.fv && fmVer62Lt(P.fv, cur.fv)) return [];      /* 나보다 새 버전이 적어 둔 값 */
+  if(cur && fmPubSame(cur, P)) return [];
+  return [{coll:'fm_world', id:'main', patch:{pub:P}}]; }
+/* 알림 함수와 같은 확인: 이 pub 을 지금 리그 설정에 그대로 써도 되는가 (점검 · 관리 화면용) */
+function fmPubOk(w){ var P=w&&w.pub, set=(w&&w.set)||{}; if(!P || P.v!==FM_PUB_V || !P.tk || !(+P.tk.cap>0) || !(+P.tk.H>0) || !Array.isArray(P.sch) || !Array.isArray(P.in)) return false;
+  if((+P.sAt||0)!==(+w.sAt||0) || (+P.n||0)!==((w.clubs||[]).length) || (+P.lg||0)!==((w.lgs||[]).length)) return false;
+  return P.in.every(function(x){ return Array.isArray(x) && (set[x[0]]==null?null:set[x[0]])===x[1]; }); }
+
+/* ── B. 형식 변경 등록부 ── [이름, 설명, 들어온 버전, 함수(W, now) → 패치들]. 순서대로 돈다(앞의 것이 고친 자료를 뒤의 것이 본다) */
+var FM_MIGS=[
+  ['inj', '부상 기준 변경', '0.12', function(W, now){ return typeof fmInjMig==='function'?fmInjMig(W, now):[]; }],
+  ['age', '에이징 커브 복구', '0.18', function(W, now){ return typeof fmAgeMig==='function'?fmAgeMig(W, now):[]; }],
+  ['agv', '능력치 다시 계산', '0.50.2', function(W, now){ return typeof fmAgvMig==='function'?fmAgvMig(W, now):[]; }],
+  ['en', '강화 기준 변경', '0.37', function(W, now){ return typeof fmEnMig==='function'?fmEnMig(W, now):[]; }],
+  ['tp', '프리셋 선발 통일', '0.40', function(W, now){ return typeof fmTpMig==='function'?fmTpMig(W, now):[]; }],
+  ['ret', '은퇴 규칙 시작 시즌', '0.61', function(W, now){ return typeof fmRetMig==='function'?fmRetMig(W, now):[]; }]];
+var FM_MIG_CLEAN={};      /* 이번에 훑어 「할 일 없음」을 확인한 것: 이름 → 리그 시드 */
+function fmMigDone(W, k){ var m=W&&W.world&&W.world.mig; return !!(m && m[k]); }
+function fmMigLeft(W){ return FM_MIGS.filter(function(x){ return !fmMigDone(W, x[0]); }).map(function(x){ return x[0]; }); }
+/* 형식 변경 하나: 끝난 것으로 적혀 있으면 건너뛰고, 아니면 훑는다 → 그 패치들(없으면 「할 일 없음」으로 기억) */
+function fmMigRun(W, now, k){ var w=W&&W.world; if(!w || !w.clubs || fmMigDone(W, k)) return []; var x=null; FM_MIGS.forEach(function(m){ if(m[0]===k) x=m; }); if(!x) return [];
+  var ps=(x[3](W, now)||[]).filter(Boolean); if(ps.length){ delete FM_MIG_CLEAN[k]; return ps; } FM_MIG_CLEAN[k]=String(w.seed); return []; }
+/* 「할 일 없음」이 확인된 것을 한 번에 기록 → 패치들 */
+function fmMigMark(W, now){ var w=W&&W.world, m={}, n=0; if(!w || !w.clubs) return []; var ver=(typeof FM_VER!=='undefined' && FM_VER)||'1';
+  FM_MIGS.forEach(function(x){ var k=x[0]; if(!fmMigDone(W, k) && FM_MIG_CLEAN[k]===String(w.seed)){ m[k]=ver; n++; } }); FM_MIG_CLEAN={};
+  return n?[{coll:'fm_world', id:'main', patch:{mig:m}}]:[]; }
+/* 관리자: 기록을 지워 모두 다시 점검시킨다 */
+function fmMigReset(W, me){ if(fmAdmin(W)!==me) return {err:'관리자만 할 수 있습니다'}; var m={}, n=0; FM_MIGS.forEach(function(x){ if(fmMigDone(W, x[0])){ m[x[0]]=null; n++; } }); if(!n) return {err:'지울 기록이 없습니다 — 지금도 모두 점검하고 있습니다'};
+  return {patches:[{coll:'fm_world', id:'main', patch:{mig:m}}], n:n}; }
+/* 화면용 */
+function fmMigView(W){ var m=(W&&W.world&&W.world.mig)||{}; return FM_MIGS.map(function(x){ return {k:x[0], nm:x[1], v:x[2], done:m[x[0]]||''}; }); }
+
 /* ───────── 난이도 (v0.46): AI 구단 시즌 보강 ─────────
    실제 리그 점검(시즌 5): 감독 구단 주전 14명 평균 능력 91~95, AI 구단 84~87 → 1위 감독 구단이 AI 구단에게 93% 승리(38경기 36승).
    AI 구단의 주간 강화(fmEnAi)는 실제 주(週)에 묶여 있어, 며칠이면 끝나는 시즌 속도를 못 따라갔다(5시즌 동안 대부분 강화 0).
@@ -4728,15 +4797,12 @@ function fmVerLt(a, b){ var x=String(a||'0').split('.').map(Number), y=String(b|
 function fmServerTick(rows, now){ var W=fmTickBuild(rows), out=[], did=[]; if(!W) return {patches:[], did:['리그 없음']};
   if(typeof FM_VER!=='undefined' && W.world.fmv && fmVerLt(FM_VER, W.world.fmv)) return {patches:[], did:['서버 코드('+FM_VER+')가 리그 버전('+W.world.fmv+')보다 낮음 — 건너뜀']};
   var step=function(nm, f){ var ps=[]; try{ ps=f()||[]; }catch(e){ did.push(nm+' 오류: '+(e&&e.message)); return; } ps=ps.filter(Boolean); if(!ps.length) return; did.push(nm+' '+ps.length); fmTickApply(W, ps); out=out.concat(ps); };
-  step('부상 기준 변경', function(){ return typeof fmInjMig==='function'?fmInjMig(W, now):[]; });
-  step('에이징 커브 복구', function(){ return typeof fmAgeMig==='function'?fmAgeMig(W, now):[]; });      /* v0.18 */
-  step('능력치 다시 계산', function(){ return typeof fmAgvMig==='function'?fmAgvMig(W, now):[]; });      /* v0.50.2 */
-  step('강화 기준 변경', function(){ return typeof fmEnMig==='function'?fmEnMig(W, now):[]; });      /* v0.37 */
-  step('프리셋 선발 통일', function(){ return typeof fmTpMig==='function'?fmTpMig(W, now):[]; });      /* v0.40 */
+  /* 0.62 형식 변경: 등록부(v62.js FM_MIGS)를 순서대로 — 끝난 것으로 적힌 것은 건너뛴다. 기기(ui2.js housekeep)도 같은 목록 */
+  if(typeof FM_MIGS!=='undefined'){ FM_MIGS.forEach(function(x){ step(x[1], function(){ return fmMigRun(W, now, x[0]); }); }); step('형식 변경 기록', function(){ return fmMigMark(W, now); }); }
   step('전설 이동 선수 교체', function(){ return typeof fmLegSwap==='function'?fmLegSwap(W, now):[]; });      /* v0.22 */
   step('재미로 선수 맞춤', function(){ return typeof fmHpMig==='function'?fmHpMig(W, now):[]; });      /* v0.21 */
   step('재미로 선수 정리', function(){ return typeof fmHpClean==='function'?fmHpClean(W, now):[]; });      /* v0.20.1 */
-  step('은퇴 규칙 시작 시즌', function(){ return typeof fmRetMig==='function'?fmRetMig(W, now):[]; });      /* v0.61 */
+  step('알림 규칙 값', function(){ return typeof fmPubTick==='function'?fmPubTick(W, now):[]; });      /* v0.62 알림 함수가 읽는 값(world.pub) */
   step('경매 마감', function(){ return fmSettle(W, now); });
   step('AI 구단 재정', function(){ return typeof fmAiFinTick==='function'?fmAiFinTick(W, now):[]; });      /* v0.61 적자 급매 · 시설 투자 (한 시간에 한 번) */
   step('AI 구단 구매', function(){ return typeof fmAiBuys==='function'?fmAiBuys(W, now):[]; });
