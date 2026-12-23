@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.69.0";
+var FM_VER="0.70.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -603,7 +603,10 @@ function fmNewWorld(seed, size, now){
   return {world:{v:1, seed:String(seed), at:now, sn:1, sAt:now, size:size, clubs:ids, cup:fmCupOrder(ids, r), cupDraw:1, fmv:(typeof FM_VER!=='undefined'?FM_VER:''), set:{perDay:4, aucH:12, days:21, rec:.6}, hist:{}, cl0:1}, clubs:clubs, res:{r:{}, live:{}}, market:{au:{}, log:{}}, fr:{log:{}}};
 }
 /* ── 조회 ── */
-function fmSquad(W, cid, now){ var c=W.clubs[cid], out=[]; if(!c) return out; for(var id in (c.pl||{})){ if(!fmPlOk(c.pl[id]) || c.pl[id].fl) continue;      /* v0.52 해외 임대 중(d.fl)은 선수단에서 빠진다 */ var p=fmPlayer(id, c.pl[id], now, W.world.sn, (c.ai?1:1+0.1*fmFacE(c,'md'))*fmPaceK(W)); if(p) out.push(p); } return out; }
+/* v0.70 회복 · 어린 선수 성장 배율 — 구단 프로젝트(proj.js)가 여기에 더한다 */
+function fmRecMul(c, now){ return 1+0.1*fmFacE(c,'md'); }
+function fmYgMul(c, p, now){ return 1; }
+function fmSquad(W, cid, now){ var c=W.clubs[cid], out=[]; if(!c) return out; for(var id in (c.pl||{})){ if(!fmPlOk(c.pl[id]) || c.pl[id].fl) continue;      /* v0.52 해외 임대 중(d.fl)은 선수단에서 빠진다 */ var p=fmPlayer(id, c.pl[id], now, W.world.sn, (c.ai?1:fmRecMul(c, now))*fmPaceK(W)); if(p) out.push(p); } return out; }
 /* 선수단 한도에 쓰는 인원: 우리 팀 선수 + 임대 보낸 선수(시즌 끝에 돌아오므로) — v0.13.3 */
 function fmSqN(W, cid, now){ var n=fmSquad(W,cid,now).length, c=W.clubs[cid]; if(c && !c.ai && typeof fmLoOut==='function') n+=fmLoOut(W,cid).length; if(c && !c.ai && typeof fmFlOut==='function') n+=fmFlOut(W,cid).length; return n; }
 function fmPlOk(d){ return !!(d && Array.isArray(d.a) && d.tr!=null && d.inj!==undefined); }      /* 진짜 선수 기록은 모두 fmNewDyn 에서 나와 a · tr · inj 를 가진다. 경기 중 팔린 선수에게 경기 결과(사기 · 성장 · 컨디션)만 덧붙어 생긴 조각은 선수가 아니다 (v0.11.8) */
@@ -687,7 +690,7 @@ function fmAfter(W, cid, si, sum, kind, fid, now){ var c=W.clubs[cid]; if(!c||c.
     if(x){ np.st={ap:(o.ap||0)+1, mn:(o.mn||0)+x.mn, g:(o.g||0)+x.g, as:(o.as||0)+x.as, rs:fmR1((o.rs||0)+x.rt), yc:(o.yc||0)+x.yc, rc:(o.rc||0)+x.rc, mom:(o.mom||0)+(sum.mom===p.id?1:0)}; np.c=[Math.max(20, fmR1(rk?x.c+(100-x.c)*rk:x.c-5)), now]; if(x.inj) np.inj=now+Math.round(x.inj*(1-0.1*fmFacE(c,'md')))*3600000; if(x.rc && kind==='L') np.sus=1; }
     else if(p.sus && kind==='L') np.sus=0;
     var m=p.mor+(won?5:(draw?0:-5))+(x?(x.rt>=7.2?3:(x.rt<5.8?-2:0)):-1); np.m=Math.round(fmClamp(m+(70-m)*.06,15,100));
-    var a2=fmGrow(p, x?x.mn:0, x?x.rt:0, r, (1+0.15*fmFacE(c,'tr'))*chase); if(a2) np.a=a2; patch.pl[p.id]=np; });
+    var a2=fmGrow(p, x?x.mn:0, x?x.rt:0, r, (1+0.15*fmFacE(c,'tr'))*chase*fmYgMul(c, p, now)); if(a2) np.a=a2; patch.pl[p.id]=np; });
   if(typeof fmLoShare==='function') wage+=fmLoShare(W, cid, now);      /* v0.53 임대 보낸 24세 이상 선수의 급여 절반 */
   var k=kind+'|'+W.world.sn+'|'+fid; patch.led['w|'+k]=-fmR1(wage); if(sum.h===cid) patch.led['g|'+k]=(kind==='E'?FMR.gate_E:(kind==='C'?FMR.gate_C:FMR.gate_L))+fmR1(FMR.gate_st*fmFacE(c,'st')); if(won) patch.led['b|'+k]=kind==='L'?FMR.win_L:FMR.win_CE; else if(draw) patch.led['b|'+k]=FMR.draw; if(typeof fmAfterExtra==='function') fmAfterExtra(W, c, si, sum, kind, patch, fid, now); if(typeof fmAfterPrep==='function') fmAfterPrep(W, c, si, sum, kind, patch); return patch; }
 function fmMsg(now, k, x){ if(typeof fmJosa==='function') x=fmJosa(x); var o={}; o['m'+now.toString(36)+Math.floor(Math.random()*1e4).toString(36)]={t:now,k:k,x:x}; return o; }
@@ -1089,7 +1092,7 @@ function fmTrnLeft(W, cid, now){ return Math.max(0, FM_TRN_CAP-fmDly(W.clubs[cid
 function fmTrnStart(W, me, slot, pid, prog, h, now){ var c=W.clubs[me]; if(!c || c.ai) return {err:'구단이 없습니다'}; var L=fmTrnList(W,me,now), s=L[slot];
   if(!s) return {err:'없는 훈련 슬롯입니다'}; if(s.pid) return {err:'이미 훈련 중인 슬롯입니다'}; if(FM_TRN_H.indexOf(+h)<0 || !(FM_TRN_PROG.indexOf(prog)>=0 || /^[ar]:[a-z0-9]+$/.test(String(prog)))) return {err:'훈련 시간 · 분야를 고르세요'};      /* v0.51 'a:능력치' · 'r:역할' 집중 */
   var d=c.pl&&c.pl[pid]; if(!d) return {err:'내 선수가 아닙니다'}; if(L.some(function(x){ return x.pid===pid; })) return {err:'이미 훈련 중인 선수입니다'};
-  var p=fmPlayer(pid, d, now, W.world.sn, (1+0.1*fmFacE(c,'md'))*fmPaceK(W)); if(p.inj) return {err:'부상 중인 선수는 훈련할 수 없습니다'};
+  var p=fmPlayer(pid, d, now, W.world.sn, fmRecMul(c, now)*fmPaceK(W)); if(p.inj) return {err:'부상 중인 선수는 훈련할 수 없습니다'};
   if(typeof fmRsStage==='function' && fmRsStage(fmRsOf(d))>=3) return {err:p.n+' 선수가 훈련장에 나오지 않습니다(노쇼) — 선수 상세에서 면담 · 공개 경고로 마음을 돌리거나, 재계약으로 앙금을 풀어야 합니다'};      /* v0.43 */ if(p.cond<30) return {err:'컨디션이 너무 낮습니다 (30% 이상)'};
   if(prog==='gk' && p.pos[0]!=='GK') return {err:'골키퍼 훈련은 골키퍼만 받을 수 있습니다'}; if(/^[ar]:/.test(prog) && !(typeof fmTrnProgOk==='function' && fmTrnProgOk(prog, p.pos[0]))) return {err:'이 선수의 포지션에 맞지 않는 훈련입니다'}; if(fmTrnLeft(W,me,now)<=0) return {err:'오늘 훈련은 모두 했습니다 (하루 '+FM_TRN_CAP+'회)'};
   var patch={trn:{}, pl:{}}, dl0=fmDly(c,now); dl0.trn++; patch.dly=dl0; patch.trn['s'+slot]={pid:pid, prog:prog, h:+h, st:now, end:now+h*3600000, c:1}; patch.pl[pid]={c:[Math.max(5, fmR1(p.cond-FM_TRN_COND[h])), now]};
@@ -1099,7 +1102,7 @@ function fmTrnCollect(W, me, slot, now){ var c=W.clubs[me], s=fmTrnList(W,me,now
   var patch={trn:{}, pl:{}, dly:null}, dl=fmDly(c,now), out={pid:s.pid, ca0:0, ca1:0, learned:[], gone:false}; patch.trn['s'+slot]={pid:'', prog:'', h:0, st:0, end:0, c:0}; if(!s.c && fmDay(s.st)===fmDay(now)) dl.trn++; dl.td++; patch.dly=dl; patch.xp=(+c.xp||0)+FMR.xp_trn; patch.cnt={trn:fmCnt(c,'trn')+1};
   var d=c.pl&&c.pl[s.pid]; if(!d){ out.gone=true; return {patches:[{coll:'fm_club', id:me, patch:patch}], out:out}; }      /* 그새 떠난 선수: 횟수만 */
   var slk=(typeof fmRsStage==='function' && fmRsStage(fmRsOf(d))>=2)?.5:1;      /* v0.43 태업: 훈련 효과 절반 · 훈련으로 출전 불만을 달랠 수 없음 */
-  var p=fmPlayer(s.pid, d, now, W.world.sn), r=fmRng('trn|'+me+'|'+s.pid+'|'+s.st), pp=Object.assign({}, p, {trn:s.prog}), chase=(typeof fmChaseMul==='function')?fmChaseMul(W, me, now):1, a=fmGrow(pp, 90, 6.8, r, FM_TRN_MUL[s.h]*(1+0.15*fmFacE(c,'tr'))*slk*chase)||p.a, np={}; out.slack=slk<1; out.chase=chase;      /* v0.54 추격 성장 */
+  var p=fmPlayer(s.pid, d, now, W.world.sn), r=fmRng('trn|'+me+'|'+s.pid+'|'+s.st), pp=Object.assign({}, p, {trn:s.prog}), chase=(typeof fmChaseMul==='function')?fmChaseMul(W, me, now):1, a=fmGrow(pp, 90, 6.8, r, FM_TRN_MUL[s.h]*(1+0.15*fmFacE(c,'tr'))*slk*chase*fmYgMul(c, p, now))||p.a, np={}; out.slack=slk<1; out.chase=chase;      /* v0.54 추격 성장 */
   if(a!==p.a) np.a=a; var k=fmTraitPick(d, p.pos[0], typeof fmTrnGrp==='function'?fmTrnGrp(s.prog):s.prog);      /* v0.51 능력치 · 역할 집중은 가장 가까운 분야의 특성 */ if(k){ var tr=fmTraitAdd(d, p.pos[0], a, k, Math.round(FM_TRN_TX[s.h]*slk)); if(tr){ np.tx=tr.tx; np.tl=tr.tl; if(tr.a!==a) np.a=tr.a; out.learned=tr.learned; out.trait=k; out.tx=tr.tx[k]; } }
   if(out.learned.length) patch.cnt.tl=fmCnt(c,'tl')+out.learned.length;
   if(typeof fmUgTrain==='function' && slk===1){ var ur=fmUgTrain(W, me, p, s.h, now); if(ur){ for(var uk in ur.np) np[uk]=ur.np[uk]; out.ug=ur.cut; out.ugClear=ur.clear; } }      /* v0.42: 못 뛴 경기를 훈련으로 달랜다 */
@@ -5197,37 +5200,49 @@ function fmCtTick(W, now){ var w=W&&W.world; if(!w || !w.clubs || !fmScOn(W) || 
 
 /* ══════════ v0.68 구단 프로젝트 — 남는 돈으로 구단 전경을 짓는다 ══════════
    club.pj = {l:{plaza:단계, …}, b:{k, lv, t:시작, end:완공, id:동상 선수, n:이름}, st:{a|b|c:{id, n, at, sn, on}}, h:{'plaza1':완공 시각, …}}
-   한 번에 하나만 짓는다. 완공 시각이 지나면 정리(fmPjTick) 전이라도 효과가 난다. 짓지 않아도 불이익은 없고, 되팔 수 없다. 효과는 모두 작다.
+   한 번에 하나만 짓는다. 완공 시각이 지나면 정리(fmPjTick) 전이라도 효과가 난다. 짓지 않아도 불이익은 없고, 되팔 수 없다.
+   v0.70: 효과를 3배 안팎으로 키우고 건물마다 새 효과를 하나씩 더했다(0.68 은 팬 광장 880억에 시즌 약 20억 — 지을 까닭이 없었다). 단계별 값은 FM_PJ_E 의 [0,1,2,3단계]
    시뮬레이션(0.68): 감독 구단 평균 예산이 1시즌 약 370억 → 4시즌 약 710억 → 8시즌 약 800~900억으로 쌓여(급여 상한이 차면 살 것이 없다) 쓸 곳을 만든다. 모두 지으면 4,260억. */
 var FM_PJ={
-  plaza:{nm:'팬 광장', d:'경기 날이면 팬이 모입니다', ef:'홈 경기 관중 수입', c:[120,280,480], h:[12,24,48], s:['분수 광장','푸드 트럭 거리','대형 전광판']},
-  museum:{nm:'구단 박물관', d:'우승컵과 유니폼을 전시합니다', ef:'팬심이 떨어지는 폭', c:[100,250,450], h:[12,24,48], s:['트로피 전시실','역사관','유리 돔']},
-  club:{nm:'클럽하우스', d:'선수들이 함께 지내는 집입니다', ef:'진 경기 뒤 사기가 떨어지는 폭', c:[120,280,480], h:[12,24,48], s:['라운지','테라스','스카이 라운지']},
-  campus:{nm:'유소년 캠퍼스', d:'선배와 유망주가 함께 훈련합니다', ef:'멘토링', c:[150,350,600], h:[12,24,48], s:['연습 구장','기숙사','실내 돔 구장']},
-  statue:{nm:'선수 동상', d:'광장에 우리 선수를 세웁니다', ef:'주인공의 잔류 의지', c:[200,200,200], h:[24,24,24], s:['첫 번째 동상','두 번째 동상','세 번째 동상']}};
-var FM_PJ_K=Object.keys(FM_PJ), FM_PJ_MAX=3, FM_PJ_E={gate:.02, fan:.10, mor:.10, stay:8, sold:-6, ap:10}, FM_PJ_ST=['a','b','c'];
+  plaza:{nm:'팬 광장', d:'경기장 단계가 높을수록 많이 법니다', ef:'홈 경기 관중 수입', c:[120,280,480], h:[12,24,48], s:['분수 광장','푸드 트럭 거리','대형 전광판']},
+  museum:{nm:'구단 박물관', d:'우승컵과 유니폼을 전시합니다', ef:'관람 수입 · 팬심', c:[100,250,450], h:[12,24,48], s:['트로피 전시실','역사관','유리 돔']},
+  club:{nm:'클럽하우스', d:'선수들이 함께 지내는 집입니다', ef:'컨디션 회복 · 진 뒤 사기', c:[120,280,480], h:[12,24,48], s:['라운지','테라스','스카이 라운지']},
+  campus:{nm:'유소년 캠퍼스', d:'선배와 유망주가 함께 훈련합니다', ef:'어린 선수 성장 · 멘토링', c:[150,350,600], h:[12,24,48], s:['연습 구장','기숙사','실내 돔 구장']},
+  statue:{nm:'선수 동상', d:'광장에 우리 선수를 세웁니다', ef:'주인공의 잔류 의지 · 사기', c:[200,200,200], h:[24,24,24], s:['첫 번째 동상','두 번째 동상','세 번째 동상']}};
+var FM_PJ_K=Object.keys(FM_PJ), FM_PJ_MAX=3, FM_PJ_E={gate:[0,.12,.25,.40], mus:[0,1.5,3.5,6], fan:[0,.25,.50,.75], rec:[0,.05,.10,.15], mor:[0,.25,.50,.75], yg:[0,.10,.20,.30], YA:22, stay:15, floor:60, sold:-6, ap:10}, FM_PJ_ST=['a','b','c'];
 function fmPjOf(c){ return (c&&c.pj)||{}; }
 function fmPjLv(c, k, now){ if(!c || c.ai) return 0; var P=fmPjOf(c), l=+((P.l||{})[k])||0, b=P.b; if(b && b.k===k && b.end && now>=b.end) l=Math.max(l, +b.lv||0); return Math.min(FM_PJ_MAX, l); }
 /* 짓는 중인 것(아직 안 끝난 것만) */
 function fmPjNow(c, now){ var b=fmPjOf(c).b; return b && b.k && FM_PJ[b.k] && b.end>now?b:null; }
 function fmPjSum(c, now){ var n=0, v=0; FM_PJ_K.forEach(function(k){ var l=fmPjLv(c, k, now); n+=l; for(var i=0;i<l;i++) v+=FM_PJ[k].c[i]; }); return {n:n, v:v}; }
-function fmPjEff(k, lv){ if(k==='plaza') return lv?'홈 관중 수입 +'+Math.round(FM_PJ_E.gate*100*lv)+'%':'효과 없음'; if(k==='museum') return lv?'팬심이 '+Math.round(FM_PJ_E.fan*100*lv)+'% 덜 떨어짐':'효과 없음'; if(k==='club') return lv?'진 뒤 사기가 '+Math.round(FM_PJ_E.mor*100*lv)+'% 덜 떨어짐':'효과 없음'; if(k==='campus') return ['효과 없음','알아 가는 경기 3 → 2','+ 멘토링 세 번째 자리','+ 알아 가는 경기 2 → 1'][lv]; return lv?'주인공 '+lv+'명의 잔류 의지 +'+FM_PJ_E.stay:'효과 없음'; }
+/* 그 단계에서 나는 효과(앞 단계 효과까지 합친 것) — [첫 줄, 둘째 줄] */
+function fmPjEffL(k, lv){ var E=FM_PJ_E, pc=function(x){ return Math.round(x[lv]*100)+'%'; }; if(!lv) return ['효과 없음'];
+  if(k==='plaza') return ['홈 관중 수입 +'+pc(E.gate)]; if(k==='museum') return ['홈 경기마다 관람 수입 +'+fmMoney(E.mus[lv]), '팬심이 '+pc(E.fan)+' 덜 떨어짐']; if(k==='club') return ['컨디션 회복 +'+pc(E.rec), '진 뒤 사기가 '+pc(E.mor)+' 덜 떨어짐'];
+  if(k==='campus') return [E.YA+'세 이하 성장 속도 +'+pc(E.yg), ['','멘토링 알아 가는 경기 2번','멘토링 세 쌍 · 알아 가는 경기 2번','멘토링 세 쌍 · 알아 가는 경기 1번'][lv]]; return ['주인공 '+lv+'명의 잔류 의지 +'+E.stay, '주인공의 사기가 '+E.floor+' 아래로 떨어지지 않음']; }
+function fmPjEff(k, lv){ return fmPjEffL(k, lv).join(' · '); }
+/* 한 시즌에 더 버는 돈 어림(리그 홈 경기만 · 지금 경기장과 팬심 기준). 광장 · 박물관만 */
+function fmPjSea(W, cid, k, lv){ if(!lv || (k!=='plaza' && k!=='museum')) return 0; var c=W.clubs[cid], n=fmFixtures(W).filter(function(f){ return f.h===cid && String(f.fid).charAt(0)==='L'; }).length; return Math.round(n*(k==='museum'?FM_PJ_E.mus[lv]:(FMR.gate_L+fmR1(FMR.gate_st*fmFacE(c,'st')))*(typeof fmFanMul==='function'?fmFanMul(c):1)*FM_PJ_E.gate[lv])); }
 /* 동상의 주인공이 될 수 있는 선수: 우리 선수(임대로 온 선수 빼고) 가운데 이번 시즌 공식 10경기 이상이거나 한 시즌 넘게 함께한 선수 */
 function fmPjStOk(W, cid, p){ var c=W.clubs[cid], d=p&&p.d, P=fmPjOf(c); if(!d || d.loan || d.fl) return false; if(FM_PJ_ST.some(function(x){ var s=(P.st||{})[x]; return s && s.id===p.id; })) return false; var j=c.room&&c.room.j&&+c.room.j[p.id]; return (+((d.st||{}).ap)||0)>=FM_PJ_E.ap || (j>0 && j<+W.world.sn); }
 function fmPjCan(W, me, k, now){ var c=W.clubs[me], X=FM_PJ[k]; if(!c || c.ai || !X) return {err:'지을 수 없습니다'}; var lv=fmPjLv(c, k, now), b=fmPjNow(c, now); if(lv>=FM_PJ_MAX) return {err:'모두 지었습니다', done:1}; if(b) return {err:FM_PJ[b.k].nm+' 공사가 끝난 뒤에 지을 수 있습니다', busy:1}; var cost=X.c[lv], free=fmBudget(c)-fmCommitted(W, me); if(free<cost) return {err:'예산이 부족합니다 ('+fmMoney(cost)+' 필요)', cost:cost, lv:lv+1}; return {ok:1, cost:cost, lv:lv+1, h:X.h[lv]}; }
 function fmPjBuild(W, me, k, now, pid){ var c=W.clubs[me], I=fmPjCan(W, me, k, now); if(I.err) return I; var b={k:k, lv:I.lv, t:now, end:now+I.h*3600000, id:null, n:null}, p; if(k==='statue'){ p=c.pl[pid] && fmPlOk(c.pl[pid])?fmPlayer(pid, c.pl[pid], now, W.world.sn):null; if(!p) return {err:'우리 선수가 아닙니다'}; if(!fmPjStOk(W, me, p)) return {err:'이번 시즌 공식 '+FM_PJ_E.ap+'경기 이상 뛰었거나 한 시즌 넘게 함께한 선수만 세울 수 있습니다'}; b.id=pid; b.n=p.n; }
   var done=fmPjDone(W, me, now), q=done?done.pj:{}; q.b=b; var led={}; led['pj|'+k+'|'+I.lv]=-I.cost; var P={pj:q, led:led}; if(done && done.inbox) P.inbox=done.inbox; return {I:I, patches:[{coll:'fm_club', id:me, patch:P}]}; }
 /* 끝난 공사를 정리하는 조각 {pj, inbox} — 없으면 null */
-function fmPjDone(W, cid, now){ var c=W.clubs[cid], P=fmPjOf(c), b=P.b; if(!b || !b.k || !FM_PJ[b.k] || !(b.end<=now)) return null; var X=FM_PJ[b.k], lv=+b.lv||1, q={l:{}, h:{}, b:null}, ib={}; q.l[b.k]=Math.max(lv, +((P.l||{})[b.k])||0); q.h[b.k+lv]=b.end; if(b.k==='statue' && b.id){ q.st={}; q.st[FM_PJ_ST[lv-1]]={id:b.id, n:b.n, at:b.end, sn:+W.world.sn, on:c.pl[b.id]?1:0}; } ib['mpj'+b.k+lv]={t:b.end, k:'notice', go:'pj', x:'완공 — '+(b.k==='statue'?b.n+' 선수의 동상이 광장에 섰습니다':X.nm+' '+lv+'단계 「'+X.s[lv-1]+'」. '+fmPjEff(b.k, lv).replace(/^\\+ /,''))}; return {pj:q, inbox:ib}; }
+function fmPjDone(W, cid, now){ var c=W.clubs[cid], P=fmPjOf(c), b=P.b; if(!b || !b.k || !FM_PJ[b.k] || !(b.end<=now)) return null; var X=FM_PJ[b.k], lv=+b.lv||1, q={l:{}, h:{}, b:null}, ib={}; q.l[b.k]=Math.max(lv, +((P.l||{})[b.k])||0); q.h[b.k+lv]=b.end; if(b.k==='statue' && b.id){ q.st={}; q.st[FM_PJ_ST[lv-1]]={id:b.id, n:b.n, at:b.end, sn:+W.world.sn, on:c.pl[b.id]?1:0}; } ib['mpj'+b.k+lv]={t:b.end, k:'notice', go:'pj', x:'완공 — '+(b.k==='statue'?b.n+' 선수의 동상이 광장에 섰습니다':X.nm+' '+lv+'단계 「'+X.s[lv-1]+'」. '+fmPjEff(b.k, lv))}; return {pj:q, inbox:ib}; }
 /* 완공 정리 + 동상의 주인공이 떠났는지. 감독 구단만 */
 function fmPjTick(W, now, only){ var out=[]; if(!W || !W.world || !W.world.clubs) return out; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt || !c.pj || (only && cid!==only)) return; var D=fmPjDone(W, cid, now), P=D||{}, st=fmPjOf(c).st||{}, fan=0, gone=[]; FM_PJ_ST.forEach(function(x){ var s=st[x]; if(!s || !s.id) return; var here=!!(c.pl[s.id] && fmPlOk(c.pl[s.id])) || (typeof fmLoOut==='function' && fmLoOut(W, cid).some(function(q){ return q.id===s.id; })); if(here===!!s.on) return; P.pj=P.pj||{}; P.pj.st=P.pj.st||{}; P.pj.st[x]={on:here?1:0}; if(!here && !(W.world.ret||{})[s.id]){ fan+=FM_PJ_E.sold; gone.push(s.n); } });
     if(gone.length){ if(typeof fmFanTo==='function') P.fan={v:fmFanTo(c, fan)}; P.inbox=P.inbox||{}; P.inbox['mpjs'+fmHash(gone.join()+W.world.sn).toString(36)]={t:now, k:'notice', go:'pj', x:'동상의 주인공 '+gone.join(' · ')+' 선수가 떠났습니다. 팬심이 '+(-fan)+' 떨어졌습니다. 동상은 광장에 남습니다'}; }
-    if(P.pj) out.push({coll:'fm_club', id:cid, patch:P}); }); return out; }
+    fmPjHero(c).forEach(function(id){ var m=c.pl[id].m; if(m!=null && m<FM_PJ_E.floor){ P.pl=P.pl||{}; P.pl[id]={m:FM_PJ_E.floor}; } });      /* v0.70 주인공의 사기 바닥 */
+    if(P.pj || P.pl) out.push({coll:'fm_club', id:cid, patch:P}); }); return out; }
+/* 지금 우리 팀에 있는 동상의 주인공들 */
+function fmPjHero(c){ var st=fmPjOf(c).st||{}; return !c || c.ai?[]:FM_PJ_ST.map(function(x){ return st[x]; }).filter(function(s){ return s && s.id && s.on && c.pl && c.pl[s.id] && fmPlOk(c.pl[s.id]); }).map(function(s){ return s.id; }); }
 /* ── 효과 ── */
+(function(){ var _r=fmRecMul, _y=fmYgMul; fmRecMul=function(c, now){ return _r(c, now)+FM_PJ_E.rec[fmPjLv(c, 'club', now)]; }; fmYgMul=function(c, p, now){ var l=p.age<=FM_PJ_E.YA?fmPjLv(c, 'campus', now):0; return _y(c, p, now)*(1+FM_PJ_E.yg[l]); }; })();
 (function(){ if(typeof fmAfter!=='function') return; var _a=fmAfter; fmAfter=function(W, cid, si, sum, kind, fid, now){ var P=_a.apply(this, arguments), c=W.clubs[cid]; if(!P || !c || c.ai || c.virt || !c.pj) return P; try{
-      var g='g|'+kind+'|'+W.world.sn+'|'+fid, pz=fmPjLv(c, 'plaza', now), mu=fmPjLv(c, 'museum', now), ch=fmPjLv(c, 'club', now); if(pz && P.led && P.led[g]>0) P.led[g]=fmR1(P.led[g]*(1+FM_PJ_E.gate*pz));
-      if(mu && P.fan && P.fan.v<fmFan(c)) P.fan={v:Math.round((fmFan(c)-(fmFan(c)-P.fan.v)*(1-FM_PJ_E.fan*mu))*10)/10};
-      if(ch && sum.win===1-si && P.pl) for(var id in P.pl){ var y=P.pl[id], d=c.pl[id]; if(!y || y.m==null || !d) continue; var m0=d.m==null?70:d.m; if(y.m<m0) y.m=Math.round(m0-(m0-y.m)*(1-FM_PJ_E.mor*ch)); } }catch(e){ if(typeof console!=='undefined') console.error(e); } return P; };
+      var g='g|'+kind+'|'+W.world.sn+'|'+fid, pz=fmPjLv(c, 'plaza', now), mu=fmPjLv(c, 'museum', now), ch=fmPjLv(c, 'club', now); if(pz && P.led && P.led[g]>0) P.led[g]=fmR1(P.led[g]*(1+FM_PJ_E.gate[pz])); if(mu && P.led && P.led[g]>0) P.led['pjm|'+kind+'|'+W.world.sn+'|'+fid]=FM_PJ_E.mus[mu];
+      if(mu && P.fan && P.fan.v<fmFan(c)) P.fan={v:Math.round((fmFan(c)-(fmFan(c)-P.fan.v)*(1-FM_PJ_E.fan[mu]))*10)/10};
+      if(ch && sum.win===1-si && P.pl) for(var id in P.pl){ var y=P.pl[id], d=c.pl[id]; if(!y || y.m==null || !d) continue; var m0=d.m==null?70:d.m; if(y.m<m0) y.m=Math.round(m0-(m0-y.m)*(1-FM_PJ_E.mor[ch])); }
+      if(P.pl) fmPjHero(c).forEach(function(id){ var y=P.pl[id]; if(y && y.m!=null && y.m<FM_PJ_E.floor) y.m=FM_PJ_E.floor; }); }catch(e){ if(typeof console!=='undefined') console.error(e); } return P; };
   if(typeof fmStay==='function'){ var _s=fmStay; fmStay=function(W, cid, p, now){ var X=_s.apply(this, arguments), st=fmPjOf(W.clubs[cid]).st||{}; if(p && FM_PJ_ST.some(function(x){ return st[x] && st[x].id===p.id; })){ X.parts.push({t:'광장에 선 내 동상', d:FM_PJ_E.stay, tip:''}); X.v=fmClamp(X.v+FM_PJ_E.stay, 0, 100); } return X; }; }
   if(typeof fmNews==='function'){ var _n=fmNews; fmNews=function(W, me, now){ var out=_n.apply(this, arguments), add=[]; fmLg(W).forEach(function(cid){ var c=W.clubs[cid], P=fmPjOf(c); if(!c || c.ai || !c.pj) return; var T=[]; for(var k in (P.h||{})) if(P.h[k]) T.push([k, +P.h[k]]); if(P.b && P.b.k && P.b.end<=now) T.push([P.b.k+P.b.lv, P.b.end]); T.forEach(function(x){ if(!(now-x[1]<3*86400000)) return; var k=x[0].slice(0,-1), lv=+x[0].slice(-1), X=FM_PJ[k]; if(!X) return; var s=(P.st||{})[FM_PJ_ST[lv-1]], n=k==='statue'?((s&&s.n)||(P.b&&P.b.n)||''):''; add.push({t:x[1], k:'p:'+cid+':'+x[0], o:[cid], me:cid===me, x:c.nm+(c.mgr&&c.mgr.n?' ('+c.mgr.n+')':'')+(k==='statue'?', 광장에 '+n+' 선수의 동상을 세웠습니다':', '+X.nm+' '+lv+'단계 「'+X.s[lv-1]+'」 완공')}); }); }); return add.length?out.concat(add).sort(function(a,b){ return b.t-a.t; }):out; }; } })();
 
