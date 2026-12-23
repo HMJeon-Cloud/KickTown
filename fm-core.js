@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.73.0";
+var FM_VER="0.73.2";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -3849,38 +3849,44 @@ var _fmRollover52=fmRollover; fmRollover=function(W, now){ var bk=[];
   return out; };
 
 /* ───────── v0.53 포텐 터짐 — 유망주 가운데 드물게 「숨은 재능」이 있고, 경기를 뛰다 어느 순간 잠재력이 스타 · 월드클래스 급으로 뛴다 ─────────
-   · 누가: 리그 시드와 선수 ID 로 정해진다(다시 뽑을 수 없다). 스타형 FMR.bk_s % · 월드클래스형 FMR.bk_w % (보상 설정 「포텐 터짐」). 전설 선수는 빼고 모두.
-   · 언제: 성장 경기(d.dv — 공식 경기 30분 이상 출전 + 임대에서 뛴 경기)가 선수마다 정해진 수(FM_BK_AT 10~40)에 닿는 순간, 그때 FM_BK_AGE(23)세 이하일 때만.
+   · 누가: 리그 시드와 선수 ID 로 정해진다(다시 뽑을 수 없다). 스타형 FMR.bk_s % · 월드클래스형 FMR.bk_w % (보상 설정 「포텐 터짐」). 전설 선수는 뺀다.
+     v0.73.1: 타고난 잠재력이 FM_BK_LOW(85) 이하인 선수만 — 이미 스타 · 월드클래스급(86 이상)으로 태어난 유망주는 터지지 않는다. 이름 없는 유망주가 스타가 되는 일이어야 한다(HM).
+     (0.73 까지는 모두 대상이라 모의 리그에서 터진 11명 중 10명이 원래 85 이상이었다.) 대상이 절반쯤으로 줄어 비율은 6 · 2% → 12 · 4% 로 올렸다. 강한 유망주와 달리 저절로 선발에 들지 않으니, 교체로 15분 이상 뛴 경기도 0.5경기로 센다
+   · 언제: 성장 경기(d.dv — 공식 경기 30분 이상 출전 1 · 교체로 15~29분 0.5(v0.73.1) + 임대에서 뛴 경기)가 선수마다 정해진 수(FM_BK_AT 10~40)에 닿는 순간, 그때 FM_BK_AGE(23)세 이하일 때만.
      감독 구단 선수만(AI 구단끼리의 경기는 선수 기록이 없다). 임대(리그 · 해외) 중에 닿으면 돌아올 때 터진다.
-   · 무엇이: 잠재력 d.px(스타형 86~89 · 월드클래스형 90~94, 원래 잠재력이 더 높으면 +2 · +3) · 능력 즉시 상승(새 여유의 22% · 28%, 3~6 · 4~8)
-     · 급성장기 d.bk.sg(FM_BK_SG_N 경기 동안 성장 ×FM_BK_SG — fmGrow 가 본다: 경기 · 훈련 · 임대 모두)
+   · 무엇이: 잠재력 d.px(스타형 88~91 · 월드클래스형 92~95, 적어도 +4 · +7 — v0.73.1 까지는 86~89 · 90~94 라 다 자라도 겨우 그 급이었다) · 능력 즉시 상승(새 여유의 35% · 40%, 5~10 · 7~14 — v0.73.1 까지는 22% · 28%, 3~6 · 4~8). 능력은 새 잠재력을 넘지 않는다(v0.73.1)
+     · 급성장기 d.bk.sg(FM_BK_SG_N 경기 동안 성장 ×FM_BK_SG — fmGrow 가 본다: 경기 · 훈련 · 임대 모두). v0.73.2: 20 → 60경기, 그 뒤에도 새 잠재력에 거의(−1) 닿을 때까지 이어진다 — 등급에 겨우 턱걸이하지 않게.
+       급성장기에는 나이(24~29세도 23세처럼) · 85 이상 성장 둔화(v68) · 성장 균형(v71)으로 느려지지 않는다 — 전성기(24~32세)를 그 등급으로 보내게(HM). 예전에 터진 강한 유망주(원래 잠재력 86 이상)는 이 두 가지를 받지 않는다. 모의: 후보 23명 모두 23~24세에 등급에 닿고, 다 자라면 스타 88~91 · 월드클래스 92~95
    · 기록: d.bk={t, k:'s'|'w', p0, p1, c0, c1, sg, sn}. 선수 기록(d)에 있어 이적 · 트레이드로 구단을 옮겨도 따라간다(방출되어 자유계약이 되면 다른 성장과 함께 사라진다)
    · 누가 재능인지는 어디에도 보여 주지 않는다(v0.54 — 스카우트 귀띔 · 성장 경기 수 표시를 없앴다). 키우다 보니 터지는 일이어야 하고, 미리 알아보고 먼저 데려가는 일은 없어야 한다.
      0.53 에서 스카우트가 알려 준 선수가 그대로 재능이면 이미 본 감독만 유리하므로, 0.54 에서 재능을 정하는 값(해시 앞말)을 바꿔 다시 정했다(이미 터진 선수는 그대로) */
-var FM_BK_AGE=23, FM_BK_AT=[10,40], FM_BK_PA={s:[86,89], w:[90,94]}, FM_BK_UP={s:2, w:3}, FM_BK_JUMP={s:[.22,3,6], w:[.28,4,8]}, FM_BK_SG=2.5, FM_BK_SG_N=20, FM_BK_PAMAX=97, FM_BK_KR={s:'스타', w:'월드클래스'};
+var FM_BK_AGE=23, FM_BK_AT=[10,40], FM_BK_PA={s:[88,91], w:[92,95]}, FM_BK_LOW=85, FM_BK_SUB=15, FM_BK_UP={s:4, w:7}, FM_BK_JUMP={s:[.35,5,10], w:[.4,7,14]}, FM_BK_SG=2.5, FM_BK_SG_N=60, FM_BK_PAMAX=97, FM_BK_KR={s:'스타', w:'월드클래스'};
 if(typeof FM_RW_G!=='undefined' && typeof FM_RW_D!=='undefined' && !FM_RW_D.bk_s){ FM_RW_U['%']=[0,50,1];
-  var _bkG=['bk','포텐 터짐','23세 이하 선수 중 숨은 재능을 가진 비율 — 올리면 재능 있는 선수가 더해지고(이미 재능인 선수는 그대로), 이미 터진 선수는 바뀌지 않습니다. 누가 재능인지는 관리자에게도 보이지 않습니다',[['bk_s','스타형 비율 (잠재력 86~89)','%',6],['bk_w','월드클래스형 비율 (잠재력 90~94)','%',2]]];
+  var _bkG=['bk','포텐 터짐','23세 이하이고 잠재력이 85 이하인 선수 중 숨은 재능을 가진 비율 — 이미 스타급(86 이상)인 유망주는 터지지 않습니다. 올리면 재능 있는 선수가 더해지고(이미 재능인 선수는 그대로), 이미 터진 선수는 바뀌지 않습니다. 누가 재능인지는 관리자에게도 보이지 않습니다',[['bk_s','스타형 비율 (잠재력 88~91)','%',12],['bk_w','월드클래스형 비율 (잠재력 92~95)','%',4]]];
   var _bkAt=-1; FM_RW_G.forEach(function(g, i){ if(g[0]==='fl') _bkAt=i; }); FM_RW_G.splice(_bkAt>=0?_bkAt+1:FM_RW_G.length, 0, _bkG);
   _bkG[3].forEach(function(it){ FM_RW_D[it[0]]={k:it[0], g:_bkG[0], n:it[1], u:it[2], def:it[3], note:it[4]||''}; if(typeof FMR!=='undefined') FMR[it[0]]=it[3]; }); }
 /* 숨은 재능: '' · 's' · 'w' */
-function fmBkType(W, pid){ var b=fmBase(pid); if(!b || b.lg) return ''; var h=fmHash('bk54|'+W.world.seed+'|'+pid)%1000, w=Math.round((FMR.bk_w>=0?FMR.bk_w:2)*10), s=Math.round((FMR.bk_s>=0?FMR.bk_s:6)*10); return h<w?'w':(h<w+s?'s':''); }
+function fmBkType(W, pid){ var b=fmBase(pid); if(!b || b.lg || Math.round(b.pa)>FM_BK_LOW) return ''; var h=fmHash('bk54|'+W.world.seed+'|'+pid)%1000, w=Math.round((FMR.bk_w>=0?FMR.bk_w:4)*10), s=Math.round((FMR.bk_s>=0?FMR.bk_s:12)*10); return h<w?'w':(h<w+s?'s':''); }
 function fmBkAt(W, pid){ return FM_BK_AT[0]+fmHash('bkn54|'+W.world.seed+'|'+pid)%(FM_BK_AT[1]-FM_BK_AT[0]+1); }
 /* 능력치를 고르게 올려 능력(CA)을 up 만큼 */
 function fmBkLift(a, pos, up){ var W=FM_W[pos[0]], out=a.slice(), c0=fmCA({a:a, pos:pos}), i, g; for(g=0; g<400 && fmCA({a:out, pos:pos})<c0+up; g++) for(i=0;i<33;i++) if(W[i]) out[i]=Math.round((out[i]+0.02+0.01*Math.min(W[i],5))*100)/100; return out; }
 /* 성장 경기 add 를 더했을 때: {dv} 또는 터지면 {dv, px, bk, a, info} — a 는 방금까지의 능력치(성장 반영 뒤) */
 function fmBkStep(W, pid, d, a, add, now){ if(!(add>0) || !d || d.bk) return null; var b=fmBase(pid); if(!b) return null; var p=fmPlayer(pid, d, now, W.world.sn); if(!p || p.age>FM_BK_AGE) return null;
   var dv=(+d.dv||0)+add, out={dv:dv}, k=fmBkType(W, pid); if(!k || dv<fmBkAt(W, pid)) return out;
-  var R=FM_BK_PA[k], tg=R[0]+fmHash('bkp|'+W.world.seed+'|'+pid)%(R[1]-R[0]+1), p1=Math.min(FM_BK_PAMAX, Math.max(tg, p.pa+FM_BK_UP[k])), en=(typeof fmEnCa==='function')?fmEnCa(d):0, c0=fmCA({a:a, pos:p.pos}), J=FM_BK_JUMP[k], up=fmClamp(Math.round((p1-(c0-en))*J[0]), J[1], J[2]), a1=fmBkLift(a, p.pos, up), c1=fmCA({a:a1, pos:p.pos});
+  var R=FM_BK_PA[k], tg=R[0]+fmHash('bkp|'+W.world.seed+'|'+pid)%(R[1]-R[0]+1), p1=Math.min(FM_BK_PAMAX, Math.max(tg, p.pa+FM_BK_UP[k])), en=(typeof fmEnCa==='function')?fmEnCa(d):0, c0=fmCA({a:a, pos:p.pos}), J=FM_BK_JUMP[k], up=Math.max(0, Math.min(p1-(c0-en), fmClamp(Math.round((p1-(c0-en))*J[0]), J[1], J[2]))), a1=fmBkLift(a, p.pos, up), c1=fmCA({a:a1, pos:p.pos});
   out.px=p1; out.a=a1; out.bk={t:now, k:k, p0:p.pa, p1:p1, c0:fmR1(c0), c1:fmR1(c1), sg:FM_BK_SG_N, sn:W.world.sn}; out.info={n:p.n, age:p.age, k:k, p0:p.pa, p1:p1, c0:c0, c1:c1}; return out; }
 function fmBkTxt(I, where){ return '포텐 폭발! '+I.n+'('+I.age+'세)'+(where?' — '+where:'')+' · 잠재력 '+Math.round(I.p0)+' → '+Math.round(I.p1)+'('+FM_BK_KR[I.k]+'급) · 능력 '+Math.round(I.c0)+' → '+Math.round(I.c1)+'. 앞으로 '+FM_BK_SG_N+'경기 동안 빠르게 성장합니다(급성장기)'; }
 /* 급성장기: fmGrow 한 곳에서 (경기 · 훈련 · 임대) */
-var _fmGrow53=fmGrow; fmGrow=function(p, mins, rt, r, mul){ var b=p && p.d && p.d.bk; return _fmGrow53(p, mins, rt, r, (mul||1)*((b && b.sg>0)?FM_BK_SG:1)); };
-/* 공식 경기 뒤: 30분 이상 뛴 23세 이하 선수의 성장 경기 +1 → 닿으면 터진다 · 급성장기 남은 경기 −1 */
+var _fmGrow53=fmGrow; fmGrow=function(p, mins, rt, r, mul){ return fmBkSurge(p)?_fmGrow53(p.age>FM_BK_AGE && p.age<30 && fmBkFree(p)?Object.assign({}, p, {age:FM_BK_AGE}):p, mins, rt, r, (mul||1)*FM_BK_SG):_fmGrow53(p, mins, rt, r, mul||1); };
+/* 급성장기인가 · 그동안 둔화를 받지 않는가(무명에서 터진 선수만) */
+function fmBkFree(p){ var b=p && p.d && p.d.bk; return !!(b && b.k && Math.round(+b.p0||0)<=FM_BK_LOW && fmBkSurge(p)); }
+function fmBkSurge(p){ var b=p && p.d && p.d.bk; return !!(b && b.k && (b.sg>0 || (Math.round(+b.p0||0)<=FM_BK_LOW && p.ca-fmEnCa(p.d)<p.pa-1))); }
+/* 공식 경기 뒤: 23세 이하 선수의 성장 경기 +1(30분 이상) · +0.5(15~29분) → 닿으면 터진다 · 급성장기 남은 경기 −1 */
 (function(){ var prev=typeof fmAfterExtra==='function'?fmAfterExtra:null; fmAfterExtra=function(W, c, si, sum, kind, patch, fid, now){ if(prev) prev.apply(this, arguments);
   try{ if(!c || c.ai || !(kind==='L' || kind==='C' || kind==='E')) return; var cid=c.id, ib={};
-    fmSquad(W, cid, now).forEach(function(p){ var x=sum.pl[si][p.id], np=patch.pl[p.id]; if(!x || !(x.mn>=30) || !np) return; var d=p.d;
-      if(d.bk){ if(d.bk.sg>0) np.bk={sg:d.bk.sg-1}; return; } if(p.age>FM_BK_AGE) return;
-      var s=fmBkStep(W, p.id, d, np.a||p.a, 1, now); if(!s) return; np.dv=s.dv; if(!s.bk) return; np.px=s.px; np.a=s.a; np.bk=s.bk; ib['mbk'+p.id]={t:now, k:'season', x:fmBkTxt(s.info, '')}; });
+    fmSquad(W, cid, now).forEach(function(p){ var x=sum.pl[si][p.id], np=patch.pl[p.id]; var g=x?(x.mn>=30?1:(x.mn>=FM_BK_SUB?.5:0)):0; if(!g || !np) return; var d=p.d;
+      if(d.bk){ if(g===1 && d.bk.sg>0) np.bk={sg:d.bk.sg-1}; return; } if(p.age>FM_BK_AGE) return;
+      var s=fmBkStep(W, p.id, d, np.a||p.a, g, now); if(!s) return; np.dv=s.dv; if(!s.bk) return; np.px=s.px; np.a=s.a; np.bk=s.bk; ib['mbk'+p.id]={t:now, k:'season', x:fmBkTxt(s.info, '')}; });
     if(Object.keys(ib).length) patch.inbox=Object.assign(patch.inbox||{}, ib); }catch(e){ if(typeof console!=='undefined') console.error(e); } }; })();
 /* 임대에서 돌아올 때: 뛴 경기만큼 성장 경기를 더한다 — nd 는 돌아오는 선수 기록(또는 그 조각), base 는 지금 기록 */
 function fmBkReturn(W, pid, base, nd, ap, now, P, where){ var b=base&&base.bk; if(b){ if(b.sg>0 && ap>0) nd.bk={sg:Math.max(0, b.sg-ap)}; return null; }
@@ -5201,7 +5207,7 @@ var FM_SC={A:85, B:90, MA:.55, MB:.3, N:20}, FM_SC_ON=false, FM_CT={Q:[.02,.10,.
 function fmScMul(ca){ if(!(ca>FM_SC.A-1)) return 1; var L=function(x, a, b, u, v){ return u+(v-u)*Math.max(0, Math.min(1, (x-a)/(b-a))); }; return ca<=FM_SC.A+1?L(ca, FM_SC.A-1, FM_SC.A+1, 1, FM_SC.MA):(ca<=FM_SC.B-1?FM_SC.MA:L(ca, FM_SC.B-1, FM_SC.B+1, FM_SC.MA, FM_SC.MB)); }
 function fmScBase(p){ return p.ca-(typeof fmEnCa==='function'?fmEnCa(p.d):0); }
 function fmScOn(W){ var s=W&&W.world&&W.world.sc; return !!(s && +s.sn>0 && +W.world.sn>=+s.sn); }
-(function(){ if(typeof fmGrow!=='function') return; var _g=fmGrow; fmGrow=function(p, mins, rt, r, mul){ if(!FM_SC_ON) return _g.apply(this, arguments); var k=fmScMul(fmScBase(p)); return _g.call(this, p, mins, rt, r, (mul||1)*k); };
+(function(){ if(typeof fmGrow!=='function') return; var _g=fmGrow; fmGrow=function(p, mins, rt, r, mul){ if(!FM_SC_ON || fmBkFree(p)) return _g.apply(this, arguments); var k=fmScMul(fmScBase(p)); return _g.call(this, p, mins, rt, r, (mul||1)*k); };
   var _x=fmXInject; fmXInject=function(W){ FM_SC_ON=fmScOn(W); return _x.apply(this, arguments); };
   var _n=fmNewWorld; fmNewWorld=function(){ var D=_n.apply(this, arguments); if(D && D.world) D.world.sc={sn:1}; return D; }; })();
 /* 진행 중인 리그: 다음 시즌부터 */
@@ -5298,7 +5304,7 @@ function fmGbShare(W, now){ var n=0, h=0; fmLg(W).forEach(function(cid){ var c=W
 function fmGbCalc(s){ return {s:Math.round(s*1000)/1000, k:s<=FM_GB.T?1:Math.round(Math.max(FM_GB.MIN, Math.pow(FM_GB.T/s, 1.5))*100)/100}; }
 /* 시즌마다 한 번. 서버 · 기기 아무나 먼저 — 같은 상태면 같은 결과 */
 function fmGbTick(W, now){ var w=W&&W.world; if(!w || !w.clubs || !fmGbOn(W) || (w.gb && +w.gb.sn===+w.sn)) return []; var g=fmGbCalc(fmGbShare(W, now)); g.sn=+w.sn; return [{coll:'fm_world', id:'main', patch:{gb:g}}]; }
-(function(){ var _g=fmGrow; fmGrow=function(p, mins, rt, r, mul){ if(FM_GB_K>=1) return _g.apply(this, arguments); return _g.call(this, p, mins, rt, r, (mul||1)*fmGbMul(fmScBase(p))); };
+(function(){ var _g=fmGrow; fmGrow=function(p, mins, rt, r, mul){ if(FM_GB_K>=1 || fmBkFree(p)) return _g.apply(this, arguments); return _g.call(this, p, mins, rt, r, (mul||1)*fmGbMul(fmScBase(p))); };
   var _x=fmXInject; fmXInject=function(W){ var g=fmGbOf(W); FM_GB_K=g && isFinite(g.k)?+g.k:1; FM_GB_ALL=fmGbOn(W); return _x.apply(this, arguments); };
   var _n=fmNewWorld; fmNewWorld=function(){ var D=_n.apply(this, arguments); if(D && D.world) D.world.gb0={sn:1}; return D; }; })();
 if(typeof FM_MIGS!=='undefined') FM_MIGS.push(['gb0', '성장 균형 시작 시즌', '0.71', function(W){ var w=W&&W.world; if(!w || !w.clubs || w.gb0) return []; return [{coll:'fm_world', id:'main', patch:{gb0:{sn:(+w.sn||1)+1}}}]; }]);
