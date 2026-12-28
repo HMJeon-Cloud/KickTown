@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.77.0";
+var FM_VER="0.77.1";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -645,7 +645,13 @@ function fmPlFix(W, me){ var c=me&&W.clubs[me], p={pl:{}}, n=0; if(!c || c.ai) r
     if(tx.some(function(id){ return id && !has(id); }) || tb.some(function(id){ return !has(id); })){ (p.tps=p.tps||{})[tid]={xi:tx.map(function(id){ return has(id)?id:null; }), bn:tb.filter(has)}; n++; } }
   for(var vk in (c.tpo||{})){ var tv=c.tpo[vk]; if(tv && !(tps[tv] && tps[tv].tac)){ (p.tpo=p.tpo||{})[vk]=null; n++; } }
   if(!Object.keys(p.pl).length) delete p.pl; return n?[{coll:'fm_club', id:me, patch:p}]:[]; }
-function fmFreeIds(W){ var o=fmOwner(W), ids=FM_PACK_IDS.filter(function(id){ return !o[id]; }); for(var s=1;s<=W.world.sn;s++) for(var i=0;i<FM_YOUTH;i++){ var id='y'+s+'_'+i; if(!o[id]) ids.push(id); } return ids; }
+/* v0.77.1 구단을 떠난 드래프트(r…) · 아카데미(a…) 유망주 — 강화 재료 · 방출 · 계약 만료 · AI 구단의 정리로 소속이 없어지면 자유계약 선수다.
+   전에는 자유계약 목록이 실존 선수와 자유계약 유망주(y…)만 세어서, 이 선수들은 검색에서도 사라졌다. 근거: 드래프트 결과(hist.s시즌.dr) · 승격한 아카데미 선수 명부(market.ac) · 이적 기록(명부가 없던 때의 것).
+   지명되지 않은 드래프트 유망주와 아직 승격하지 않은 아카데미 선수는 넣지 않는다 */
+function fmFreeBack(W){ var o=fmOwner(W), h=W.world.hist||{}, m=W.market||{}, out={}, k, add=function(id){ if(/^[ar]\d/.test(String(id)) && !o[id]) out[id]=1; };
+  for(k in h) ((h[k]&&h[k].dr)||[]).forEach(function(x){ if(x) add(x[0]); }); for(k in (m.ac||{})) if(m.ac[k]) add(k); for(k in (m.log||{})) if(m.log[k] && m.log[k].to==='') add(m.log[k].pid); return out; }
+function fmAcReg(ids){ var ac={}, n=0; ids.forEach(function(id){ if(/^a\d/.test(id)){ ac[id]=1; n++; } }); return n?[{coll:'fm_market', id:'main', patch:{ac:ac}}]:[]; }
+function fmFreeIds(W){ var o=fmOwner(W), ids=FM_PACK_IDS.filter(function(id){ return !o[id]; }); for(var s=1;s<=W.world.sn;s++) for(var i=0;i<FM_YOUTH;i++){ var id='y'+s+'_'+i; if(!o[id]) ids.push(id); } for(var b in fmFreeBack(W)) if(fmBase(b)) ids.push(b); return ids; }
 function fmBudget(c){ var s=c.bud0||0, l=c.led||{}; for(var k in l) s+=(+l[k]||0); return Math.round(s*10)/10; }
 function fmFixtures(W){ if(W.world.lgs && W.world.lgs.length) return fmFixturesM(W);      /* v0.56 리그 여러 개 — v56.js */
   var w=W.world, xs=w.xclubs||[], key=w.sn+'|'+w.clubs.join(',')+'|'+xs.join(','); if(W._fx && W._fxk===key) return W._fx; var out=[], lg=fmLg(W), n0=w.clubs.length, R0=0, m, j, leg;
@@ -748,7 +754,7 @@ function fmAuctionOf(W, pid){ return fmAuctions(W,true).filter(function(a){ retu
 function fmCommitted(W, cid, exceptKey){ var s=0; fmAuctions(W,true).forEach(function(a){ if(a.key!==exceptKey && a.top && a.top.cid===cid) s+=a.top.amt; }); return s; }
 function fmMinBid(W, pid, now){ var o=fmOwner(W)[pid], a=fmAuctionOf(W,pid); if(a) return Math.ceil(Math.max(a.min, a.top?a.top.amt*1.05:a.min)*2)/2; var p=fmPlayer(pid, o?W.clubs[o].pl[pid]:null, now, W.world.sn), v=fmValue(p); if(!o) return Math.max(.5, Math.ceil(v*0.9*2)/2); var c=W.clubs[o]; if(c.ai) return Math.ceil(v*(typeof fmAiAskMul==='function'?fmAiAskMul(W,pid,now):1.25)*2)/2; return p.ask||0; }
 /* 입찰 패치 (검증 포함) — 실패하면 {err} */
-function fmBid(W, me, pid, amt, now){ var c=W.clubs[me], o=fmOwner(W)[pid], a=fmAuctionOf(W,pid), min=fmMinBid(W,pid,now); if(o===me) return {err:'내 선수입니다'}; if(o && W.clubs[o].virt) return {err:'해외 구단 선수는 영입할 수 없습니다'}; if(!o && /^a\d/.test(pid)) return {err:'다른 구단 아카데미 소속입니다'};
+function fmBid(W, me, pid, amt, now){ var c=W.clubs[me], o=fmOwner(W)[pid], a=fmAuctionOf(W,pid), min=fmMinBid(W,pid,now); if(o===me) return {err:'내 선수입니다'}; if(o && W.clubs[o].virt) return {err:'해외 구단 선수는 영입할 수 없습니다'}; if(!o && /^a\d/.test(pid) && !fmFreeBack(W)[pid]) return {err:'다른 구단 아카데미 소속입니다'};
   var win=fmWindow(W,now); if(o && !a && !win.open) return {err:'이적시장이 닫혀 있습니다. 구단 소속 선수는 이적시장이 열렸을 때만 영입할 수 있습니다 (자유계약 선수는 언제든 가능)'}; if(o && W.clubs[o].pl[pid].loan) return {err:'임대 중인 선수입니다'}; if(o && W.clubs[o].pl[pid].lo) return {err:'다른 구단에서 임대로 뛰고 있는 선수입니다'};
   if(o && !W.clubs[o].ai && !(W.clubs[o].pl[pid].ask>0) && !a) return {err:'판매 등록된 선수가 아닙니다'}; if(o && W.clubs[o].ai && !a && fmSquad(W,o,now).length<=FM_SQ_MIN+2) return {err:'상대 구단의 선수가 부족해 팔지 않습니다'}; if(o && W.clubs[o].ai && !a && typeof fmAiKeeps==='function' && fmAiKeeps(W,pid,now)) return {err:'그 자리 선수가 모자라 상대 구단이 팔지 않습니다'};
   if(typeof fmJoinErr==='function'){ var je=fmJoinErr(W, me, pid, now); if(je) return {err:je}; }      /* v0.13 선수의 구단 선택 — 돈보다 먼저 알려 줌 */
@@ -1036,7 +1042,7 @@ function fmRenew(W, me, pid, yrs, wage, rcK, o){ o=o||{}; var c=W.clubs[me], d=c
 function fmContractsInit(W, cid, now){ var pl={}; fmSquad(W,cid,now).forEach(function(p){ pl[p.id]={ct:2+fmHash('ct|'+W.world.seed+'|'+p.id)%3, w:fmWage(p)}; }); return pl; }
 function fmAcadIds(W, cid){ var c=W.clubs[cid], lv=fmFac(c,'yt'), out=[]; for(var i=0, n=fmAcadN(lv);i<n;i++) out.push('a'+W.world.sn+'_'+cid+'_'+lv+'_'+i); return out; }
 function fmAcadList(W, cid, now){ var c=W.clubs[cid], a=c.acad||{}; if(a.sn!==W.world.sn) return []; return (a.ids||[]).map(function(id){ return fmPlayer(id, null, now, W.world.sn); }).filter(Boolean); }
-function fmPromote(W, me, pid, now){ var c=W.clubs[me], a=c.acad||{}; if(a.sn!==W.world.sn || (a.ids||[]).indexOf(pid)<0) return {err:'아카데미 선수가 아닙니다'}; if(fmSqN(W,me,now)>=FM_SQ_MAX) return {err:'선수단이 가득 찼습니다'}; var d=fmNewDyn(pid, now), p=fmPlayer(pid, d, now, W.world.sn); d.ct=3; d.w=fmWage(p); var np={pl:{}, acad:{sn:a.sn, ids:a.ids.filter(function(x){ return x!==pid; })}, cnt:{promo:+((c.cnt&&c.cnt.promo)||0)+1}}; np.pl[pid]=d; if(typeof fmHxPut==='function') fmHxPut(np, fmHxKey('yp',now,pid), now, 'yp', pid, '', 0, W.world.sn); return {patches:[{coll:'fm_club', id:me, patch:np}]}; }
+function fmPromote(W, me, pid, now){ var c=W.clubs[me], a=c.acad||{}; if(a.sn!==W.world.sn || (a.ids||[]).indexOf(pid)<0) return {err:'아카데미 선수가 아닙니다'}; if(fmSqN(W,me,now)>=FM_SQ_MAX) return {err:'선수단이 가득 찼습니다'}; var d=fmNewDyn(pid, now), p=fmPlayer(pid, d, now, W.world.sn); d.ct=3; d.w=fmWage(p); var np={pl:{}, acad:{sn:a.sn, ids:a.ids.filter(function(x){ return x!==pid; })}, cnt:{promo:+((c.cnt&&c.cnt.promo)||0)+1}}; np.pl[pid]=d; if(typeof fmHxPut==='function') fmHxPut(np, fmHxKey('yp',now,pid), now, 'yp', pid, '', 0, W.world.sn); return {patches:[{coll:'fm_club', id:me, patch:np}].concat(fmAcReg([pid]))}; }
 
 /* ───────── 하루 내내 즐기기 (v0.9) ─────────
    경기권 충전 · 훈련 세션 · 도전 래더 · 원정 투어 · 감독 레벨 · 업적 · 선수 특성
@@ -2353,8 +2359,8 @@ var FM_HX_K={      /* 종류: [분류, 이름, 돈의 방향(1 들어온 선수 
   rl:['rel','방출',-1], ex:['rel','계약 만료',-1], en:['rel','강화 재료',-1],
   li:['loan','임대 영입',1], le:['loan','임대 종료',-1], lo:['loan','임대 보냄',-1], lb:['loan','임대 복귀',1],
   rn:['ct','재계약',0], nb:['ct','협상 결렬',0], co:['ct','구단 옵션 연장',0],
-  se:['sea','시즌 마감',0], tr:['sea','우승',0], aw:['sea','시상',0], ach:['sea','업적',0], mg:['sea','감독 부임',0]};
-var FM_HX_TR={lg:'리그 우승', cup:'컵 우승', cl:'챔피언스리그 우승', sc:'슈퍼컵 우승'};
+  se:['sea','시즌 마감',0], tr:['sea','우승',0], aw:['sea','시상',0], ach:['sea','업적',0], mg:['sea','감독 부임',0], evt:['sea','이벤트 경기',0]};
+var FM_HX_TR={lg:'리그 우승', cup:'컵 우승', cl:'챔피언스리그 우승', sc:'슈퍼컵 우승', ev:'국가대항전 우승', cw:'클럽 월드컵 우승'};
 
 /* 시각 → 시즌 (시즌이 끝난 시각 hist.at 으로 나눈다) */
 function fmHxSnAt(W, t){ var h=W.world.hist||{}, n; for(n=1;n<W.world.sn;n++){ var x=h['s'+n]; if(x && x.at && t<=x.at) return n; } return W.world.sn; }
@@ -2416,6 +2422,7 @@ function fmHxEvents(W, cid, hx){ var c=W.clubs[cid]; if(!c) return []; hx=hx||fm
     var aw=x.aw||{}; ['p','y','g','a','k'].forEach(function(q){ var y=aw[q]; if(y && y[1]===cid) add({key:'A'+q+n, t:at+2, sn:n, k:'aw', pid:y[0], x:{a:q, v:y[2]}, src:'hist'}); });
     if(aw.m && aw.m[0]===cid) add({key:'Am'+n, t:at+2, sn:n, k:'aw', x:{a:'m', nm:aw.m[1]}, src:'hist'});
     (aw.xi||[]).forEach(function(y, j){ if(y && y[1]===cid) add({key:'Ax'+n+'_'+j, t:at+3, sn:n, k:'aw', pid:y[0], x:{a:'xi', pos:y[2]}, src:'hist'}); }); });
+  fmEvrAll(W).forEach(function(r){ if(r.cid!==cid || r.live) return; var at=(+(h['s'+r.sn]||{}).at||fmHxSnT(W, r.sn+1)); add({key:'E'+r.k+r.sn, t:at, sn:r.sn, k:'evt', x:r, src:'hist'}); if(r.fin==='ch') add({key:'Te'+r.k+r.sn, t:at+1, sn:r.sn, k:'tr', x:r.k==='N'?'ev':'cw', src:'hist'}); });      /* v0.77.1 시즌 뒤 대회 */
   for(k in L){ var m=/^scup\|(\d+)$/.exec(k); if(m && +L[k]>0) add({key:'Tsc'+m[1], t:fmHxSnT(W, +m[1])+3600000, sn:+m[1], k:'tr', x:'sc', ap:1, src:'led'}); }
   /* 업적 · 감독 부임 */
   var ach=c.ach||{}; if(typeof FM_ACH!=='undefined') FM_ACH.forEach(function(a){ var t=+ach[a[0]]; if(t>0) add({key:'H'+a[0], t:t, k:'ach', x:{id:a[0], nm:a[1], d:a[2]}, src:'ach'}); });
@@ -3427,7 +3434,7 @@ function fmEnhance(W, me, pid, mat, now){ var c=W.clubs[me]; if(!c || c.ai) retu
     mp=ms.map(function(x){ return fmPlayer(x, c.pl[x], now, W.world.sn); }); var lg={};
     ms.forEach(function(x, k){ patch.pl[x]=null; lg['x'+now.toString(36)+x]={t:now+k, pid:x, from:me, to:'', amt:0, en:1}; });
     patch.xi=(c.xi||[]).map(function(x){ return ms.indexOf(x)>=0?null:x; }); patch.bn=(c.bn||[]).filter(function(x){ return ms.indexOf(x)<0; });
-    out.push({coll:'fm_market', id:'main', patch:{log:lg}}); }
+    out.push({coll:'fm_market', id:'main', patch:Object.assign({log:lg}, (fmAcReg(ms)[0]||{patch:{}}).patch)}); }
   var ch=fmEnChance(p, g, mp), n=+d.et||0, ok=fmRng('en|'+W.world.seed+'|'+me+'|'+pid+'|'+n)()*100<ch;
   np.et=n+1; np.ev=2; if(old) np.enS=[]; if(fx) np.a=fx;      /* 예전 기록은 여기서 정리 · 새 기준 표시 */
   if(ok){ np.en=g+1; np.a=fmEnUp(d.a, g); np.ef=0; }
@@ -3525,8 +3532,10 @@ function fmAiGrow(W, ps, now){ var sn=W.world.sn; ps.forEach(function(p){ if(p.c
       var af=age<=19?1.5:(age<=21?1.25:(age<=23?1:.7)), r=fmRng('aig|'+W.world.seed+'|'+sn+'|'+pl.id), gain=Math.min(gap, af*(Math.min(1,gap/10)+.15)*FM_AIG*(1+0.15*fmFacE(c,'tr'))*(0.7+r()*0.6)*(typeof fmGbAi==='function'?fmGbAi(pl):1))      /* v0.61 훈련장을 올린 AI 구단은 감독 구단과 같은 비율(+15%/단계)로 더 큰다 */, Wt=FM_W[pl.pos[0]], a=a0.map(function(v,i){ return Wt[i]?fmAUp(v, Math.round((v+gain*0.2)*100)/100, cap):v; });
       p.patch.pl[pl.id]=Object.assign(np||{}, {a:a}); }); }); }
 (function(){ var _ro=fmRollover; fmRollover=function(W, now){ var ps=_ro.apply(this, arguments); try{ fmAiGrow(W, ps, now); }catch(e){ if(typeof console!=='undefined') console.error(e); } try{ ps=ps.concat(fmRkRun(W, ps, now)); }catch(e2){ if(typeof console!=='undefined') console.error(e2); } return ps; }; })();
-/* 드래프트 유망주는 경매로 살 수 없다 (자유계약 선수가 아니다) */
-(function(){ if(typeof fmBid!=='function') return; var _bid=fmBid; fmBid=function(W, me, pid){ if(/^r\d/.test(String(pid)) && !fmOwner(W)[pid]) return {err:'드래프트 유망주는 시즌이 넘어갈 때 드래프트로만 데려올 수 있습니다'}; return _bid.apply(this, arguments); }; })();
+/* 아직 지명되지 않은 드래프트 유망주는 경매로 살 수 없다 (구단을 떠난 유망주는 자유계약 선수 — world.js fmFreeBack) */
+/* v0.77.1 시즌이 넘어가며 계약이 끝난 아카데미 출신도 명부에 적는다(승격이 명부보다 먼저였던 선수) */
+(function(){ var _ro=fmRollover; fmRollover=function(W, now){ var ps=_ro.apply(this, arguments), ids=[]; ps.forEach(function(p){ var pl=p.coll==='fm_club' && p.patch.pl, k; if(pl) for(k in pl) if(pl[k]===null) ids.push(k); }); return ps.concat(fmAcReg(ids)); }; })();
+(function(){ if(typeof fmBid!=='function') return; var _bid=fmBid; fmBid=function(W, me, pid){ if(/^r\d/.test(String(pid)) && !fmOwner(W)[pid] && !fmFreeBack(W)[pid]) return {err:'드래프트 유망주는 시즌이 넘어갈 때 드래프트로만 데려올 수 있습니다'}; return _bid.apply(this, arguments); }; })();
 
 /* ══════════ v0.28 주발 · 약한 발 ══════════
    주발: 실존 · 전설 선수는 널리 알려진 주발(왼발잡이 목록 FM_FOOT_L — 없으면 오른발). 재미로 선수는 팀에서 알려 준 대로(FM_FOOT_HP_L 왼발 · FM_FOOT_HP_B 양발 · 그 밖 오른발).
@@ -4348,7 +4357,7 @@ function fmEvTick2(W, now, cap){ var e=fmEvNow(W), out={wp:{}, clubs:{}, any:fal
     if(!did || out.n>=cap) break; }
   if(out.n){ out.any=true; out.wp.ev=Object.assign(out.wp.ev||{}, {r:add}); }
   E=fmEvSt(W2);
-  if(E && E.champ){ out.any=true; out.wp.ev=Object.assign(out.wp.ev||{}, {st:'done', champ:E.champ}); var S=E.rounds, fin=S[S.length-1][0], ru=fin.win===fin.h?fin.a:fin.h, semi=[]; S[S.length-2].forEach(function(f){ semi.push(f.win===f.h?f.a:f.h); }); var nmOf=function(n){ return FM_NAT[n]||n; }, hist={}; hist['s'+e.sn]={ev:{champ:E.champ, k:e.k, mgr:E.of[E.champ]?W.clubs[E.of[E.champ]].mgr.n:''}}; out.wp.hist=hist;
+  if(E && E.champ){ out.any=true; out.wp.ev=Object.assign(out.wp.ev||{}, {st:'done', champ:E.champ}); var S=E.rounds, fin=S[S.length-1][0], ru=fin.win===fin.h?fin.a:fin.h, semi=[]; S[S.length-2].forEach(function(f){ semi.push(f.win===f.h?f.a:f.h); }); var nmOf=function(n){ return FM_NAT[n]||n; }, hist={}; hist['s'+e.sn]={ev:{champ:E.champ, k:e.k, mgr:E.of[E.champ]?W.clubs[E.of[E.champ]].mgr.n:''}, evr:fmEvrHist(W, 'N', E)}; out.wp.hist=hist;
     fmLg(W).forEach(function(c){ if(!fmHuman(W,c)) return; var nat=(e.pk||{})[c], P=nat?fmTnPrize(E.tn, nat, fmEvPzT(e.k)):null, amt=P?P.amt:0, p={inbox:{}};      /* v0.58 실제 대회 상금 구조 */
       p.inbox['mevd'+e.sn]={t:now, k:'season', x:FM_EV_KINDS[e.k].nm+' 우승 — '+nmOf(E.champ)+(E.of[E.champ]?' ('+W.clubs[E.of[E.champ]].mgr.n+' 감독)':'')+'. 결승 '+nmOf(fin.h)+' '+fin.res.hg+' : '+fin.res.ag+' '+nmOf(fin.a)+(fin.res.pk?' (PK '+fin.res.pk[0]+'-'+fin.res.pk[1]+')':'')+(amt?' · '+nmOf(nat)+' '+P.reach+(P.fin==='ch'?' 우승':(P.fin==='ru'?' 준우승':''))+' — 내 상금 '+fmMoney(amt):'')};
       if(amt){ p.led={}; p.led['ev|'+e.sn]=amt; } out.clubs[c]=out.clubs[c]?fmMerge(out.clubs[c], p):p; }); }
@@ -4373,7 +4382,7 @@ function fmCwTick2(W, now, cap){ var c=fmCwNow(W), out={wp:{}, clubs:{}, any:fal
     S.rounds.forEach(function(rd, s){ var dl=fmCwDl(S, s), last=s===S.nSt-1; rd.forEach(function(f){ if(!f.ready || f.res || out.n>=cap) return; var hu=fmHuman(W,f.h)||fmHuman(W,f.a); if(hu && (fmTnHot(c, f.fid, now) || (now<dl && !fmTnGone(c, f.fid, now)))) return; var res=fmCwRun(W2, f, now, 'auto'); if(!res) return; res=fmTnPack(res, hu || last); add[f.fid]=res; W2.world.cw.r[f.fid]=res; did=true; out.n++; fmGrMerge(out.clubs, fmEvGrow2(W, fmCwRun.M, f.fid, now)); }); });
     if(!did || out.n>=cap) break; }
   if(out.n){ out.any=true; out.wp.cw={r:add}; S=fmCwSt(W2); }
-  if(S && S.champ){ out.any=true; out.wp.cw=Object.assign(out.wp.cw||{}, {st:'done', champ:S.champ}); var R=S.rounds, fin=R[R.length-1][0], ru=fin.win===fin.h?fin.a:fin.h, semi=[]; R[R.length-2].forEach(function(f){ semi.push(f.win===f.h?f.a:f.h); }); var nmOf=function(id){ return (W.clubs[id]||{nm:id}).nm; }, hist={}; hist['s'+c.sn]={cw:{champ:S.champ, nm:nmOf(S.champ)}}; out.wp.hist=hist;
+  if(S && S.champ){ out.any=true; out.wp.cw=Object.assign(out.wp.cw||{}, {st:'done', champ:S.champ}); var R=S.rounds, fin=R[R.length-1][0], ru=fin.win===fin.h?fin.a:fin.h, semi=[]; R[R.length-2].forEach(function(f){ semi.push(f.win===f.h?f.a:f.h); }); var nmOf=function(id){ return (W.clubs[id]||{nm:id}).nm; }, hist={}; hist['s'+c.sn]={cw:{champ:S.champ, nm:nmOf(S.champ)}, evr:fmEvrHist(W, 'K', S)}; out.wp.hist=hist;
     fmLg(W).forEach(function(cid){ var cl=W.clubs[cid]; if(!cl || cl.virt) return; var inIt=c.t.indexOf(cid)>=0, P=inIt?fmTnPrize(S.tn, cid, FM_CW_PZ2):null, amt=P?P.amt:0, p={};      /* v0.58 실제 대회 상금 구조 · 참가한 실구단 모두(AI 포함) */
       if(amt){ p.led={}; p.led['cw|'+c.sn]=amt; }
       if(fmHuman(W,cid)){ p.inbox={}; p.inbox['mcwd'+c.sn]={t:now, k:'season', x:'클럽 월드컵 우승 — '+nmOf(S.champ)+'. 결승 '+nmOf(fin.h)+' '+fin.res.hg+' : '+fin.res.ag+' '+nmOf(fin.a)+(fin.res.pk?' (PK '+fin.res.pk[0]+'-'+fin.res.pk[1]+')':'')+(amt?' · 내 구단 '+P.reach+(P.fin==='ch'?' 우승':(P.fin==='ru'?' 준우승':''))+' — 상금 '+fmMoney(amt)+'(참가 '+fmMoney(P.p)+(P.wd?' · 승무 '+fmMoney(P.wd):'')+(P.st.length?' · '+P.st.map(function(x){ return x[0]+' '+fmMoney(x[1]); }).join(' · '):'')+')':'')}; }
@@ -5089,9 +5098,9 @@ function fmFanTalk(key, res, diff, opp, mom){ var g=res==='w'?(diff>=3?'bw':'w')
 
 /* ── C. 명예의 전당 ── */
 function fmHallOf(W, h, sn){ var nm=function(cid){ var c=W.clubs[cid]; return c?c.nm:(typeof cid==='string'?cid:''); }, mg=function(cid){ var i=(h.table||[]).indexOf(cid); return i>=0?((h.mgr||[])[i]||''):''; }, two=function(cid){ return cid?[mg(cid), nm(cid)]:null; }, tb=[]; (h.table||[]).forEach(function(cid, i){ var m=(h.mgr||[])[i]; if(!m) return; tb.push([m, nm(cid), (h.rk && h.rk[cid]!=null?+h.rk[cid]:i)+1, (h.pts||[])[i]||0]); });
-  var o={sn:sn, at:h.at||0, ch:two(h.champ), cup:two(h.cup), cl:two(h.cl), n:h.lgs?FM_LG_N:(h.table||[]).length, tb:tb}; if(h.rk && h.table) o.chs=h.table.filter(function(c){ return +h.rk[c]===0; }).map(two); if(h.cups) o.cups=h.cups.map(two); if(h.top && fmBase(h.top)) o.top=[fmBase(h.top).n, +h.topG||0]; return o; }
+  var o={sn:sn, at:h.at||0, ch:two(h.champ), cup:two(h.cup), cl:two(h.cl), n:h.lgs?FM_LG_N:(h.table||[]).length, tb:tb}; if(h.rk && h.table) o.chs=h.table.filter(function(c){ return +h.rk[c]===0; }).map(two); if(h.cups) o.cups=h.cups.map(two); if(h.top && fmBase(h.top)) o.top=[fmBase(h.top).n, +h.topG||0]; var er=fmEvrAll(W).filter(function(r){ return r.sn===sn && !r.live; }); if(er.length) o.er=er.map(function(r){ return [r.m, r.nm, r.tm, r.n==null?-1:r.w, r.d||0, r.l||0, r.reach, r.fin]; }); return o; }
 /* 끝난 시즌 가운데 아직 적지 않은 것 + 감독마다 새로 모은 선수 → 패치들 (서버 · 기기 함께) */
-function fmHallTick(W, now){ var w=W.world, out=[]; if(!w || !w.clubs || !w.seed) return out; var h=w.hist||{}, done=w.hall||{}, s={}, m={}, k, n=0; for(k in h){ if(!h[k] || done[k]) continue; s[k]=fmHallOf(W, h[k], +k.slice(1)||0); m[k]=1; n++; } if(n){ var L={}; L[w.seed]={s:s}; if(!Object.keys(done).length) L[w.seed].t=now; out.push({coll:'fm_hall', id:'main', patch:{L:L}}, {coll:'fm_world', id:'main', patch:{hall:m}}); }
+function fmHallTick(W, now){ var w=W.world, out=[]; if(!w || !w.clubs || !w.seed) return out; var h=w.hist||{}, done=w.hall||{}, s={}, m={}, k, n=0; for(k in h){ if(!h[k] || !h[k].table || done[k]===2) continue; s[k]=fmHallOf(W, h[k], +k.slice(1)||0); m[k]=2; n++; }      /* v0.77.1 시즌 뒤 대회의 우승이 순위표보다 먼저 hist 에 적혀 빈 시즌이 새겨지던 것 — 순위표가 있을 때만 적고, 전에 적은 시즌(1)은 한 번 다시 적는다(2) */ if(n){ var L={}; L[w.seed]={s:s}; if(!Object.keys(done).length) L[w.seed].t=now; out.push({coll:'fm_hall', id:'main', patch:{L:L}}, {coll:'fm_world', id:'main', patch:{hall:m}}); }
   fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || !c.mgr || !c.mgr.n) return; var dx=c.dx||{}, add={}, a=0, d=fmDay(now); for(var id in (c.pl||{})){ var x=c.pl[id]; if(dx[id] || !fmPlOk(x) || x.loan || !fmDexIn(id)) continue; add[id]=d; a++; } if(!a) return; var mk={}; Object.keys(add).forEach(function(z){ mk[z]=1; }); out.push({coll:'fm_hall', id:fmDexId(c.mgr.n), patch:{n:c.mgr.n, p:add}}, {coll:'fm_club', id:cid, patch:{dx:mk}}); }); return out; }
 /* 초기화 직전: 끝났지만 아직 넘어가지 않은 시즌(또는 절반 넘게 치른 시즌)도 남긴다 */
 function fmHallLast(W, now){ var w=W.world, out=fmHallTick(W, now); if(!w || !w.clubs || (w.hist||{})['s'+w.sn]) return out; var fin=false; try{ fin=fmSeasonDone(W); }catch(e){} var MLG=!!(w.lgs && w.lgs.length), T=MLG?fmTableRoll(W):fmTable(W), pl=T.reduce(function(a,t){ return a+t.p; },0)/(T.length||1), tot=MLG?30:2*(T.length-1); if(!fin && !(pl>=tot/2)) return out; var cup='', cl=''; try{ var C=fmCup(W); cup=C[C.length-1][0].win||''; }catch(e){} try{ cl=fmCLOn(W)?fmCL(W).champ||'':''; }catch(e){}
@@ -5100,8 +5109,8 @@ function fmHallLast(W, now){ var w=W.world, out=fmHallTick(W, now); if(!w || !w.
 function fmHallAdd(W, me, o, now){ if(fmAdmin(W)!==me) return {err:'관리자만 할 수 있습니다'}; var t=function(x, n){ return String(x||'').trim().slice(0, n||20); }, lab=t(o.lab), ch=t(o.ch); if(!lab || !ch) return {err:'시즌 이름과 리그 우승 감독을 적어 주세요'}; var x={}; x['x'+now.toString(36)]={lab:lab, at:now, ch:[ch, t(o.chc)], cup:o.cup?[t(o.cup), t(o.cupc)]:null, cl:o.cl?[t(o.cl), t(o.clc)]:null}; return {patches:[{coll:'fm_hall', id:'main', patch:{X:x}}]}; }
 function fmHallDel(W, me, k){ if(fmAdmin(W)!==me) return {err:'관리자만 할 수 있습니다'}; if(!/^x[a-z0-9]+$/.test(k)) return {err:'직접 적은 기록만 지울 수 있습니다'}; var x={}; x[k]=null; return {patches:[{coll:'fm_hall', id:'main', patch:{X:x}}]}; }
 /* 보기: 시즌 목록(최근 먼저) · 감독 통산 */
-function fmHallView(doc){ var L=(doc&&doc.L)||{}, X=(doc&&doc.X)||{}, S=[], M={}, get=function(n){ return M[n]||(M[n]={n:n, ch:0, cup:0, cl:0, sn:0, best:99, pts:0}); }; Object.keys(L).forEach(function(k){ var l=L[k]; if(!l || !l.s) return; Object.keys(l.s).forEach(function(z){ if(l.s[z]) S.push(Object.assign({lg:k, t0:+l.t||0}, l.s[z])); }); }); Object.keys(X).forEach(function(k){ if(X[k]) S.push(Object.assign({k:k, man:1}, X[k])); });
-  S.forEach(function(s){ var c=function(p, f, v){ if(p && p[0]){ var g=get(p[0]); g[f]++; g.pts+=v; } }; if(!s.cut){ (s.chs||[s.ch]).forEach(function(p){ c(p, 'ch', 10); }); (s.cups||[s.cup]).forEach(function(p){ c(p, 'cup', 5); }); c(s.cl, 'cl', 8); } (s.tb||[]).forEach(function(r){ var g=get(r[0]); g.sn++; if(r[2]<g.best) g.best=r[2]; if(r[2]===2) g.pts+=3; else if(r[2]===3) g.pts+=1; }); });
+function fmHallView(doc){ var L=(doc&&doc.L)||{}, X=(doc&&doc.X)||{}, S=[], M={}, get=function(n){ return M[n]||(M[n]={n:n, ch:0, cup:0, cl:0, sn:0, best:99, pts:0, ec:0, ew:0, ed:0, el:0}); }; Object.keys(L).forEach(function(k){ var l=L[k]; if(!l || !l.s) return; Object.keys(l.s).forEach(function(z){ if(l.s[z]) S.push(Object.assign({lg:k, t0:+l.t||0}, l.s[z])); }); }); Object.keys(X).forEach(function(k){ if(X[k]) S.push(Object.assign({k:k, man:1}, X[k])); });
+  S.forEach(function(s){ var c=function(p, f, v){ if(p && p[0]){ var g=get(p[0]); g[f]++; g.pts+=v; } }; if(!s.cut){ (s.chs||[s.ch]).forEach(function(p){ c(p, 'ch', 10); }); (s.cups||[s.cup]).forEach(function(p){ c(p, 'cup', 5); }); c(s.cl, 'cl', 8); } (s.tb||[]).forEach(function(r){ var g=get(r[0]); g.sn++; if(r[2]<g.best) g.best=r[2]; if(r[2]===2) g.pts+=3; else if(r[2]===3) g.pts+=1; }); (s.er||[]).forEach(function(r){ var g=get(r[0]); if(r[7]==='ch') g.ec++; if(r[3]>=0){ g.ew+=+r[3]||0; g.ed+=+r[4]||0; g.el+=+r[5]||0; } }); });
   /* 리그마다 몇 번째 리그인지: 먼저 시작한 순서 */ var o=Object.keys(L).filter(function(k){ return L[k] && L[k].s; }).sort(function(a,b){ var f=function(k){ return Math.min.apply(null, Object.keys(L[k].s).map(function(z){ return (L[k].s[z]&&+L[k].s[z].at)||9e15; })); }; return f(a)-f(b); }); S.forEach(function(s){ if(s.lg) s.no=o.indexOf(s.lg)+1; });
   return {S:S.sort(function(a,b){ return (b.at||0)-(a.at||0); }), M:Object.keys(M).map(function(k){ return M[k]; }).sort(function(a,b){ return b.pts-a.pts || b.ch-a.ch || a.best-b.best || (a.n<b.n?-1:1); })}; }
 
@@ -5598,6 +5607,23 @@ function fmTnGone(e, fid, now){ var l=((e||{}).lv||{})[fid]; return !!(l && now-
 function fmTnCan(W, me){ return fmAdmin(W)===me && ['N','K'].some(function(k){ var e=fmTnEv(W, k); return e && e.v===2 && e.st==='on' && !(+e.r77>0); }); }
 function fmTnAdopt(W, me, now){ if(!fmTnCan(W, me)) return {err:'지금은 켤 수 없습니다'}; var p={}, ps; if(fmEvNow(W) && fmEvNow(W).st==='on') p.ev={r77:1}; if(fmCwNow(W) && fmCwNow(W).st==='on') p.cw={r77:1}; ps=[{coll:'fm_world', id:'main', patch:p}];
   fmLg(W).forEach(function(c){ if(!fmHuman(W, c)) return; var ib={}; ib['mtn77'+W.world.sn]={t:now, k:'season', x:'시즌 뒤 대회의 남은 경기부터 새 규칙이 적용됩니다 — 경기마다 선수의 컨디션 화살표가 달라지고, 능력 차가 결과에 덜 먹힙니다. 경기 전에 화살표를 보고 선발을 고르세요.'}; ps.push({coll:'fm_club', id:c, patch:{inbox:ib}}); }); return {patches:ps}; }
+
+/* ══════════ v0.77.1 이벤트 경기 기록 (시즌 뒤 대회) ══════════
+   대회가 끝나면 감독마다 성적을 hist.s시즌.evr[구단]={m:감독, N:[나라, 승, 무, 패, 득, 실, 단계, 'ch'|'ru'|''], K:[…]} 로 남긴다(경기 결과 world.ev · world.cw 는 새 시즌에 비워진다).
+   그 전에 끝난 대회는 경기 결과가 남아 있지 않아, 장부에 남은 상금(ev|시즌 · cw|시즌)으로 어디까지 갔는지만 되짚는다. 승부차기는 이긴 쪽을 승으로 센다 */
+function fmEvrRow(W, k, S, cid){ var id=k==='N'?((S.ev.pk||{})[cid]||''):cid, o=[0,0,0,0,0], P; if(!id || !S.tn || !S.tn.stages.some(function(rd){ return rd.some(function(f){ return f.h===id || f.a===id; }); })) return null;
+  S.tn.stages.forEach(function(rd){ rd.forEach(function(f){ if(!f.res || (f.h!==id && f.a!==id)) return; var h=f.h===id, r=f.res, g=h?r.hg:r.ag, c=h?r.ag:r.hg, d=g-c; if(!d && r.pk) d=(r.pk[0]-r.pk[1])*(h?1:-1); o[d>0?0:(d<0?2:1)]++; o[3]+=g; o[4]+=c; }); }); P=fmTnPrize(S.tn, id, {}); return [id].concat(o, [P.reach, P.fin]); }
+function fmEvrHist(W, k, S){ var out={}; fmLg(W).forEach(function(cid){ if(!fmHuman(W, cid)) return; var r=fmEvrRow(W, k, S, cid); if(!r) return; out[cid]={m:W.clubs[cid].mgr.n}; out[cid][k]=r; }); return out; }
+/* 상금 → [단계, 'ch'|'ru'|''] (모르면 null). 조별리그를 지나려면 승점 2점은 있어야 한다 — 상금이 우연히 같은 경우를 가른다 */
+function fmEvrGuess(k, kind, amt){ var T=k==='K'?FM_CW_PZ2:fmEvPzT(kind), L=k==='K'?['r16','qf','sf']:(kind==='WC'?['r32','r16','qf','sf']:(kind==='CA'?['qf','sf']:['r16','qf','sf'])), NM={r32:'32강', r16:'16강', qf:'8강', sf:'준결승'}, hit=null, w, d, i, a=T.p, near=function(v, out){ for(w=0;w<4;w++) for(d=0;d+w<4;d++) if((out?w<3:w*3+d>=2) && Math.abs(v+w*(T.w||0)+d*(T.d||0)-amt)<.06) return true; return false; };
+  for(i=0;i<=L.length;i++){ if(i) a+=T[L[i-1]]; if(near(a, !i)) hit=[i?NM[L[i-1]]:'조별리그', '']; } if(near(a+T.ru)) hit=['결승','ru']; if(near(a+T.ch)) hit=['결승','ch']; return hit; }
+/* 모든 감독의 대회 기록(최근 먼저) → [{sn, k:'N'|'K', nm:대회 이름, tm:나라 · 구단 이름, cid, m, n, w, d, l, gf, ga, reach, fin, live}] — n 이 null 이면 옛 대회(단계만) */
+function fmEvrAll(W){ var h=(W.world&&W.world.hist)||{}, out=[], knm=function(k, kind){ return k==='K'?'클럽 월드컵':((FM_EV_KINDS[kind]||{}).nm||'국가대항전'); }, tnm=function(k, id){ return k==='N'?(FM_NAT[id]||id):((W.clubs[id]||{}).nm||''); };
+  var put=function(sn, k, kind, cid, m, r, live){ out.push({sn:sn, k:k, nm:knm(k, kind), tm:tnm(k, r[0]), cid:cid, m:m, n:r[1]+r[2]+r[3], w:r[1], d:r[2], l:r[3], gf:r[4], ga:r[5], reach:r[6], fin:r[7], live:live?1:0}); };
+  Object.keys(h).forEach(function(s){ var x=h[s]||{}, sn=+s.slice(1), R=x.evr||{}, kind=(x.ev||{}).k||'WC', cid; for(cid in R) ['N','K'].forEach(function(k){ if(R[cid] && R[cid][k]) put(sn, k, kind, cid, R[cid].m, R[cid][k]); });
+    (x.table||[]).forEach(function(c, i){ var m=(x.mgr||[])[i], C=W.clubs[c]; if(!m || !C) return; [['N','ev'],['K','cw']].forEach(function(q){ var amt=+((C.led||{})[q[1]+'|'+sn])||0; if(!amt || !x[q[1]] || (R[c] && R[c][q[0]])) return; var g=fmEvrGuess(q[0], kind, amt); if(!g) return; out.push({sn:sn, k:q[0], nm:knm(q[0], kind), tm:q[0]==='K'?C.nm:(g[1]==='ch'?tnm('N', x.ev.champ):''), cid:c, m:m, n:null, w:0, d:0, l:0, gf:0, ga:0, reach:g[0], fin:g[1], live:0}); }); }); });
+  [['N', fmEvNow(W)], ['K', fmCwNow(W)]].forEach(function(q){ var e=q[1], S; if(!e || e.v!==2) return; S=q[0]==='N'?fmEvSt(W):fmCwSt(W); if(!S || !S.tn) return; fmLg(W).forEach(function(cid){ if(!fmHuman(W, cid) || (((h['s'+e.sn]||{}).evr||{})[cid]||{})[q[0]]) return; var r=fmEvrRow(W, q[0], S, cid); if(r) put(e.sn, q[0], e.k, cid, W.clubs[cid].mgr.n, r, S.tn.open>=0); }); });
+  return out.sort(function(a,b){ return b.sn-a.sn || (a.k<b.k?1:(a.k>b.k?-1:0)); }); }
 
 /* ───────── 난이도 (v0.46): AI 구단 시즌 보강 ─────────
    실제 리그 점검(시즌 5): 감독 구단 주전 14명 평균 능력 91~95, AI 구단 84~87 → 1위 감독 구단이 AI 구단에게 93% 승리(38경기 36승).
