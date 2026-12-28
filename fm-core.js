@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.78.0";
+var FM_VER="0.79.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -705,7 +705,9 @@ function fmSideOf(W, cid, now, o){ o=o||{}; var c=W.clubs[cid], pls=fmSquad(W,ci
 /* 전술 숙련도 0~1: 그 포메이션으로 치른 공식 경기 수 (8경기면 완성). AI 구단은 늘 0.8 */
 var FM_FAM_N=8;
 function fmFamT(c, form){ if(!c || c.ai) return 0.8; return fmClamp(((c.tf||{})[form]||0)/FM_FAM_N, 0, 1); }
-function fmPlay(W, fid, h, a, now, cup){ return fmMatchRun(fmMatchNew({home:fmSideOf(W,h,now,{auto:1, vs:a, home:1}), away:fmSideOf(W,a,now,{auto:1, vs:h}), seed:fmSeed(W,fid), cup:cup, kind:cup?'C':'L'})); }
+/* v0.79 코치가 치르는 경기의 씨앗에도 치르는 시각을 넣는다 — 전에는 씨앗이 정해져 있어(리그 · 시즌 · 경기) AI 경기 결과를 미리 계산해 볼 수 있었다. 감독이 직접 치르는 경기는 원래 시각이 들어간다(ui2.js) */
+function fmSeedT(W, fid, now){ return fmSeed(W,fid)+'|'+Math.floor(+now||0).toString(36); }
+function fmPlay(W, fid, h, a, now, cup){ return fmMatchRun(fmMatchNew({home:fmSideOf(W,h,now,{auto:1, vs:a, home:1}), away:fmSideOf(W,a,now,{auto:1, vs:h}), seed:fmSeedT(W,fid,now), cup:cup, kind:cup?'C':'L'})); }
 function fmResOf(M, fid, now, by){ var s=fmSummary(M), o={h:s.h,a:s.a,hg:s.hg,ag:s.ag,pk:s.pk||null,et:s.et,win:s.win,sc:s.sc,mom:s.mom,st:s.st,at:now,by:by}; if(M.agg) o.agg=M.agg; return o; }
 /* ── 성장 ── */
 function fmGrow(p, mins, rt, r, mul){ var age=p.age, gap=p.pa-(p.ca-fmEnCa(p.d)), cap=fmACap(p.d); if(gap<=0.2||age>=30) return null; var af= age<=19?1.5:age<=21?1.25:age<=23?1:age<=25?.7:age<=27?.4:.2;
@@ -829,7 +831,7 @@ function fmCLName(f){ return FM_CL_KR[f.st]+(f.st==='LP'?' '+(f.r+1)+'차전':(f
 function fmCLDead(W, st){ var w=W.world; return (w.sAt||0)+FM_CL_DAYS[st]*86400000*(w.set.days||21)/21; }
 /* 경기 종류별 옵션: 컵은 단판 승부, 챔스 2차전은 합계 점수로 연장 · 승부차기, 결승은 중립 */
 function fmMatchOpts(W, kind, fid){ if(kind==='C') return {cup:true}; if(kind==='E'){ var f=fmCLFx(W,fid); return f?{cup:(f.leg===2||f.st==='F'), agg:f.agg||null, neutral:f.st==='F'}:{}; } return {}; }
-function fmPlayE(W, f, now){ var o=fmMatchOpts(W,'E',f.fid); return fmMatchRun(fmMatchNew({home:fmSideOf(W,f.h,now,{auto:1, vs:f.a, home:1}), away:fmSideOf(W,f.a,now,{auto:1, vs:f.h}), seed:fmSeed(W,f.fid), cup:o.cup, agg:o.agg, neutral:o.neutral, kind:'E'})); }
+function fmPlayE(W, f, now){ var o=fmMatchOpts(W,'E',f.fid); return fmMatchRun(fmMatchNew({home:fmSideOf(W,f.h,now,{auto:1, vs:f.a, home:1}), away:fmSideOf(W,f.a,now,{auto:1, vs:f.h}), seed:fmSeedT(W,f.fid,now), cup:o.cup, agg:o.agg, neutral:o.neutral, kind:'E'})); }
 /* 상금(억): 참가 5 + 리그 페이즈 승 2 · 무 0.7 + 순위 보너스 + 라운드 통과 + 우승 */
 function fmCLPrize(W, cid){ var C=fmCL(W); if(!C || C.rk[cid]==null) return 0; var rk=C.rk[cid], t=C.T[rk], p=5+t.w*2+t.d*0.7; if(C.lpDone){ if(rk<4) p+=6; else if(rk<12) p+=3; }
   C.ko.PO.forEach(function(x){ if(x.win===cid) p+=4; }); C.ko.QF.forEach(function(x){ if(x.win===cid) p+=6; }); C.ko.SF.forEach(function(x){ if(x.win===cid) p+=9; }); if(C.champ===cid) p+=25; return Math.round(p*FMR.cl_mul*10)/10; }
@@ -5717,7 +5719,8 @@ function fmParOn(S, r){ if(!r) return S; S.on.concat(S.bench||[]).forEach(functi
 (function(){ var _s=fmSideOf; fmSideOf=function(W, cid, now){ var S=_s.apply(this, arguments), c=W&&W.clubs&&W.clubs[cid]; if(S && c && c.ai && (FM_PAR_F>0 || fmB78(W))){ var T=fmB78T(W, now); if(T) fmParOn(S, T.r[fmMulti(W)?fmLi(W, cid):0]||T.gr); } return S; }; })();
 /* 경기 전력 {e, ca: 선발 평균 능력, mor, sp, fam} */
 function fmPwOf(W, cid, now){ var S; try{ S=fmSideOf(W, cid, now, {auto:1, fresh:1}); fmRate(S); }catch(e){ return {e:0, ca:0}; } var R=S.R||{}, xi=S.on.filter(Boolean), s=0, m=0, q=0; xi.forEach(function(x){ s+=x.p.ca; m+=+x.mor||0; q+=x.p.sp!=null?+x.p.sp:100; }); var n=xi.length||1;
-  return {e:Math.round(Math.cbrt((R.ctrl||0)*(R.att||0)*(R.def||0))*100)/100, ca:xi.length?s/n:0, mor:Math.round(m/n), sp:Math.round(q/n), fam:S.famT!=null?Math.round(S.famT*100)/100:1}; }
+  var r2=function(v){ return Math.round((+v||0)*100)/100; };      /* v0.79 a · d · c · g = 공격 · 수비 · 중원 · 골키퍼(승부 예측의 배당 모델이 읽는다) */
+  return {e:Math.round(Math.cbrt((R.ctrl||0)*(R.att||0)*(R.def||0))*100)/100, ca:xi.length?s/n:0, mor:Math.round(m/n), sp:Math.round(q/n), fam:S.famT!=null?Math.round(S.famT*100)/100:1, a:r2(R.att), d:r2(R.def), c:r2(R.ctrl), g:r2(R.gk)}; }
 function fmPw(W, cid, now){ return fmPwOf(W, cid, now).e; }
 /* 감독 구단의 경기 전력은 그 감독의 전술 · 선발(다른 감독에게 가려진 칸)에 달려 있다. 다른 기기는 계산할 수 없으므로
    · club.pw = {e, mor, sp, fam, t, hi, sn}  구단 주인의 기기(와 서버 정산)가 적어 두는 값 — 1% 넘게 달라지거나 하루가 지나면 다시 적는다(fmPwTick).
@@ -5730,8 +5733,8 @@ function fmPwPub(W, cid, now){ var c=W.clubs[cid], pls=fmSquad(W, cid, now), S; 
 function fmPwHu(W, cid, now){ var c=W.clubs[cid], pub=fmPwPub(W, cid, now), p=c&&c.pw; if(!p || !(+p.e>0) || !(pub.e>0)) return pub; return {e:Math.round(fmClamp(Math.max(+p.e, +p.hi||0), pub.e*FM_PW_BAND[0], pub.e*FM_PW_BAND[1])*100)/100, ca:pub.ca, mor:fmClamp(+p.mor||0, 0, 100), sp:fmClamp(+p.sp||0, 0, 100), fam:fmClamp(+p.fam||0, 0, 1), pub:pub.e}; }
 /* 내 구단(서버 정산은 감독 구단 모두)의 경기 전력을 적어 둔다 */
 function fmPwTick(W, cid, now){ var c=W&&W.clubs&&W.clubs[cid]; if(!c || c.ai || c.virt || c._m || !c.mgr || !c.mgr.n) return []; var x=fmPwOf(W, cid, now), p=c.pw, sn=+W.world.sn||1; if(!(x.e>0)) return []; var same=!!(p && +p.sn===sn), hi=same?Math.max(+p.hi||0, +p.e||0, x.e):x.e;
-  if(same && +p.e>0 && Math.abs(x.e-p.e)/p.e<=.01 && Math.abs(x.mor-(+p.mor||0))<=2 && Math.abs(x.sp-(+p.sp||0))<=2 && Math.abs(x.fam-(+p.fam||0))<=.05 && now-(+p.t||0)<FM_PW_KEEP) return [];
-  return [{coll:'fm_club', id:cid, patch:{pw:{e:x.e, mor:x.mor, sp:x.sp, fam:x.fam, t:now, hi:hi, sn:sn}}}]; }
+  if(same && +p.e>0 && Math.abs(x.e-p.e)/p.e<=.01 && Math.abs(x.mor-(+p.mor||0))<=2 && Math.abs(x.sp-(+p.sp||0))<=2 && Math.abs(x.fam-(+p.fam||0))<=.05 && now-(+p.t||0)<FM_PW_KEEP && +p.a>0 && Math.abs(x.a-p.a)/p.a<=.02 && +p.d>0 && Math.abs(x.d-p.d)/p.d<=.02 && +p.c>0 && Math.abs(x.c-p.c)/p.c<=.02 && +p.g>0) return [];
+  return [{coll:'fm_club', id:cid, patch:{pw:{e:x.e, mor:x.mor, sp:x.sp, fam:x.fam, t:now, hi:hi, sn:sn, a:x.a, d:x.d, c:x.c, g:x.g}}}]; }
 /* 리그마다의 목표 경기 전력 → {t:{리그: 목표}, g: 감독 없는 리그의 목표, h:{감독 구단: 경기 전력}, top:{리그: 기준 구단}, r:{리그: 기준 구단의 사기 · 감각 · 숙련}, gr, pct} — 감독이 없거나 꺼 두었으면 null.
    감독 구단의 값은 적어 둔 것(club.pw)을 읽는다 — 다른 감독의 가려진 전술을 계산에 끌어오지 않는다.
    10분 동안 같은 값을 쓴다(경기마다 다시 재지 않는다) */
@@ -5885,6 +5888,156 @@ function fmClrSlim(W, clr){ var o={}, k; for(k in (clr||{})) if(clr[k] && fmHuma
 function fmB78Mig(W, now){ var w=W&&W.world; if(!w || !w.clubs || w.b78) return []; var q={b78:{sn:(+w.sn||1)+1}}, h=w.hist||{}, hq={}, n=0, k, c; for(k in h){ var clr=h[k]&&h[k].clr; if(!clr) continue; for(c in clr) if(clr[c] && !fmHuman(W, c)){ (hq[k]=hq[k]||{clr:{}}).clr[c]=null; n++; } } if(n) q.hist=hq;
   var ps=[{coll:'fm_world', id:'main', patch:q}]; fmLg(W).forEach(function(cid){ if(!fmHuman(W, cid)) return; var ib={}; ib['mb78']={t:now, k:'league', x:'0.78 새 규칙 — 다음 시즌(시즌 '+q.b78.sn+')부터 리그 난이도(AI · 가상 구단이 감독 구단의 경기 전력을 따라옴) · 시즌 속도에 맞춘 이적시장 창 · AI 구단의 전설 영입이 시작됩니다. 이번 시즌은 지금 규칙 그대로입니다. 가이드 › 리그 난이도.'}; ps.push({coll:'fm_club', id:cid, patch:{inbox:ib}}); }); return ps; }
 if(typeof FM_MIGS!=='undefined'){ FM_MIGS.push(['b78', '리그 난이도 · 시즌 속도 시작 시즌', '0.78', function(W, now){ return fmB78Mig(W, now); }]); FM_MIGS.push(['lgx78', '돌아온 전설의 능력 기준', '0.78', function(W, now){ return fmLgxMig(W, now); }]); }
+
+/* ───────── v0.79 승부 예측 — 묶음 예측(예측권) · 핸디캡 · 언더오버 · 첫 골 · 첫 도움 ─────────
+   지금까지: 다른 감독이 낀 경기의 승 · 무 · 패만, 한 경기씩. 배당은 「능력 높은 14명 평균」의 차로 정해서 감독 구단의 실제 힘(전술 · 사기 · 감각)이 빠져 있었다
+            → 실제 리그에서 한 감독이 25번 중 24번 적중(늘 감독 구단 승에 걸면 이득).
+   이제:   ① 배당 모델 — 두 팀의 경기 전력(공격 · 수비 · 중원 · 골키퍼)으로 기대 득점을 구하고(엔진 2만 경기로 맞춤), 득점 분포에서 모든 시장의 확률을 한꺼번에 낸다.
+              감독 구단은 0.78의 club.pw(자기 기기 · 서버가 올리는 경기 전력)에 공격 · 수비 · 중원 · 골키퍼를 더해 쓴다(비공개 전술은 읽지 않는다) + 이번 시즌 최근 경기의 실제 득실로 보정.
+           ② 시장 — W 승무패 · H 핸디캡 승무패(홈 팀에 ±n골) · U 언더오버(x.5) · F 첫 골 팀(홈 · 원정 · 무득점) · S 첫 골 선수 · A 첫 도움 선수. 모두 정규 시간 90분 기준.
+           ③ 예측권 — 서로 다른 경기의 예측을 1~FM_TT.LEG개 묶는다. 배당은 곱하고(최대 FMR.tt_mx배), 모두 맞아야 받는다. 무효가 된 경기는 1배로 친다.
+           ④ 대상 — 내 경기를 뺀, 감독 구단 또는 실존 AI 구단이 낀 경기(가상 구단끼리는 득점자 기록이 없어 뺀다). FMR.tt_ai=0 이면 다른 감독이 낀 경기만.
+           ⑤ 코치가 치르는 경기의 난수 씨앗에 치르는 시각을 넣는다 — 전에는 씨앗이 정해져 있어 AI 경기 결과를 미리 계산해 볼 수 있었다(감독이 직접 치르는 경기는 원래 시각이 들어간다).
+   club.tt[id]={t, sn, st: 참가비, od: 묶음 배당, L:[{f: 경기, m: 시장, p: 고른 것, l: 기준(핸디캡 · 언더오버), od, h, a, k}]} · 장부 tts|시즌|id(참가비) · tt|시즌|id(당첨금)
+   club.ttL=[최근 결과 FM_TT.KEEP개] · 시즌 통계는 예전 그대로 club.pdS(적중 · 손익 — 예측 순위가 읽는다). 예전에 찍어 둔 한 경기 예측(club.pd)은 예전 방식 그대로 정산한다 */
+var FM_TT={LEG:6, OPEN:12, MG:.10, MGP:.22, OMIN:1.01, OLEG:60, KEEP:8, RND:2, LIST:28, PN:6, HU:{att:1.07, def:1.02, ctrl:1.06, gk:1}, FK:8, FKD:4, FP:{a:.8, d:1.3}, RL:.88, FN:12, SK:[36, 12], GMAX:12};
+/* 기대 득점 = 엔진의 식을 그대로 따른 값(공 가진 횟수 × 기회가 될 확률 × 기회당 득점 확률 — fmTtLamS)을 모의 경기로 한 번 더 맞춘 것: ln λ = FM_TT_B[0] + FM_TT_B[1]·ln λs. tools/tt/fit.js */
+var FM_TT_B=[.018, .778];
+var FM_TT_TY={through:[.2448, 2], cross:[.105, 2], dribble:[.13, 2], long:[.042, 2], counter:[.19, 2], corner:[.065, 2], fk:[.058, 2], pen:[.76, .35]}, FM_TT_TW=[1, 1, 1, 1, 1, 1.5, 1, 1];      /* 유형별 기본 득점률 · 질 지수 / 유형 빈도 보정(세컨드 볼 코너 등) */
+var FM_TT_MK={W:'승무패', H:'핸디캡', U:'언더오버', F:'첫 골 팀', S:'첫 골', A:'첫 도움'}, FM_TT_PK={H:'홈 승', D:'무승부', A:'원정 승', O:'오버', U:'언더', N:'무득점'};
+if(typeof FM_RW_G!=='undefined' && typeof FM_RW_D!=='undefined' && !FM_RW_D.tt_mx){ FM_RW_U['배당']=[2,1000,1]; FM_RW_U['켬']=[0,1,1];
+  FM_RW_G.push(['tt','승부 예측','예측권을 살 때',[
+    ['tt_mx','묶음 최대 배당','배당',100,'예측을 여러 개 묶어도 배당은 이 값까지. 참가비 최대(관리 › 승부 예측 참가비) × 이 값 = 예측권 한 장의 최대 당첨금'],
+    ['tt_ai','AI 구단 경기도 대상','켬',1,'1: 실존 AI 구단이 낀 경기도 예측 대상(내 경기는 언제나 제외). 0: 다른 감독이 낀 경기만']]]);
+  FM_RW_G[FM_RW_G.length-1][3].forEach(function(it){ FM_RW_D[it[0]]={k:it[0], g:'tt', n:it[1], u:it[2], def:it[3], note:it[4]||''}; if(typeof FMR!=='undefined') FMR[it[0]]=it[3]; }); }
+
+/* ══ 1. 두 팀의 힘 ══ */
+/* 계산해 둔 값(선발 · 전력 · 보정 · 선수 몫): 리그 · 시즌 · 10분 단위로 한 벌. 리그 자료를 새로 읽어도(W 가 바뀌어도) 그대로 쓴다 — 선발을 다시 짜는 데 구단마다 몇 ms 가 든다 */
+var FM_TT_C=null;
+function fmTtKey(W, now){ return W.world.seed+'|'+(W.world.sn||1)+'|'+Math.floor((+now||0)/600000); }
+function fmTtC(W, now){ var k=fmTtKey(W, now), C=FM_TT_C; if(!C || C.k!==k) C=FM_TT_C={k:k, S:{}, R:{}, F:{}, M:{}, Q:{}}; return C; }
+/* 공개 정보로 만든 선발 · 전술. AI · 가상 구단은 코치가 실제로 낼 선발, 감독 구단은 선수단으로 추정(비공개인 전술 · 선발은 쓰지 않는다 — 누가 보아도 같은 배당) */
+function fmTtSide(W, cid, now){ var C=fmTtC(W, now); if(C.S[cid]!==undefined) return C.S[cid]; var c=W.clubs[cid], S=null;
+  try{ if(!c) S=null; else if(c.ai || c.virt) S=fmSideOf(W, cid, now, {auto:1, fresh:1}); else { var pls=fmSquad(W, cid, now); pls.forEach(function(p){ p.cond=100; p.inj=0; p.sus=0; }); var c0={id:cid, nm:c.nm, col:c.col, ai:true}, t=fmAiTac(W, c0, pls, null, now, false); S=fmSide({cid:cid, name:c.nm, col:c.col, tac:t, players:pls, xi:[], bn:[], auto:true, autoPick:true}); S.famT=.8; } if(S) fmRate(S); }catch(e){ S=null; }
+  return (C.S[cid]=S); }
+/* 경기 전력 네 갈래 {att, def, ctrl, gk, src} — 감독 구단은 club.pw(자기 기기 · 서버가 올린 값), 없으면 공개 추정 × 감독 보정 */
+function fmTtR(W, cid, now){ var C=fmTtC(W, now); if(C.R[cid]) return C.R[cid]; var c=W.clubs[cid], S=fmTtSide(W, cid, now), R=S&&S.R, o=null;
+  if(c && !c.ai && !c.virt){ var p=c.pw; if(p && +p.a>0 && +p.d>0 && +p.c>0 && +p.g>0) o={att:+p.a, def:+p.d, ctrl:+p.c, gk:+p.g, src:'pw'}; else if(R) o={att:R.att*FM_TT.HU.att, def:R.def*FM_TT.HU.def, ctrl:R.ctrl*FM_TT.HU.ctrl, gk:R.gk*FM_TT.HU.gk, src:'pub'}; }
+  else if(R) o={att:R.att, def:R.def, ctrl:R.ctrl, gk:R.gk, src:'ai'};
+  return (C.R[cid]=o); }
+/* 엔진 그대로: 90분 동안 공을 가지는 횟수 × 내 차례일 확률(중원^pe) × 기회가 될 확률((공격/수비)^ce) × 기회당 득점 확률 q. hv: 1 홈 · 0 원정 · .5 중립 */
+function fmTtLamS(A, D, RA, RD, hv, q){ var ta=A.tac||{}, td=D.tac||{}, gkF=function(S, O){ var st=S.tac||{}, ot=O.tac||{}; return st.gk===0?(ot.press===2?0.97:1.03):(st.gk===2?0.985:1); }, tp=function(t){ return t.tempo==null?1:+t.tempo; };
+  var poss=90*(1+(FM_K.pos-1)+(tp(ta)+tp(td)-2)*.07), cA=Math.pow(RA.ctrl*gkF(A, D)*(hv===1?1.045:1), FM_K.pe), cD=Math.pow(RD.ctrl*gkF(D, A)*(hv===0?1.045:1), FM_K.pe);
+  var pc=FM_K.ch*(hv===1?FM_K.home:(hv===0?FM_K.away:1))*Math.pow((RA.att/5.9)/(RD.def/6.5), FM_K.ce)*(FM_E2?fmE2Pc(FM_E2, A, D, 0):1)*(ta.final===0?0.93:(ta.final===2?1.07:1));
+  return poss*cA/(cA+cD)*fmClamp(pc, .05, .5)*q; }
+/* at 이 df 를 상대로 넣을 기대 득점(보정 전) */
+function fmTtLam0(W, at, df, now, hv){ var A=fmTtSide(W, at, now), D=fmTtSide(W, df, now), RA=fmTtR(W, at, now), RD=fmTtR(W, df, now); if(!A || !D || !RA || !RD) return 0; var C=fmTtC(W, now), k=at+'>'+df, sh=C.Q[k]; if(!sh){ try{ sh=fmTtShare(A, D, RD); }catch(e){ sh={g:{}, a:{}, rho:.6, q:.1}; } C.Q[k]=sh; }
+  var ls=fmTtLamS(A, D, RA, RD, hv, sh.q); return ls>0?Math.exp(FM_TT_B[0]+FM_TT_B[1]*Math.log(ls)):0; }
+/* 이번 시즌 최근 경기의 실제 득실 ÷ 모델 기대 → {a: 득점 보정, d: 실점 보정, n}. 감독 구단만 — 모델은 쉬고 나온 선발을 코치가 굴릴 때의 힘이라, 연전의 체력 · 로테이션 · 경기 중 지시가 든 실제 경기와 다르다.
+   실제 리그의 두 감독은 시즌 내내 모델보다 득점 0.72 ~ 0.79배 · 실점 1.3 ~ 1.7배였다 → 경기가 적을 때는 FM_TT.FP(득점 0.8 · 실점 1.3) 쪽으로 당긴다 */
+function fmTtForm(W, cid, now){ var C=fmTtC(W, now); if(C.F[cid]) return C.F[cid]; var c=W.clubs[cid], out={a:1, d:1, n:0}; if(!c || c.ai || c.virt) return (C.F[cid]=out);
+  var r=(W.res&&W.res.r)||{}, L=[], me=fmTtR(W, cid, now); if(!me) return (C.F[cid]=out);
+  Object.keys(r).forEach(function(fid){ var x=r[fid]; if(!x || fid==='live' || (x.h!==cid && x.a!==cid) || !(+x.at>0)) return; L.push(x); }); L.sort(function(a,b){ return b.at-a.at; }); L=L.slice(0, FM_TT.FN);
+  var gf=0, ga=0, ef=0, ea=0; L.forEach(function(x){ var hm=x.h===cid, o=hm?x.a:x.h, f=fmTtLam0(W, cid, o, now, hm?1:0), g=fmTtLam0(W, o, cid, now, hm?0:1); if(!(f>0) || !(g>0)) return; var s=fmTt90(x); gf+=hm?s[0]:s[1]; ga+=hm?s[1]:s[0]; ef+=f; ea+=g; out.n++; });
+  out.a=fmClamp((gf+FM_TT.FK*FM_TT.FP.a)/(ef+FM_TT.FK), .5, 1.5); out.d=fmClamp((ga+FM_TT.FKD*FM_TT.FP.d)/(ea+FM_TT.FKD), .5, 2.5); return (C.F[cid]=out); }
+/* 기대 득점 [홈, 원정] — 중립 경기는 홈 이점을 반씩 */
+function fmTtLam(W, h, a, now, neutral){ var lh=fmTtLam0(W, h, a, now, neutral?.5:1), la=fmTtLam0(W, a, h, now, neutral?.5:0); if(!(lh>0) || !(la>0)) return null; var fh=fmTtForm(W, h, now), fa=fmTtForm(W, a, now);
+  var hu=function(c){ var x=W.clubs[c]; return !!(x && !x.ai && !x.virt); }, rl=(hu(h)||hu(a))?1:FM_TT.RL;      /* AI 끼리: 실제 리그의 AI 경기 434개는 모델보다 골이 0.87배(연전의 체력) */
+  return [fmClamp(lh*fh.a*fa.d*rl, .05, 9), fmClamp(la*fa.a*fh.d*rl, .05, 9)]; }
+
+/* ══ 2. 득점 분포 → 시장별 확률 ══ */
+function fmTtPois(l){ var n=FM_TT.GMAX, a=[Math.exp(-l)], i, s=a[0]; for(i=1;i<=n;i++){ a[i]=a[i-1]*l/i; s+=a[i]; } a[n]+=Math.max(0, 1-s); return a; }
+function fmTtW(lh, la, line){ var ph=fmTtPois(lh), pa=fmTtPois(la), o={H:0, D:0, A:0}, i, j, d; line=+line||0; for(i=0;i<ph.length;i++) for(j=0;j<pa.length;j++){ d=i+line-j; o[d>0?'H':(d<0?'A':'D')]+=ph[i]*pa[j]; } return o; }
+function fmTtU(lh, la, line){ var p=fmTtPois(lh+la), u=0, i; for(i=0;i<p.length;i++) if(i<line) u+=p[i]; return {U:u, O:1-u}; }
+function fmTtF(lh, la){ var t=lh+la, n=Math.exp(-t); return {H:(1-n)*lh/t, A:(1-n)*la/t, N:n}; }
+/* 핸디캡 기준(홈 팀에 주는 골 — 음수면 홈이 안고 간다) 두 개: 균형에 가까운 정수, 그리고 하나 더 */
+function fmTtHLines(lh, la){ var d=lh-la, s=d>=0?-1:1, k=Math.max(1, Math.round(Math.abs(d))), a=s*k, b=Math.abs(d)>=.8?s*(k+1):-a; return a===b?[a]:[a, b]; }
+function fmTtULines(lh, la){ var t=lh+la, m=fmClamp(Math.round(t-.5)+.5, 1.5, 7.5), b=m+(t>m?1:-1); if(b<1.5) b=m+1; return [m, b].sort(function(x,y){ return x-y; }); }
+function fmTtOd(p, mg){ if(!(p>0)) return 0; return fmClamp(Math.floor((1-(mg==null?FM_TT.MG:mg))/p*100)/100, FM_TT.OMIN, FM_TT.OLEG); }
+
+/* ══ 3. 첫 골 · 첫 도움 — 엔진이 슛 · 도움 줄 선수를 고르는 식(fmChance)을 그대로 따른다 ══ */
+function fmTtShare(A, D, RD){ var ta=A.tac||{}, td=D.tac||{}, ws=fmChWs(A, D), on=A.on.filter(function(x){ return x && x.pos!=='GK'; }), G={}, AS={}, tot=0, ast=0, w0=0, R0=D.R||{}, gk=(RD&&+RD.gk>0)?+RD.gk:(R0.gk||12), dv=Math.max(4, gk*.55+(R0.dline||10)*.45), dvp=gk*.5+7, ck=ta.ck||'', cd=td.cd||'', tk=A.tk||{}, fin=ta.final===0?1.09:(ta.final===2?.95:1);
+  var shw=function(x){ return FM_SHW[x.wk||x.pos]*(1+((x.role&&x.role.sh||1)-1)*FM_ROLE_S); }, asw=function(x){ return 1+((x.role&&x.role.as||1)-1)*FM_ROLE_S; }, sdw=function(x){ return (ta.focus===0 && (x.pos==='LW'||x.pos==='LB'))||(ta.focus===2 && (x.pos==='RW'||x.pos==='RB'))?1.7:1; }, by=function(id){ for(var i=0;i<on.length;i++) if(on[i].id===id) return on[i]; return null; };
+  FM_CH_TYPES.forEach(function(ty, ti){ var w=ws[ti], K=FM_TT_TY[ty], set=(ty==='corner'||ty==='fk'||ty==='pen'), sw, aw=null, pa=1, fix=null, fa=null; if(!(w>0)) return; w0+=w; w*=FM_TT_TW[ti]; if(ty==='through' && td.line>=1) w*=1-(.11+(td.line===2?.07:0));      /* 오프사이드로 끝나는 침투 */
+    if(ty==='pen'||ty==='fk'){ fix=by(ty==='pen'?tk.pk:tk.fk); sw=function(x){ return Math.pow(ty==='pen'?fmAv(x.p.a,'fin','cmp','set'):fmAv(x.p.a,'set','set','lon'),6); }; pa=0; }
+    else if(ty==='corner'){ sw=function(x){ return Math.pow(ck==='near'?fmAv(x.p.a,'hea','otb','acc'):fmAv(x.p.a,'hea','jum','str'),3)*(x.pos==='CB'?(ck==='near'?1:1.4):(x.pos==='ST'?1.3:(ck==='near'?.8:.6))); }; aw=function(x){ return Math.pow(fmAv(x.p.a,'set','cro'),5); }; fa=by(tk.ck); }
+    else if(ty==='cross'){ sw=function(x){ return shw(x)*(x.pos==='LW'||x.pos==='RW'?.4:1)*Math.pow(fmAv(x.p.a,'hea','jum','otb'),2); }; aw=function(x){ return ({LW:4,RW:4,LB:3,RB:3,AM:1,CM:1}[x.pos]||.2)*Math.pow(x.p.a[4],2)*asw(x)*sdw(x); }; }
+    else { sw=function(x){ return shw(x)*(ty==='dribble'?sdw(x):1)*Math.pow(ty==='long'?fmAv(x.p.a,'lon','tec')*(x.pos==='ST'?.6:1.3):(ty==='dribble'?fmAv(x.p.a,'dri','tec','acc'):x.thr),2); }; aw=function(x){ return (FM_WA[x.wk||x.pos]*x.cre*x.cre+.5)*asw(x); }; if(ty==='dribble') pa=.4; }
+    var SW=on.map(function(x){ return fix?(x===fix?1:0):Math.max(0, sw(x)||0); }), ssum=SW.reduce(function(s,v){ return s+v; },0); if(!(ssum>0)) return;
+    var AW=aw?on.map(function(x){ return Math.max(0, aw(x)||0); }):null, asum=AW?AW.reduce(function(s,v){ return s+v; },0):0, e2=FM_E2?fmE2Q(FM_E2, A, D, ty):1, cm=(ty==='corner' && (ck||cd))?fmCkMul(ck, cd):1;
+    on.forEach(function(x, i){ if(!SW[i]) return; var a=x.p.a, f=x.f||1, S= ty==='through'?f*(a[0]*.6+a[13]*.4):ty==='cross'?f*(a[2]*.5+a[25]*.3+a[0]*.2):ty==='dribble'?f*(a[0]*.5+a[5]*.3+a[13]*.2):ty==='long'?f*(a[1]*.7+a[7]*.3):ty==='counter'?f*(a[0]*.5+a[21]*.3+a[13]*.2):ty==='corner'?(ck==='near'?f*(a[2]*.4+a[14]*.3+a[22]*.3):f*(a[2]*.5+a[25]*.3+a[24]*.2)):ty==='fk'?f*(a[10]*.8+a[1]*.2):f*(a[0]*.5+a[13]*.3+a[10]*.2);
+      var q=fmClamp(K[0]*FM_K.xg*(set?1:fin)*Math.pow(S/(ty==='pen'?dvp:dv), ty==='pen'?K[1]:FM_K.qe)*e2*cm, .01, .93), g=w*(SW[i]/ssum)*q; if(!(g>0)) return; G[x.id]=(G[x.id]||0)+g; tot+=g; if(!AW || !pa) return;
+      if(fa && fa!==x){ AS[fa.id]=(AS[fa.id]||0)+g*pa; ast+=g*pa; return; } var rest=asum-AW[i]; if(!(rest>0)) return; on.forEach(function(y, j){ if(j===i || !AW[j]) return; var v=g*pa*AW[j]/rest; AS[y.id]=(AS[y.id]||0)+v; }); ast+=g*pa; }); });
+  var k, q0=w0>0?tot/w0:.1; if(tot>0){ for(k in G) G[k]/=tot; } if(ast>0){ for(k in AS) AS[k]/=ast; } return {g:G, a:AS, rho:tot>0?ast/tot:.6, q:q0}; }
+/* 구단의 선수별 몫 {g:{선수: 팀 득점 중 몫}, a:{…}, rho: 도움이 붙는 골의 비율} — 엔진 식 + 이번 시즌 실제 기록(선발이 비공개인 감독 구단은 기록 쪽을 더 믿는다) */
+function fmTtShares(W, cid, op, now){ var C=fmTtC(W, now), key=cid+'>'+op; if(C.M[key]) return C.M[key]; var c=W.clubs[cid], sh={g:{}, a:{}, rho:.6}; if(fmTtLam0(W, cid, op, now, .5)>0 && C.Q[key]) sh=C.Q[key];
+  var K=FM_TT.SK[(c && !c.ai && !c.virt)?1:0], pl=(c&&c.pl)||{}, tg=0, ta=0, ids={}, id; for(id in pl){ var st=pl[id]&&pl[id].st; if(pl[id] && !pl[id].lo && st){ tg+=+st.g||0; ta+=+st.as||0; ids[id]=1; } } for(id in sh.g) ids[id]=1; for(id in sh.a) ids[id]=1;
+  var o={g:{}, a:{}, rho:sh.rho}; for(id in ids){ var s=(pl[id]&&pl[id].st)||{}; var g=((sh.g[id]||0)*K+(+s.g||0))/(K+tg), a=((sh.a[id]||0)*K+(+s.as||0))/(K+ta); if(g>0) o.g[id]=g; if(a>0) o.a[id]=a; } return (C.M[key]=o); }
+
+/* ══ 4. 경기 목록 · 시장 ══ */
+/* 정규 시간(90분) 점수 — 연장전 골은 뺀다 */
+function fmTt90(r){ if(!r) return [0,0]; if(!r.et || !Array.isArray(r.sc)) return [+r.hg||0, +r.ag||0]; var s=[0,0]; r.sc.forEach(function(e){ if(e && +e[0]<=90) s[e[1]?1:0]++; }); return s; }
+function fmTtLive(W, fid, now){ var lv=(W.res&&W.res.live||{})[fid]; return !!(lv && now-(lv.at||0)<3*3600000); }
+/* 예측할 수 있는 경기 [{fid, k, h, a, lab, r, hu, live, neutral}] — 내 경기 제외 · 가상 구단끼리 제외 */
+function fmTtList(W, me, now){ var out=[], seen={}, ai=!(typeof FMR!=='undefined' && +FMR.tt_ai===0), hum=function(c){ return c!==me && W.clubs[c] && !W.clubs[c].ai && !W.clubs[c].virt && fmHuman(W, c); }, real=function(c){ return W.clubs[c] && !W.clubs[c].virt && !(typeof fmIsV==='function' && fmIsV(c)); };
+  var add=function(f, k, lab, neutral){ if(!f || seen[f.fid] || f.h===me || f.a===me || !W.clubs[f.h] || !W.clubs[f.a] || fmResAny(W, f.fid)) return; var hu=hum(f.h)||hum(f.a); if(!hu && !(ai && (real(f.h)||real(f.a)))) return; seen[f.fid]=1; out.push({fid:f.fid, k:k, h:f.h, a:f.a, lab:lab, r:f.r==null?99:f.r, hu:hu?1:0, live:fmTtLive(W, f.fid, now), neutral:!!neutral}); };
+  var fx=fmFixtures(W), maxR=-1, cnt={}, multi=typeof fmMulti==='function' && fmMulti(W); fx.forEach(function(f){ if(fmRes(W, f.fid) && (fmHuman(W,f.h)||fmHuman(W,f.a)) && f.r>maxR) maxR=f.r; });
+  fx.forEach(function(f){ if(fmRes(W, f.fid)) return; var hh=hum(f.h)?f.h:(hum(f.a)?f.a:''); if(hh){ cnt[hh]=(cnt[hh]||0)+1; if(cnt[hh]>2) return; } else if(f.r>maxR+FM_TT.RND) return; add(f, 'L', (multi && typeof fmLgNm==='function'?fmLgNm(W, fmLi(W, f.h))+' ':(f.x?'리그 추가 경기':'리그 '))+(f.x?'':(f.r+1)+'R')); });
+  fmCup(W).forEach(function(rd){ rd.forEach(function(t){ if(t.bye || t.res || !t.h || !t.a) return; add(t, 'C', '컵'); }); });
+  if(fmCLOn(W)){ var CL=fmCL(W), ce={}; CL.all.forEach(function(f){ if(f.res || !f.ready || !f.h || !f.a) return; var hh=hum(f.h)?f.h:(hum(f.a)?f.a:'_'); ce[hh]=(ce[hh]||0)+1; if(ce[hh]>(hh==='_'?6:2)) return; add(f, 'E', '챔스 '+(typeof fmCLName==='function'?fmCLName(f):''), f.st==='F'); }); }
+  out.sort(function(a,b){ return (b.hu-a.hu) || (a.r-b.r) || (a.fid<b.fid?-1:1); }); return out.slice(0, FM_TT.LIST); }
+/* 한 경기의 시장 {lam, W:{H,D,A}, H:[{l, H, D, A}], U:[{l, O, U}], F:{H,A,N}, S:[{id, n, s, p, od}], A:[…]} — 값은 {p: 확률, od: 배당}. full 이 아니면 승무패만(목록용) */
+function fmTtMk(W, f, now, full){ var L=fmTtLam(W, f.h, f.a, now, f.neutral); if(!L) return null; var lh=L[0], la=L[1], mk=function(P, mg){ var o={}, k; for(k in P) o[k]={p:P[k], od:fmTtOd(P[k], mg)}; return o; }, M={lam:L, W:mk(fmTtW(lh, la, 0))}; if(!full) return M;
+  M.H=fmTtHLines(lh, la).map(function(l){ var o=mk(fmTtW(lh, la, l)); o.l=l; return o; }); M.U=fmTtULines(lh, la).map(function(l){ var o=mk(fmTtU(lh, la, l)); o.l=l; return o; }); M.F=mk(fmTtF(lh, la));
+  var F=fmTtF(lh, la), sh=[fmTtShares(W, f.h, f.a, now), fmTtShares(W, f.a, f.h, now)], rl=[sh[0].rho*lh, sh[1].rho*la], rt=rl[0]+rl[1], fa=rt>0?[(1-Math.exp(-rt))*rl[0]/rt, (1-Math.exp(-rt))*rl[1]/rt]:[0,0];
+  var pl=function(key, tp){ var out=[]; [0,1].forEach(function(si){ var m=sh[si][key], L2=[], id; for(id in m){ var b=fmBase(id); if(b) L2.push({id:id, n:b.n, s:si, p:m[id]*tp[si]}); } L2.sort(function(x,y){ return y.p-x.p; }); L2.slice(0, FM_TT.PN).forEach(function(x){ x.od=fmTtOd(x.p, FM_TT.MGP); if(x.p>=.004) out.push(x); }); }); return out; };
+  M.S=pl('g', [F.H, F.A]); M.A=pl('a', fa); return M; }
+/* 고른 것 하나의 지금 확률 · 배당 → {p, od} 또는 null */
+function fmTtPrice(W, f, m, p, l, now){ var M=fmTtMk(W, f, now, m!=='W'); if(!M) return null; var x=null, i;
+  if(m==='W' || m==='F') x=M[m][p]; else if(m==='H' || m==='U'){ for(i=0;i<M[m].length;i++) if(M[m][i].l===+l) x=M[m][i][p]; } else if(m==='S' || m==='A'){ for(i=0;i<M[m].length;i++) if(M[m][i].id===p) x=M[m][i]; }
+  return (x && x.od>0)?{p:x.p, od:x.od}:null; }
+function fmTtMax(){ return (typeof FMR!=='undefined' && +FMR.tt_mx>=2)?+FMR.tt_mx:100; }
+function fmTtComb(ods){ var o=1; ods.forEach(function(v){ o*=v; }); return Math.min(fmTtMax(), Math.floor(o*100)/100); }
+/* 고른 것을 글로: 「핸디캡 홈 −2 · 홈 승」 */
+function fmTtLegTx(x){ var sg=function(v){ return (v>0?'+':'−')+Math.abs(v); }; if(x.m==='S' || x.m==='A'){ var b=fmBase(x.p); return FM_TT_MK[x.m]+' · '+(b?b.n:'?'); } return FM_TT_MK[x.m]+(x.m==='H'?' 홈 '+sg(+x.l):(x.m==='U'?' '+x.l:''))+' · '+(x.m==='F'?({H:'홈', A:'원정', N:'무득점'})[x.p]:FM_TT_PK[x.p]); }
+
+/* ══ 5. 사기 · 무르기 ══ */
+/* legs=[{f, m, p, l}] · amt(억) — 서로 다른 경기 1~FM_TT.LEG개. 배당은 사는 순간 값으로 고정 */
+function fmTtBuy(W, me, legs, amt, now){ var c=W.clubs[me]; if(!c || c.ai) return {err:'감독만 할 수 있습니다'}; legs=(legs||[]).filter(Boolean); if(!legs.length) return {err:'예측을 하나 이상 고르세요'}; if(legs.length>FM_TT.LEG) return {err:'한 장에 '+FM_TT.LEG+'경기까지 묶을 수 있습니다'};
+  var tt=c.tt||{}, open=Object.keys(tt).filter(function(k){ return tt[k]; }).length; if(open>=FM_TT.OPEN) return {err:'결과를 기다리는 예측권이 '+FM_TT.OPEN+'장입니다 — 결과가 나온 뒤에 사세요'};
+  var list=fmTtList(W, me, now), by={}, seen={}, L=[], ods=[], i; list.forEach(function(f){ by[f.fid]=f; });
+  for(i=0;i<legs.length;i++){ var g=legs[i], f=by[g.f]; if(!f) return {err:'지금은 예측할 수 없는 경기가 들어 있습니다'}; if(f.live) return {err:'이미 시작된 경기가 들어 있습니다'}; if(seen[g.f]) return {err:'한 경기에서는 하나만 고를 수 있습니다'}; seen[g.f]=1; if(!FM_TT_MK[g.m]) return {err:'고를 수 없는 예측입니다'};
+    var pr=fmTtPrice(W, f, g.m, g.p, g.l, now); if(!pr) return {err:'고를 수 없는 예측입니다 — 화면을 새로 고친 뒤 다시 골라 주세요'}; var x={f:g.f, m:g.m, p:g.p, od:pr.od, h:f.h, a:f.a, k:f.k}; if(g.m==='H' || g.m==='U') x.l=+g.l; L.push(x); ods.push(pr.od); }
+  var lim=fmPdLim(W); amt=amt==null?lim.max:fmWonR(amt); if(!(amt>=lim.min-1e-12) || amt>lim.max+1e-12) return {err:'참가비는 '+fmWon(lim.min)+' ~ '+fmWon(lim.max)+'입니다'}; if(fmBudget(c)-fmCommitted(W, me)<amt) return {err:'예산이 부족합니다'};
+  var od=fmTtComb(ods), id='t'+Math.floor(now).toString(36), n=0; while(tt[id+(n?'_'+n:'')]!==undefined) n++; id+=n?'_'+n:''; var q={tt:{}, led:{}}; q.tt[id]={t:now, sn:W.world.sn, st:amt, od:od, L:L}; q.led['tts|'+W.world.sn+'|'+id]=-amt;
+  return {patches:[{coll:'fm_club', id:me, patch:q}], id:id, od:od, st:amt, win:fmWonR(amt*od)}; }
+/* 무르기: 묶은 경기가 하나도 시작하지 않았을 때만 — 참가비를 그대로 돌려받는다 */
+function fmTtCancel(W, me, id, now){ var c=W.clubs[me], x=c&&c.tt&&c.tt[id]; if(!x) return {err:'없는 예측권입니다'}; for(var i=0;i<x.L.length;i++){ if(fmResAny(W, x.L[i].f)) return {err:'이미 끝난 경기가 들어 있습니다'}; if(fmTtLive(W, x.L[i].f, now)) return {err:'이미 시작된 경기가 들어 있습니다'}; }
+  var q={tt:{}, led:{}}; q.tt[id]=null; q.led['tts|'+x.sn+'|'+id]=null; return {patches:[{coll:'fm_club', id:me, patch:q}], back:x.st}; }
+
+/* ══ 6. 정산 ══ */
+/* 고른 것 하나의 결과: 'W' 적중 · 'L' 빗나감 · 'V' 무효 · null 아직. t0 = 예측권을 산 시각 */
+function fmTtLegRes(W, x, sn, t0){ var r=fmResAny(W, x.f); if(!r){ return sn!==W.world.sn?'V':null; } if(r.h!==x.h || r.a!==x.a) return 'V'; if(+t0>0 && +r.at>0 && r.at<t0) return 'V';      /* 결과가 먼저 나온 경기(산 시각보다 이른 결과)는 무효 */ var s=fmTt90(r), hg=s[0], ag=s[1], d, sc=Array.isArray(r.sc)?r.sc.filter(function(e){ return e && +e[0]<=90; }):null;
+  if(x.m==='W' || x.m==='H'){ d=hg+(x.m==='H'?+x.l:0)-ag; return (d>0?'H':(d<0?'A':'D'))===x.p?'W':'L'; }
+  if(x.m==='U') return ((hg+ag>+x.l)?'O':'U')===x.p?'W':'L';
+  if(!sc && hg+ag>0) return 'V';      /* 득점자 기록이 없는 경기(가상 구단끼리)는 첫 골 · 첫 도움을 가릴 수 없다 */
+  if(x.m==='F') return (hg+ag===0?'N':(sc[0][1]?'A':'H'))===x.p?'W':'L';
+  if(x.m==='S') return (sc && sc.length && sc[0][2]===x.p)?'W':'L';
+  if(x.m==='A'){ var as=''; (sc||[]).some(function(e){ if(e[3]){ as=e[3]; return true; } return false; }); return as===x.p?'W':'L'; }
+  return 'V'; }
+function fmTtSettle(W, now){ var out=[], sn=W.world.sn; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || !c.tt) return; var q={tt:{}, led:{}, inbox:{}}, S=(c.pdS && c.pdS.sn===sn)?{sn:sn, n:c.pdS.n||0, hit:c.pdS.hit||0, earn:c.pdS.earn||0}:{sn:sn, n:0, hit:0, earn:0}, L=(c.ttL||[]).slice(), any=false, xp=0;
+    Object.keys(c.tt).sort().forEach(function(id){ var x=c.tt[id]; if(!x || !Array.isArray(x.L)) return; var st=x.L.map(function(g){ return fmTtLegRes(W, g, x.sn, x.t); }), lost=st.indexOf('L')>=0; if(!lost && st.indexOf(null)>=0) return; any=true; q.tt[id]=null;
+      var od=1, nv=0; x.L.forEach(function(g, i){ if(st[i]==='W') od*=g.od; else if(st[i]==='V') nv++; }); od=Math.min(fmTtMax(), Math.floor(od*100)/100); var allV=nv===x.L.length, amt=+x.st||0, pay=lost?0:(allV?amt:fmWonR(amt*od)), net=fmWonR(pay-amt), k=(x.sn||sn);
+      if(allV){ q.led['tts|'+k+'|'+id]=null; q.inbox['mtt'+id]={t:now, k:'league', x:'승부 예측 — 묶은 경기가 모두 무효가 되어 참가비 '+fmWon(amt)+'을 돌려받았습니다'}; return; }
+      if(k===sn){ S.n++; S.earn=fmWonR(S.earn+net); if(!lost) S.hit++; } if(!lost){ q.led['tt|'+k+'|'+id]=pay; xp+=FM_PD_XP; }
+      L.unshift({id:id, t:now, st:amt, od:od, pay:pay, ok:lost?0:1, L:x.L.map(function(g, i){ return {f:g.f, m:g.m, p:g.p, l:g.l, od:g.od, h:g.h, a:g.a, r:st[i]||''}; })});
+      q.inbox['mtt'+id]={t:now, k:'league', x:'승부 예측 '+(lost?'빗나감 — ':'적중! ')+x.L.length+'경기 '+(x.L.length>1?'묶음':'예측')+(lost?' · 참가비 '+fmWon(amt)+'을 잃었습니다':' · '+fmWon(pay)+'을 받았습니다 (참가비 '+fmWon(amt)+' × 배당 '+od+'배)')}; });
+    if(!any) return; if(!Object.keys(q.led).length) delete q.led; if(!Object.keys(q.inbox).length) delete q.inbox; q.pdS=S; q.ttL=L.slice(0, FM_TT.KEEP); if(xp) q.xp=(+c.xp||0)+xp; out.push({coll:'fm_club', id:cid, patch:q}); });
+  return out; }
+/* 예전 정산(한 경기 예측)에 이어서 — 같은 구단 문서를 두 번 고치지 않게 한 묶음으로 합친다 */
+(function(){ var _s=fmPdSettle; fmPdSettle=function(W, now){ var A=_s(W, now), by={}; A.forEach(function(p){ if(p.coll==='fm_club') by[p.id]=p; }); var W2=W;
+    if(A.length){ W2=Object.assign({}, W); W2.clubs=Object.assign({}, W.clubs); A.forEach(function(p){ if(p.coll==='fm_club' && W.clubs[p.id]) W2.clubs[p.id]=fmMerge(JSON.parse(JSON.stringify(W.clubs[p.id])), JSON.parse(JSON.stringify(p.patch))); }); }
+    fmTtSettle(W2, now).forEach(function(p){ var o=by[p.id]; if(!o){ A.push(p); return; } ['tt','led','inbox'].forEach(function(k){ if(p.patch[k]) o.patch[k]=Object.assign({}, o.patch[k]||{}, p.patch[k]); }); o.patch.pdS=p.patch.pdS; o.patch.ttL=p.patch.ttL; if(p.patch.xp!=null) o.patch.xp=p.patch.xp; }); return A; }; })();
 
 /* ───────── 난이도 (v0.46): AI 구단 시즌 보강 ─────────
    실제 리그 점검(시즌 5): 감독 구단 주전 14명 평균 능력 91~95, AI 구단 84~87 → 1위 감독 구단이 AI 구단에게 93% 승리(38경기 36승).
