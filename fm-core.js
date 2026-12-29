@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.80.0";
+var FM_VER="0.81.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -3406,6 +3406,12 @@ function fmEnP0(g){ return g<FM_EN_MAX?FM_EN_P[g]:(FM_EN_X.P[g-FM_EN_MAX]||FM_EN
 function fmEnFeeR(g){ return g<FM_EN_MAX?FM_EN_FEE[g]:Math.min(FM_EN_X.FEEMAX, Math.round((FM_EN_X.FEE+FM_EN_X.FEES*(g-FM_EN_MAX))*100)/100); }
 function fmEnCaN(g){ return g<FM_EN_CA.length?FM_EN_CA[g]:g; }
 function fmEnDn(g){ return g>=FM_EN_MAX?g:Math.max(0, g-1); }      /* 실패하면 가는 단계 — 한계 돌파(+8 부터의 도전)는 내려가지 않는다. 내려가게 두면 +10 을 넘기가 사실상 불가능했다(능력 92 선수 +10 → +11 에 평균 213번) */
+/* v0.81 행운: 시도마다 FMR.en_lk %(기본 FM_EN_LK) 로 「행운」이 붙는다 — 성공이면 두 단계(갈 수 있는 끝을 넘지 않을 때), 실패면 단계 유지. 성공 · 실패와는 따로 굴린다(리그 · 구단 · 선수 · 시도 번호로 정해져 다시 열어도 같다).
+   AI 구단의 강화에는 없다 */
+var FM_EN_LK=5;
+function fmEnLkP(){ var v=typeof FMR!=='undefined'?+FMR.en_lk:FM_EN_LK; return v>=0?Math.min(50, v):FM_EN_LK; }
+function fmEnLucky(W, me, pid, n){ var p=fmEnLkP(); return p>0 && fmRng('enl|'+W.world.seed+'|'+me+'|'+pid+'|'+n)()*100<p; }
+function fmEnCap(){ return fmEnOn()?FM_EN_TOP:FM_EN_MAX; }      /* 지금 갈 수 있는 가장 높은 단계 */
 function fmEnCls(g){ return 'e'+Math.min(g, FM_EN_MAX)+(g>FM_EN_MAX?' ex':''); }
 var FM_EN_MAX=8, FM_EN_CA=[0,1,2,3,4,5,6,7,8], FM_EN_CA0=[0,0.5,1,1.5,2.2,3,6,7,8], FM_EN_P=[90,80,70,60,50,45,40,35], FM_EN_FEE=[0.02,0.03,0.04,0.06,0.08,0.10,0.12,0.15], FM_EN_PITY=5, FM_EN_PITY_MAX=25, FM_EN_AI=3;
 var FM_EN_MATS=5, FM_EN_MW=[0.6,0.45,0.35,0.25], FM_EN_MB_MAX=45, FM_EN_MB_MIN=2;
@@ -3452,7 +3458,7 @@ function fmEnMats(mat){ if(mat==='es') return 'es'; var L=Array.isArray(mat)?mat
 function fmEnInfo(W, me, pid, mat, now){ var c=W.clubs[me], d=c&&c.pl&&c.pl[pid]; if(!d || !fmPlOk(d)) return null; d=fmEnD(d); var p=fmPlayer(pid, d, now, W.world.sn), g=fmEnOf(d); if(g>=FM_EN_TOP || (g>=FM_EN_MAX && !fmEnOn())) return {p:p, g:g, max:1};
   var ms=fmEnMats(mat), mps=ms==='es'?[]:ms.filter(function(x){ return c.pl[x] && fmPlOk(c.pl[x]); }).slice(0, FM_EN_MATS).map(function(x){ return fmPlayer(x, c.pl[x], now, W.world.sn); }), mp=mps.length?mps:null, a2=fmEnAttrs(d.a, g), ca2=fmCA(Object.assign({}, p, {a:a2})), loss=0, ca3=p.ca;
   var dn=fmEnDn(g); if(dn<g){ ca3=fmCA(Object.assign({}, p, {a:fmEnDown(d.a, g)})); loss=Math.round((p.ca-ca3)*10)/10; }      /* 실패하면 — v0.80 +8 부터의 도전은 내려가지 않는다 */
-  var pt=fmEnParts(p, g, mp); return {p:p, g:g, fee:fmEnFee(p,g), ch:pt.ch, pt:pt, mb:Math.round(fmEnMatB(p, mp)*10)/10, gain:Math.round((ca2-p.ca)*10)/10, ca2:ca2, mat:mp, mats:mps, down:dn, loss:loss, ca3:ca3, x:g>=FM_EN_MAX}; }
+  var pt=fmEnParts(p, g, mp); return {p:p, g:g, fee:fmEnFee(p,g), ch:pt.ch, pt:pt, mb:Math.round(fmEnMatB(p, mp)*10)/10, gain:Math.round((ca2-p.ca)*10)/10, ca2:ca2, mat:mp, mats:mps, down:dn, loss:loss, ca3:ca3, x:g>=FM_EN_MAX, lk:fmEnLkP(), lk2:g+2<=fmEnCap(), lkKeep:dn<g}; }      /* lk: 행운 확률(%) · lk2: 행운 성공이면 두 단계가 되는가 · lkKeep: 행운 실패가 단계를 지켜 주는가 */
 function fmEnhance(W, me, pid, mat, now){ var c=W.clubs[me]; if(!c || c.ai) return {err:'구단이 없습니다'}; var d=c.pl&&c.pl[pid]; if(!d || !fmPlOk(d)) return {err:'내 선수가 아닙니다'}; if(d.fl) return {err:'해외 임대 중인 선수는 강화할 수 없습니다'}; if(d.loan) return {err:'임대해 온 선수는 강화할 수 없습니다'};
   var old=Array.isArray(d.enS) && d.enS.length, fx=fmEnFix(d); if(fx) d=Object.assign({}, d, {a:fx, ev:2});
   var p=fmPlayer(pid, d, now, W.world.sn), g=fmEnOf(d); if(g>=FM_EN_TOP || (g>=FM_EN_MAX && !fmEnOn())) return {err:'이미 최고 단계(+'+g+')입니다'}; var fee=fmEnFee(p,g); if(fmBudget(c)-fmCommitted(W,me)<fee) return {err:'예산이 부족합니다 ('+fmMoney(fee)+' 필요)'};
@@ -3468,11 +3474,12 @@ function fmEnhance(W, me, pid, mat, now){ var c=W.clubs[me]; if(!c || c.ai) retu
     out.push({coll:'fm_market', id:'main', patch:Object.assign({log:lg}, (fmAcReg(ms)[0]||{patch:{}}).patch)}); }
   var ch=fmEnChance(p, g, mp), n=+d.et||0, ok=fmRng('en|'+W.world.seed+'|'+me+'|'+pid+'|'+n)()*100<ch;
   np.et=n+1; np.ev=2; if(old) np.enS=[]; if(fx) np.a=fx;      /* 예전 기록은 여기서 정리 · 새 기준 표시 */
-  if(ok){ np.en=g+1; np.a=fmEnUp(d.a, g); np.ef=0; }
-  else { np.ef=(+d.ef||0)+1; if(fmEnDn(g)<g){ np.en=g-1; np.a=fmEnDown(d.a, g); } }      /* v0.27.2 실패하면 한 단계 내려간다 · v0.80 +8 부터의 도전은 그대로 */
-  var news=ok?fmEnNews(W, me, pid, p, d, g+1, now):null; if(news){ np.enB=[g+1, now]; news.forEach(function(x){ out.push(x); }); }      /* v0.48.1 +5 이상 성공 → 다른 감독 모두에게 소식 */
+  var lk=fmEnLucky(W, me, pid, n), up=(ok && lk && g+2<=fmEnCap())?2:1, keep=!ok && lk && fmEnDn(g)<g;      /* v0.81 행운 */
+  if(ok){ np.en=g+up; np.a=fmEnUp(d.a, g); if(up===2) np.a=fmEnUp(np.a, g+1); np.ef=0; }
+  else { np.ef=(+d.ef||0)+1; if(fmEnDn(g)<g && !keep){ np.en=g-1; np.a=fmEnDown(d.a, g); } }      /* v0.27.2 실패하면 한 단계 내려간다 · v0.80 +8 부터의 도전은 그대로 */
+  var news=ok?fmEnNews(W, me, pid, p, d, g+up, now):null; if(news){ np.enB=[g+up, now]; news.forEach(function(x){ out.push(x); }); }      /* v0.48.1 +5 이상 성공 → 다른 감독 모두에게 소식 */
   patch.pl[pid]=np; patch.led['en|'+pid+'|'+now]=-fee; if(ok) patch.cnt={en:fmCnt(c,'en')+1};
-  out.unshift({coll:'fm_club', id:me, patch:patch}); return {patches:out, ok:ok, ch:ch, from:g, g:ok?g+1:fmEnDn(g), drop:!ok && fmEnDn(g)<g, fee:fee, mat:mp?mp.map(function(x){ return x.n; }).join(', '):'강화석', nm:mp?mp.length:0, news:news?news.length:0}; }
+  out.unshift({coll:'fm_club', id:me, patch:patch}); return {patches:out, ok:ok, ch:ch, from:g, g:ok?g+up:(keep?g:fmEnDn(g)), drop:!ok && !keep && fmEnDn(g)<g, lk:(up===2 || keep)?1:0, dbl:up===2?1:0, keep:keep?1:0, fee:fee, mat:mp?mp.map(function(x){ return x.n; }).join(', '):'강화석', nm:mp?mp.length:0, news:news?news.length:0}; }
 /* v0.48.1 강화 소식: 감독 구단 선수가 +FM_EN_NEWS 이상으로 강화에 성공하면 다른 감독 구단 모두의 받은편지함에 한 줄(k:'en' · p: 선수) —
    종 › 내 소식 · 앱을 열고 있으면 위쪽 알림 띠 · 휴대폰 알림(종류 「선수 강화 소식」; 서버 함수를 다시 올리기 전에는 「구단 소식」으로 감).
    같은 선수가 하루 안에 같은 단계 이하를 다시 찍으면(실패로 내려갔다 다시 오름) 또 보내지 않는다 — 더 높은 단계는 바로 보낸다. */
@@ -3484,9 +3491,9 @@ function fmEnNews(W, me, pid, p, d, lv, now){ var c=W.clubs[me]; if(!c || c.ai |
   fmLg(W).forEach(function(cid){ var o=W.clubs[cid]; if(cid===me || !o || o.ai || !o.mgr) return; var m=fmMsg(now, 'en', x); for(var k in m){ m[k].p=pid; m[k].c=me; m[k].g=lv; } out.push({coll:'fm_club', id:cid, patch:{inbox:m}}); });
   return out; }
 /* 평균 강화석 수 (안내용): 능력 ca 인 선수를 +0 에서 +tgt 까지 강화석으로 올릴 때 — 실패 하락 · 연속 실패 보너스까지 넣은 기댓값 */
-function fmEnExp(ca, tgt){ var K=Math.ceil(FM_EN_PITY_MAX/FM_EN_PITY), E=[], g, e, it;
+function fmEnExp(ca, tgt){ var K=Math.ceil(FM_EN_PITY_MAX/FM_EN_PITY), E=[], g, e, it, LK=fmEnLkP()/100;
   for(g=0;g<=tgt;g++){ E[g]=[]; for(e=0;e<=K;e++) E[g][e]=0; }
-  for(it=0; it<4000; it++){ var dmax=0; for(g=tgt-1; g>=0; g--) for(e=0;e<=K;e++){ var pr=fmEnChance({ca:ca+fmEnCaN(g), d:{ef:e}}, g, null)/100,      /* v0.37: 단계가 오르면 종합도 그만큼 올라 다음 확률이 조금 낮아진다 */ v=1+pr*E[g+1][0]+(1-pr)*E[fmEnDn(g)][Math.min(K,e+1)]; dmax=Math.max(dmax, Math.abs(v-E[g][e])); E[g][e]=v; } if(dmax<1e-6) break; }
+  for(it=0; it<4000; it++){ var dmax=0; for(g=tgt-1; g>=0; g--) for(e=0;e<=K;e++){ var pr=fmEnChance({ca:ca+fmEnCaN(g), d:{ef:e}}, g, null)/100,      /* v0.37: 단계가 오르면 종합도 그만큼 올라 다음 확률이 조금 낮아진다 */ v=1+pr*((1-LK)*E[g+1][0]+LK*E[Math.min(tgt, g+2)][0])+(1-pr)*((1-LK)*E[fmEnDn(g)][Math.min(K,e+1)]+LK*E[g][Math.min(K,e+1)]);      /* v0.81 행운 */ dmax=Math.max(dmax, Math.abs(v-E[g][e])); E[g][e]=v; } if(dmax<1e-6) break; }
   return E[0][0]; }
 /* AI 구단: 매주 구단마다 FM_EN_AI 번 — 선발급 11명 가운데 강화 단계가 낮은 선수부터 (같으면 능력 높은 선수) */
 function fmEnAi(W, wk, now){ var out=[]; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || !c.ai || c.virt) return; var r=fmRng('aien|'+W.world.seed+'|'+wk+'|'+cid), sq=fmSquad(W,cid,now).sort(function(a,b){ return b.ca-a.ca || (a.id<b.id?-1:1); }).slice(0,11), st={}, pl=fmEnFixClub(W, cid)||{};
@@ -3922,20 +3929,17 @@ var _fmRollover52=fmRollover; fmRollover=function(W, now){ var bk=[];
    · 기록: d.bk={t, k:'s'|'w', p0, p1, c0, c1, sg, sn}. 선수 기록(d)에 있어 이적 · 트레이드로 구단을 옮겨도 따라간다(방출되어 자유계약이 되면 다른 성장과 함께 사라진다)
    · 누가 재능인지는 어디에도 보여 주지 않는다(v0.54 — 스카우트 귀띔 · 성장 경기 수 표시를 없앴다). 키우다 보니 터지는 일이어야 하고, 미리 알아보고 먼저 데려가는 일은 없어야 한다.
      0.53 에서 스카우트가 알려 준 선수가 그대로 재능이면 이미 본 감독만 유리하므로, 0.54 에서 재능을 정하는 값(해시 앞말)을 바꿔 다시 정했다(이미 터진 선수는 그대로) */
-/* v0.73.3 지정 후보: 잠재력이 86 이상이어도 포텐이 터질 수 있는 선수(HM 이 고름 — 아직 1군 주전이 아닌 젊은 선수). 재능인지는 다른 선수와 똑같이 비율로 정해진다.
-   이미 잠재력이 높아 터진 뒤 잠재력은 스타형 +2 · 월드클래스형 +3 이상, FM_BK_ADDMAX(95)를 넘지 않는다 — 다른 선수가 터졌을 때의 가장 높은 값과 같다.
-   마스탄투오노 · 귈러 · 하위선 · 카레라스 · 쿠바르시 · 페르민 로페스 · 발데 · 아데예미(잠재력 85 라 다른 선수와 같은 값, 다만 24세라 나이만 25세까지 — 0.73.2 까지 뛴 경기는 세지 않아 0 부터다) */
-var FM_BK_ADD=['pzj7cef','p14uvo14','p1azd9py','pdf1w73','p12jhctl','pzegjnm','p1fr88a0','p6k7amb'], FM_BK_ADDAGE={p6k7amb:25}, FM_BK_ADDMAX=95, FM_BK_ADDUP={s:2, w:3};
-function fmBkAdd(pid){ return FM_BK_ADD.indexOf(String(pid))>=0; }
-function fmBkOld(p){ return p.age>(FM_BK_ADDAGE[p.id]||FM_BK_AGE); }      /* 이제 포텐이 터질 수 없는 나이인가 */
-function fmBkAddNm(){ return FM_BK_ADD.map(function(id){ var b=FM_BASE[id]; return b?b.n+(FM_BK_ADDAGE[id]?'('+FM_BK_ADDAGE[id]+'세까지)':''):''; }).filter(Boolean); }
+/* v0.81 0.73.3 의 「지정 후보」(잠재력 86 이상인데도 터질 수 있던 여덟 명)를 없앴다 — 기준은 하나다: 타고난 잠재력 FM_BK_LOW 이하 · 터지는 순간 FM_BK_AGE 세 이하.
+   그 규칙으로 이미 터진 선수가 있으면 급성장기는 그대로 이어지게 명단만 남겨 둔다(fmBkNew). FM_BK_ADDMAX · FM_BK_ADDUP 은 「지금 잠재력이 이미 FM_BK_LOW 를 넘은 선수가 터질 때」의 값으로 남는다 */
+var FM_BK_ADD0=['pzj7cef','p14uvo14','p1azd9py','pdf1w73','p12jhctl','pzegjnm','p1fr88a0','p6k7amb'], FM_BK_ADDMAX=95, FM_BK_ADDUP={s:2, w:3};
+function fmBkOld(p){ return p.age>FM_BK_AGE; }      /* 이제 포텐이 터질 수 없는 나이인가 */
 var FM_BK_AGE=23, FM_BK_AT=[10,40], FM_BK_PA={s:[88,91], w:[92,95]}, FM_BK_LOW=85, FM_BK_SUB=15, FM_BK_UP={s:4, w:7}, FM_BK_JUMP={s:[.35,5,10], w:[.4,7,14]}, FM_BK_SG=2.5, FM_BK_SG_N=60, FM_BK_PAMAX=97, FM_BK_KR={s:'스타', w:'월드클래스'};
 if(typeof FM_RW_G!=='undefined' && typeof FM_RW_D!=='undefined' && !FM_RW_D.bk_s){ FM_RW_U['%']=[0,50,1];
-  var _bkG=['bk','포텐 터짐','23세 이하이고 잠재력이 85 이하인 선수 중 숨은 재능을 가진 비율 — 이미 스타급(86 이상)인 유망주는 지정 후보만 터집니다. 올리면 재능 있는 선수가 더해지고(이미 재능인 선수는 그대로), 이미 터진 선수는 바뀌지 않습니다. 누가 재능인지는 관리자에게도 보이지 않습니다',[['bk_s','스타형 비율 (잠재력 88~91)','%',12],['bk_w','월드클래스형 비율 (잠재력 92~95)','%',4]]];
+  var _bkG=['bk','포텐 터짐','23세 이하이고 잠재력이 85 이하인 선수 중 숨은 재능을 가진 비율 — 이미 스타급(86 이상)인 유망주는 터지지 않습니다. 올리면 재능 있는 선수가 더해지고(이미 재능인 선수는 그대로), 이미 터진 선수는 바뀌지 않습니다. 누가 재능인지는 관리자에게도 보이지 않습니다',[['bk_s','스타형 비율 (잠재력 88~91)','%',12],['bk_w','월드클래스형 비율 (잠재력 92~95)','%',4]]];
   var _bkAt=-1; FM_RW_G.forEach(function(g, i){ if(g[0]==='fl') _bkAt=i; }); FM_RW_G.splice(_bkAt>=0?_bkAt+1:FM_RW_G.length, 0, _bkG);
   _bkG[3].forEach(function(it){ FM_RW_D[it[0]]={k:it[0], g:_bkG[0], n:it[1], u:it[2], def:it[3], note:it[4]||''}; if(typeof FMR!=='undefined') FMR[it[0]]=it[3]; }); }
 /* 숨은 재능: '' · 's' · 'w' */
-function fmBkType(W, pid){ var b=fmBase(pid); if(!b || b.lg || (Math.round(b.pa)>FM_BK_LOW && !fmBkAdd(pid))) return ''; var h=fmHash('bk54|'+W.world.seed+'|'+pid)%1000, w=Math.round((FMR.bk_w>=0?FMR.bk_w:4)*10), s=Math.round((FMR.bk_s>=0?FMR.bk_s:12)*10); return h<w?'w':(h<w+s?'s':''); }
+function fmBkType(W, pid){ var b=fmBase(pid); if(!b || b.lg || Math.round(b.pa)>FM_BK_LOW) return ''; var h=fmHash('bk54|'+W.world.seed+'|'+pid)%1000, w=Math.round((FMR.bk_w>=0?FMR.bk_w:4)*10), s=Math.round((FMR.bk_s>=0?FMR.bk_s:12)*10); return h<w?'w':(h<w+s?'s':''); }
 function fmBkAt(W, pid){ return FM_BK_AT[0]+fmHash('bkn54|'+W.world.seed+'|'+pid)%(FM_BK_AT[1]-FM_BK_AT[0]+1); }
 /* 능력치를 고르게 올려 능력(CA)을 up 만큼 */
 function fmBkLift(a, pos, up){ var W=FM_W[pos[0]], out=a.slice(), c0=fmCA({a:a, pos:pos}), i, g; for(g=0; g<400 && fmCA({a:out, pos:pos})<c0+up; g++) for(i=0;i<33;i++) if(W[i]) out[i]=Math.round((out[i]+0.02+0.01*Math.min(W[i],5))*100)/100; return out; }
@@ -3947,8 +3951,8 @@ function fmBkStep(W, pid, d, a, add, now){ if(!(add>0) || !d || d.bk) return nul
 function fmBkTxt(I, where){ return '포텐 폭발! '+I.n+'('+I.age+'세)'+(where?' — '+where:'')+' · 잠재력 '+Math.round(I.p0)+' → '+Math.round(I.p1)+'('+FM_BK_KR[I.k]+'급) · 능력 '+Math.round(I.c0)+' → '+Math.round(I.c1)+'. 앞으로 '+FM_BK_SG_N+'경기 동안 빠르게 성장합니다(급성장기)'; }
 /* 급성장기: fmGrow 한 곳에서 (경기 · 훈련 · 임대) */
 var _fmGrow53=fmGrow; fmGrow=function(p, mins, rt, r, mul){ return fmBkSurge(p)?_fmGrow53(p.age>FM_BK_AGE && p.age<30 && fmBkFree(p)?Object.assign({}, p, {age:FM_BK_AGE}):p, mins, rt, r, (mul||1)*FM_BK_SG):_fmGrow53(p, mins, rt, r, mul||1); };
-/* 급성장기인가 · 그동안 둔화를 받지 않는가(무명에서 터진 선수와 지정 후보만 — 예전 규칙으로 95를 넘겨 터진 기록은 빼고) */
-function fmBkNew(p, b){ return Math.round(+b.p0||0)<=FM_BK_LOW || (fmBkAdd(p.id) && (+b.p1||0)<=FM_BK_ADDMAX); }
+/* 급성장기인가 · 그동안 둔화를 받지 않는가(무명에서 터진 선수와, 0.73.3 ~ 0.80 의 규칙으로 터진 그때의 여덟 명만 — 예전 규칙으로 95를 넘겨 터진 기록은 빼고) */
+function fmBkNew(p, b){ return Math.round(+b.p0||0)<=FM_BK_LOW || (FM_BK_ADD0.indexOf(String(p.id))>=0 && (+b.p1||0)<=FM_BK_ADDMAX); }
 function fmBkFree(p){ var b=p && p.d && p.d.bk; return !!(b && b.k && fmBkNew(p, b) && fmBkSurge(p)); }
 function fmBkSurge(p){ var b=p && p.d && p.d.bk; return !!(b && b.k && (b.sg>0 || (fmBkNew(p, b) && p.ca-fmEnCa(p.d)<p.pa-1))); }
 /* 공식 경기 뒤: 23세 이하 선수의 성장 경기 +1(30분 이상) · +0.5(15~29분) → 닿으면 터진다 · 급성장기 남은 경기 −1 */
@@ -4633,11 +4637,11 @@ function fmRetPatch(W, out, R, now){ var sn=W.world.sn, wp=null, main={}, fin={}
     out.push({coll:'fm_club', id:cid, patch:q}); });
   var au=(W.market&&W.market.au)||{}; for(var k in au){ var a=au[k]; if(a && a.pid && !a.done && R.all[a.pid]){ mk.au=mk.au||{}; mk.au[k]={done:1, win:'', amt:0, ret:1}; } }
   if(mk.au) out.push({coll:'fm_market', id:'main', patch:mk});
-  var add={}; if(Object.keys(ret).length) add.ret=ret; if(Object.keys(lgx).length) add.lgx=lgx; if(Object.keys(lgb).length) add.lgb=Object.assign({}, wp.patch.lgb||{}, lgb); if(Object.keys(lgo).length) add.lgo=lgo; if(nNew){ add.yx={}; add.yx[sn+1]=nNew; }
+  var add={}; if(Object.keys(ret).length) add.ret=ret; if(Object.keys(lgx).length) add.lgx=lgx; if(Object.keys(lgb).length) add.lgb=Object.assign({}, wp.patch.lgb||{}, lgb); if(Object.keys(lgo).length) add.lgo=lgo; if(nNew){ add.yx={}; add.yx[sn+1]=nNew; if(typeof fmYsSpec==='function'){ add.ys={}; add.ys[sn+1]=fmYsSpec(R); } }      /* v0.81 후계 유망주: 은퇴한 선수의 자리 · 전성기 능력을 적어 둔다(v81.js) */
   wp.patch=Object.assign(wp.patch, add);
   /* 모든 감독에게: 이번 시즌 은퇴 선수 요약 */
   var big=R.list.filter(function(x){ return !x.leg && x.pk>=FM_LGX_MIN; }).map(function(x){ return x.n; }), tot=R.list.length, lg2=R.list.filter(function(x){ return x.leg; }).map(function(x){ return x.n+'('+(x.f==='m'?'감독':(x.f==='c'?'코치':'은퇴'))+')'; });
-  if(tot) fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt) return; out.push({coll:'fm_club', id:cid, patch:{inbox:fmMsg(now+11, 'season', '시즌 '+sn+' 은퇴 — 리그에서 '+tot+'명이 은퇴했습니다'+(big.length?'. 전설로 다시 나오는 선수: '+big.slice(0,8).join(', ')+(big.length>8?' 외':''):'')+(lg2.length?'. 은퇴한 전설: '+lg2.slice(0,8).join(', ')+(lg2.length>8?' 외':''):'')+'. 은퇴한 수만큼 새 유망주가 자유계약 시장에 나옵니다.')}}); }); }
+  if(tot) fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt) return; out.push({coll:'fm_club', id:cid, patch:{inbox:fmMsg(now+11, 'season', '시즌 '+sn+' 은퇴 — 리그에서 '+tot+'명이 은퇴했습니다'+(big.length?'. 전설로 다시 나오는 선수: '+big.slice(0,8).join(', ')+(big.length>8?' 외':''):'')+(lg2.length?'. 은퇴한 전설: '+lg2.slice(0,8).join(', ')+(lg2.length>8?' 외':''):'')+'. 은퇴한 수만큼 새 유망주가 자유계약 시장에 나옵니다'+(typeof fmYsSpec==='function'?' — 은퇴한 선수와 같은 포지션, 그 선수의 전성기 능력에 맞춘 잠재력을 가진 「후계 유망주」입니다(이적 시장 › 자유계약).':'.'))}}); }); }
 /* 새 시즌 예고: 시즌이 넘어갈 때 감독마다 「이번 시즌이 끝나면 은퇴 예정」인 자기 선수를 받은편지함으로 알린다(규칙이 처음 적용되는 시즌 포함) */
 function fmRetNotice(W, out, R, now){ var w=W.world, sn=w.sn, nx=sn+1; if(!(+w.ret0>0) || nx<+w.ret0) return; var gone=(R&&R.all)||{};
   out.forEach(function(p){ if(!p || p.coll!=='fm_club' || !p.patch || p.patch.aged!==sn) return; var c=W.clubs[p.id]; if(!c || c.ai || c.virt) return; var L=[];
@@ -5912,7 +5916,7 @@ if(typeof FM_MIGS!=='undefined'){ FM_MIGS.push(['b78', '리그 난이도 · 시�
            ⑤ 코치가 치르는 경기의 난수 씨앗에 치르는 시각을 넣는다 — 전에는 씨앗이 정해져 있어 AI 경기 결과를 미리 계산해 볼 수 있었다(감독이 직접 치르는 경기는 원래 시각이 들어간다).
    club.tt[id]={t, sn, st: 참가비, od: 묶음 배당, L:[{f: 경기, m: 시장, p: 고른 것, l: 기준(핸디캡 · 언더오버), od, h, a, k}]} · 장부 tts|시즌|id(참가비) · tt|시즌|id(당첨금)
    club.ttL=[최근 결과 FM_TT.KEEP개] · 시즌 통계는 예전 그대로 club.pdS(적중 · 손익 — 예측 순위가 읽는다). 예전에 찍어 둔 한 경기 예측(club.pd)은 예전 방식 그대로 정산한다 */
-var FM_TT={LEG:6, SG:4, OPEN:12, MG:.10, MGP:.22, MGS:.07, MGH:.03, OMIN:1.01, OLEG:60, KEEP:20, VTOL:.10, VTOL2:.5, WAIT:20*60000, RND:2, LIST:28, PN:6, HU:{att:1.07, def:1.02, ctrl:1.06, gk:1}, FK:8, FKD:4, FP:{a:.8, d:1.3}, RL:.95, MIX:[.38, .25], FN:16, SK:[36, 8], GMAX:12};
+var FM_TT={LEG:6, SG:4, OPEN:12, MG:.10, MGP:.22, MGS:.06, MGH:.03, OMIN:1.01, OLEG:60, KEEP:20, VTOL:.10, VTOL2:.5, WAIT:20*60000, RND:2, LIST:28, PN:6, HU:{att:1.07, def:1.02, ctrl:1.06, gk:1}, FK:8, FKD:4, FP:{a:.8, d:1.3}, RL:.95, MIX:[.38, .25], FN:16, SK:[36, 8], GMAX:12};
 /* 기대 득점 = 엔진의 식을 그대로 따른 값(공 가진 횟수 × 기회가 될 확률 × 기회당 득점 확률 — fmTtLamS)을 모의 경기로 한 번 더 맞춘 것: ln λ = FM_TT_B[0] + FM_TT_B[1]·ln λs. tools/tt/fit.js */
 var FM_TT_B=[.018, .778];
 var FM_TT_TY={through:[.2448, 2], cross:[.105, 2], dribble:[.13, 2], long:[.042, 2], counter:[.19, 2], corner:[.065, 2], fk:[.058, 2], pen:[.76, .35]}, FM_TT_TW=[1, 1, 1, 1, 1, 1.5, 1, 1];      /* 유형별 기본 득점률 · 질 지수 / 유형 빈도 보정(세컨드 볼 코너 등) */
@@ -6030,12 +6034,12 @@ function fmTtJoint(W, f, picks, now){ var L=fmTtLam(W, f.h, f.a, now, f.neutral)
       else [0,1].forEach(function(fg){ var cnt=fg?j:i; if(!cnt || (by.F && by.F.p!==(fg?'A':'H')) || (S && S[0]!==fg)) return; var rest=fg?FA[i][j-1]:FA[i-1][j], r=rho[fg], v=1; if(A) v=((A[0]===fg?r:0)+(1-r)*rest[A[0]])*A[1]; q+=cnt/(i+j)*(S?S[1]:1)*v; });
       P+=mw[1]*pr*q; } });
   return P; }
-/* 한 경기에서 고른 것들의 묶음 배당 {p, od, n} — 하나면 그 시장의 배당 그대로. 여럿이면 (1 − 수수료)들의 곱 × (1 − FM_TT.MGS)^(개수 − 1) ÷ 함께 일어날 확률 */
+/* 한 경기에서 고른 것들의 묶음 배당 {p, od, n} — 하나면 그 시장의 배당 그대로. 여럿이면 (1 − 가장 높은 수수료) × (1 − FM_TT.MGS)^(개수 − 1) ÷ 함께 일어날 확률 */
 function fmTtGroup(W, f, picks, now, any){ picks=(picks||[]).filter(Boolean); if(!picks.length) return null; var one=null, i;
   /* 살 때(any 없음): 고른 것이 모두 지금 화면에 나오는 시장(기준선 · 후보 선수)에 있어야 한다. 서버 확인(any): 그사이 기준선 · 후보가 바뀌었어도 값을 낸다 */
   if(!any || picks.length===1) for(i=0;i<picks.length;i++){ one=fmTtPrice(W, f, picks[i].m, picks[i].p, picks[i].l, now); if(!one){ if(!any) return null; break; } }
   if(picks.length===1 && one) return {p:one.p, od:one.od, n:1};
-  var P=fmTtJoint(W, f, picks, now); if(P==null) return null; if(!(P>=1e-5)) return {p:P||0, od:0, n:picks.length, no:1}; var k=1, ex=fmTtHuX(W, f); picks.forEach(function(g){ k*=1-((g.m==='S'||g.m==='A')?FM_TT.MGP:FM_TT.MG)-ex; }); k*=Math.pow(1-FM_TT.MGS, picks.length-1);
+  var P=fmTtJoint(W, f, picks, now); if(P==null) return null; if(!(P>=1e-5)) return {p:P||0, od:0, n:picks.length, no:1}; var mg=0, ex=fmTtHuX(W, f); picks.forEach(function(g){ mg=Math.max(mg, (g.m==='S'||g.m==='A')?FM_TT.MGP:FM_TT.MG); }); var k=(1-mg-ex)*Math.pow(1-FM_TT.MGS, picks.length-1);      /* v0.81 수수료는 고른 것 가운데 가장 높은 하나만 + 하나 늘 때마다 MGS — 0.80 은 고른 것마다 곱해 두 개 75% · 세 개 63% 로 지나치게 낮았다 */
   if(picks.length===1) return {p:P, od:fmClamp(Math.floor(k/P*100)/100, FM_TT.OMIN, FM_TT.OLEG), n:1};
   return {p:P, od:fmClamp(Math.floor(k/P*100)/100, FM_TT.OMIN, picks.length>1?Math.max(FM_TT.OLEG, fmTtMax()):FM_TT.OLEG), n:picks.length}; }
 function fmTtMax(){ return (typeof FMR!=='undefined' && +FMR.tt_mx>=2)?+FMR.tt_mx:100; }
@@ -6164,6 +6168,58 @@ function fmTidyTick(W, now){ var w=W&&W.world, out=[]; if(!w || !w.clubs) return
 function fmTtMig80(W){ var out=[]; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt || !c.tt) return; var q={}, n=0; Object.keys(c.tt).forEach(function(id){ var x=c.tt[id]; if(x && !x.v && Array.isArray(x.L)){ q[id]={v:1}; n++; } }); if(n) out.push({coll:'fm_club', id:cid, patch:{tt:q}}); }); return out; }
 if(typeof FM_MIGS!=='undefined' && !FM_MIGS.some(function(x){ return x[0]==='tt80'; })) FM_MIGS.push(['tt80', '예측권 서버 확인 시작', '0.80', function(W){ return fmTtMig80(W); }]);
 
+/* ───────── v0.81 ─────────
+   A. 기존 시설(경기장 · 훈련장 · 유스 아카데미 · 의료 센터)에도 공사 시간 — 구단 프로젝트(v0.68)와 같은 방식
+   B. 강화 「행운」 — 작은 확률로 성공이면 두 단계, 실패면 단계 유지
+   C. 후계 유망주 — 떠난 선수(은퇴 · 전설의 감독 · 코치 전환)마다 같은 자리 · 그 선수의 전성기에 맞춘 유망주가 들어온다 */
+
+/* ══════════ A. 기존 시설의 공사 시간 ══════════
+   club.fb = {k, lv, t: 시작, end: 완공}. 한 번에 하나(구단 프로젝트 공사와는 따로 센다). 돈은 시작할 때 낸다.
+   완공 시각이 지난 뒤 「정리」될 때 단계가 오른다 — 정리는 서버 정산(5분) · 감독이 앱을 열 때 · 다음 공사를 시작할 때.
+   (fmFac 은 시각을 받지 않고 여러 곳에서 불려, 프로젝트처럼 「정리 전에도 효과」를 내려면 모든 호출을 고쳐야 한다 — 정리를 자주 하는 쪽을 골랐다)
+   AI 구단은 전처럼 하루에 한 단계씩 바로 올린다(v61.js) — 시각 없이 fmUpgrade 를 부르면 예전 방식 그대로다. */
+var FM_FB_H=[0,0,2,4,6,8,12,16,24,36,48];      /* 올릴 단계 → 공사 시간(시간): 2단계 2시간 … 10단계 48시간(구단 프로젝트 3단계와 같다) */
+function fmFbNow(c, now){ var b=c&&c.fb; return (b && b.k && FM_FAC[b.k] && +b.end>now)?b:null; }      /* 아직 공사 중 */
+function fmFbEnd(c, now){ var b=c&&c.fb; return (b && b.k && FM_FAC[b.k] && +b.end<=now)?b:null; }      /* 끝났지만 아직 정리 전 */
+/* 끝난 공사를 정리하는 조각 {fac, fb:null, led, inbox} — 없으면 null */
+function fmFbDone(c, now){ var b=fmFbEnd(c, now); if(!b) return null; var lv=Math.max(fmFac(c, b.k), Math.min(FM_FAC_MAX, +b.lv||0)), q={fac:{}, fb:null, inbox:{}, led:{}}; q.fac[b.k]=lv; q.led['fac|'+b.k+'|'+lv]=-FM_FAC_COST[lv];      /* 시작할 때 낸 장부 줄을 같은 값으로 다시 싣는다(바뀌는 것은 없다) — 저장 점검(kt_fm_chk)이 「돈을 내지 않고 단계가 올랐다」고 보지 않게, 그리고 그 줄이 없으면(돈을 안 냈으면) 여기서 낸다 */ q.inbox['mfb'+b.k+lv]={t:+b.end, k:'notice', go:'pj', x:'완공 — '+FM_FAC[b.k][0]+' '+lv+'단계. '+fmFacNow(b.k, lv)}; return q; }
+function fmFacEff(c, k, now){ var e=fmFbEnd(c, now), lv=fmFac(c, k); return (e && e.k===k)?Math.max(lv, Math.min(FM_FAC_MAX, +e.lv||0)):lv; }      /* 끝났지만 아직 정리되지 않은 공사까지 넣은 단계(화면 표시용) */
+function fmFbTick(W, now, only){ var out=[]; if(!W || !W.world || !W.world.clubs) return out; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt || !c.fb || (only && cid!==only)) return; var q=fmFbDone(c, now); if(q) out.push({coll:'fm_club', id:cid, patch:q}); }); return out; }
+(function(){ var _u=fmUpgrade; fmUpgrade=function(W, me, k, now){ if(now==null) return _u.apply(this, arguments);
+    var c=W.clubs[me]; if(!c || c.ai || !FM_FAC[k]) return {err:'올릴 수 없습니다'}; var b=fmFbNow(c, now); if(b) return {err:FM_FAC[b.k][0]+' 공사가 끝난 뒤에 올릴 수 있습니다', busy:1};
+    var done=fmFbDone(c, now), lv=fmFac(c, k); if(done && done.fac[k]>lv) lv=done.fac[k]; if(lv>=FM_FAC_MAX) return {err:'이미 최고 단계입니다'};
+    var cost=FM_FAC_COST[lv+1], h=FM_FB_H[lv+1]; if(fmBudget(c)-fmCommitted(W, me)<cost) return {err:'예산이 부족합니다 ('+fmMoney(cost)+' 필요)', cost:cost, lv:lv+1, h:h};
+    var p=done||{}; p.fb={k:k, lv:lv+1, t:now, end:now+h*3600000}; p.led=p.led||{}; p.led['fac|'+k+'|'+(lv+1)]=-cost; return {patches:[{coll:'fm_club', id:me, patch:p}], lv:lv+1, cost:cost, h:h}; }; })();
+
+/* ══════════ B. 설정: 강화 행운(규칙은 v27.js) ══════════ */
+if(typeof FM_RW_G!=='undefined' && typeof FM_RW_D!=='undefined' && !FM_RW_D.en_lk){ if(!FM_RW_U['%']) FM_RW_U['%']=[0,50,1];
+  [['bal', ['en_lk','강화 행운 — 두 단계 성공 · 실패해도 단계 유지','%',FM_EN_LK,'0.81부터. 선수 강화를 한 번 할 때마다 이 확률로 행운이 붙습니다 — 성공이면 두 단계를 한 번에 오르고, 실패면 단계가 내려가지 않습니다(성공 확률과는 따로 굴립니다). 0이면 끕니다. AI 구단의 강화에는 없습니다']]].forEach(function(x){ var it=x[1];
+    FM_RW_G.forEach(function(g){ if(g[0]!==x[0]) return; g[3].push(it); FM_RW_D[it[0]]={k:it[0], g:x[0], n:it[1], u:it[2], def:it[3], note:it[4]||''}; if(typeof FMR!=='undefined') FMR[it[0]]=it[3]; }); }); }
+
+/* ══════════ C. 후계 유망주 ══════════
+   0.61 부터 은퇴한 수만큼 자유계약 유망주가 더 나온다(world.yx[시즌]=수, 선수 y시즌_24 …). 수는 맞지만 그 유망주는 누가 은퇴했든 똑같은 기준(잠재력 66 안팎 · 아무 포지션)이라
+   별이 은퇴해도 그 자리를 채울 만한 선수가 들어오지 않았고, 아무도 데려가지 않아 자유계약에 쌓이기만 했다(30시즌 모의: 1,500명).
+   0.81: 시즌을 넘길 때 은퇴한 선수의 「포지션 + 전성기 능력」을 world.ys[시즌] 에 적어 두고(예: "ST88,CB79"), 그 시즌의 추가 유망주를 그 순서대로 「후계 유망주」로 만든다.
+     · 포지션: 은퇴한 선수의 주 포지션
+     · 잠재력: 전성기 능력 − 4 ~ 10 (60 ~ 88). 예전 기준으로 뽑은 잠재력이 더 높으면 그 값
+     · 나이 16 ~ 19세 · 이름 · 국적: 예전과 같다(같은 선수 번호 → 같은 사람)
+   ys 가 없는 시즌(0.81 전에 넘긴 시즌)의 유망주는 그대로다 — 이미 데려온 선수는 바뀌지 않는다.
+   선수 기본 정보는 번호와 리그 시드만으로 만들어지므로(fmRegenBase), 리그 문서를 읽을 때 그 번호들만 덮어쓴다(전설로 돌아온 선수와 같은 방식 — v61.js fmRetInject). */
+var FM_YS={LO:4, SP:6, MIN:60, MAX:88}, FM_YS_ST={key:'', ids:[]};
+function fmYsSpec(R){ return ((R && R.list)||[]).map(function(x){ return (FM_POS.indexOf(x.pos)>=0?x.pos:'CM')+(Math.round(x.leg?x.ca:x.pk)||0); }).join(','); }
+function fmYsParse(s){ return String(s||'').split(',').map(function(v){ var m=/^([A-Z]{2})(\d{1,3})$/.exec(v); return m && FM_POS.indexOf(m[1])>=0?{pos:m[1], pk:+m[2]}:null; }); }
+function fmYsBase(id, seed, sp){ var g=fmRegenBase(id, String(seed)); if(!g || !sp || !(sp.pk>0)) return g; var m=/^y(\d+)_/.exec(id), sn=m?+m[1]:1, r=fmRng('ys|'+seed+'|'+id), age=FM_YEAR+fmAgeYr(sn)-g.by,
+    pa=Math.max(g.pa, Math.round(fmClamp(sp.pk-FM_YS.LO-r()*FM_YS.SP, FM_YS.MIN, FM_YS.MAX))), ca=Math.round(fmClamp(pa-14-r()*12+(age-16)*2, 42, 72)), gk=sp.pos==='GK', t=r();
+  return Object.assign({}, g, {pos:[sp.pos], pa:pa, ca:Math.min(ca, pa), tr:t<.6?[r.pick(gk?['ref','han','one','kic']:['spd','fin','pas','dri','def','aer','str','sta','cre'])]:[], heir:1}); }
+function fmYsReset(){ FM_YS_ST.ids.forEach(function(id){ delete FM_BASE[id]; }); FM_YS_ST={key:'', ids:[]}; }
+function fmYsInject(W){ var w=W&&W.world, ys=(w&&w.ys)||null, ks=ys?Object.keys(ys).filter(function(s){ return typeof ys[s]==='string' && ys[s]; }).sort():[]; if(!ks.length){ if(FM_YS_ST.key) fmYsReset(); return; }
+  var key=String(w.seed)+'|'+ks.map(function(s){ return s+':'+ys[s].length; }).join(','); if(FM_YS_ST.key===key) return; fmYsReset();
+  ks.forEach(function(s){ fmYsParse(ys[s]).forEach(function(sp, i){ if(!sp || i>=200) return; var id='y'+s+'_'+(FM_YOUTH+i), b=fmYsBase(id, w.seed, sp); if(b){ FM_BASE[id]=b; FM_YS_ST.ids.push(id); } }); }); FM_YS_ST.key=key; }
+function fmIsHeir(id){ var b=id && /^y/.test(String(id)) && fmBase(id); return !!(b && b.heir); }
+(function(){ var _lp=fmLoadPack; fmLoadPack=function(){ var r=_lp.apply(this, arguments); FM_YS_ST={key:'', ids:[]}; return r; };
+  var _xi=fmXInject; fmXInject=function(W){ try{ fmYsInject(W); }catch(e){} return _xi.apply(this, arguments); };
+  var _nw=fmNewWorld; fmNewWorld=function(){ fmYsReset(); return _nw.apply(this, arguments); }; })();
+
 /* ───────── 난이도 (v0.46): AI 구단 시즌 보강 ─────────
    실제 리그 점검(시즌 5): 감독 구단 주전 14명 평균 능력 91~95, AI 구단 84~87 → 1위 감독 구단이 AI 구단에게 93% 승리(38경기 36승).
    AI 구단의 주간 강화(fmEnAi)는 실제 주(週)에 묶여 있어, 며칠이면 끝나는 시즌 속도를 못 따라갔다(5시즌 동안 대부분 강화 0).
@@ -6235,6 +6291,7 @@ function fmServerTick(rows, now){ var W=fmTickBuild(rows), out=[], did=[]; if(!W
   step('성장 균형', function(){ return typeof fmGbTick==='function'?fmGbTick(W, now):[]; });      /* v0.71 */
   step('카드 등급 기준', function(){ return typeof fmCtTick==='function'?fmCtTick(W, now):[]; });
   step('구단 프로젝트', function(){ return typeof fmPjTick==='function'?fmPjTick(W, now):[]; });
+  step('시설 완공', function(){ return typeof fmFbTick==='function'?fmFbTick(W, now):[]; });      /* v0.81 기존 시설의 공사가 끝나면 단계를 올린다 */
   step('라커룸', function(){ return typeof fmRoomTick==='function'?fmRoomTick(W, now):[]; });      /* v0.67 리더 · 친한 선수 · 떠난 선수 반영 */
   step('컵 추첨 소식', function(){ return typeof fmCupAnnounce==='function'?(fmCupAnnounce(W, now)||[]):[]; });
   step('떠난 선수 능력 정리', function(){ return typeof fmFaTick==='function'?fmFaTick(W, now):[]; });      /* v0.77.2 */
