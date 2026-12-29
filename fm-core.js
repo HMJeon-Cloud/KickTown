@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.81.0";
+var FM_VER="0.82.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -191,7 +191,7 @@ function fmRwApply(W){ var k; for(k in FM_RW_D) FMR[k]=fmRw(W, k);
   if(typeof FM_MS!=='undefined') for(k in FM_MS) if(FM_RW_D['ms_'+k]) FM_MS[k][1]=FMR['ms_'+k];
   if(typeof FM_BUD0!=='undefined') FM_BUD0=FMR.bud0;
   if(typeof FM_ACH!=='undefined'){ FM_ACH.forEach(function(a){ if(!a._b) a._b=[a[4], a[5]]; a[4]=Math.round(a._b[0]*FMR.ach_x); a[5]=Math.round(a._b[1]*FMR.ach_m*10)/10; });
-    if(typeof FM_LV_UNLOCK!=='undefined') FM_LV_UNLOCK.forEach(function(u){ var a=FM_ACH.filter(function(x){ return x[0]==='lv'+u[0]; })[0]; if(a) u[1]='업적 보너스 '+fmMoney(a[5]); }); } }
+    if(typeof FM_LV_UNLOCK!=='undefined') FM_LV_UNLOCK.forEach(function(u){ var a=FM_ACH.filter(function(x){ return x[0]==='lv'+u[0]; })[0]; if(a) u[1]='업적 보너스 '+fmMoney(a[5])+(typeof fmAchItTxt==='function'?fmAchItTxt(a[0]):''); }); } }
 /* 관리자: 값 바꾸기 · 기본값으로 (null) */
 function fmRwSet(W, me, vals){ if(fmAdmin(W)!==me) return {err:'관리자만 바꿀 수 있습니다'}; var rw={}, n=0, k;
   for(k in (vals||{})){ if(!FM_RW_D[k]) continue; var v=vals[k]; if(v===null || v===''){ rw[k]=null; n++; continue; } v=+v; if(!fmRwOk(k, v)){ var u=FM_RW_U[FM_RW_D[k].u]; return {err:FM_RW_D[k].n+': '+u[0]+' ~ '+u[1]+' 사이로 적어 주세요'}; } v=fmRwRound(k, v); rw[k]=(v===FM_RW_D[k].def)?null:v; n++; }
@@ -6220,6 +6220,158 @@ function fmIsHeir(id){ var b=id && /^y/.test(String(id)) && fmBase(id); return !
   var _xi=fmXInject; fmXInject=function(W){ try{ fmYsInject(W); }catch(e){} return _xi.apply(this, arguments); };
   var _nw=fmNewWorld; fmNewWorld=function(){ fmYsReset(); return _nw.apply(this, arguments); }; })();
 
+/* ───────── v0.82 ─────────
+   A. AI 구단 재정: 네 시설 모두 투자 · 시즌 끝 예산 한도        B. AI 구단의 후계 유망주 육성
+   C. 안 팔리는 자유계약 유망주 정리(수는 그대로)               D. 감독 레벨 25 ~ 50 보상 · 새 업적
+   E. 승부 예측 기록(최고 배당 · 큰 적중 소식)                   F. 스폰서 계약
+   G. 입장권 가격                                               H. 경기 날씨 */
+
+/* ══════════ A. AI 구단 재정 ══════════
+   0.61 부터 AI 구단은 번 돈을 경기장 · 훈련장에만 썼다. 30시즌 모의에서 AI 예산이 구단마다 3,000억 ~ 1조까지 쌓였다(쓸 곳이 없다).
+   0.82: ① 유스 아카데미 · 의료 센터도 올린다(감독과 같은 비용). ② 시즌이 끝날 때 FM_AIX.CAP 을 넘는 예산은 구단 운영에 다시 들어간 것으로 치고 덜어 낸다(장부 aix|시즌).
+   AI 구단이 선수 한 명에 낼 수 있는 돈은 예산의 60% 라, 한도는 「감독이 경매에서 절대 못 이기는 AI」가 생기지 않게도 한다. */
+var FM_AIX={CAP:1500};
+if(typeof FM_AIF_FAC!=='undefined' && FM_AIF_FAC.indexOf('yt')<0){ FM_AIF_FAC.push('yt'); FM_AIF_FAC.push('md'); }
+function fmAixCut(W, now){ var out=[], sn=W.world.sn; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || !c.ai || c.virt) return; var b=fmR1(fmAiBud(W, cid, now)-fmCommitted(W, cid)), ex=fmR1(b-FM_AIX.CAP); if(ex>0){ var q={led:{}}; q.led['aix|'+sn]=-ex; out.push({coll:'fm_club', id:cid, patch:q}); } }); return out; }
+
+/* ══════════ B. AI 구단의 후계 유망주 ══════════
+   AI 구단은 「지금 능력」으로만 영입을 판단해 후계 유망주(v81.js)를 한 명도 데려가지 않았다(14시즌 모의).
+   0.82: 구단마다 FM_AIP.N 명까지, 잠재력이 구단 주전 평균 − FM_AIP.GAP 이상인 21세 이하 후계 유망주를 「키울 선수」로 원한다. 값 · 입찰은 다른 선수와 같은 길을 탄다. */
+var FM_AIP={N:2, AGE:21, PA:76, GAP:10};
+function fmAipIs(p){ return !!(p && p.age<=FM_AIP.AGE+2 && fmIsHeir(p.id) && p.pa-p.ca>=6); }
+(function(){ var _n=fmAiNeed; fmAiNeed=function(W, cid, p, now, sq){ var r=_n.apply(this, arguments); if(r || !p || p.age>FM_AIP.AGE || p.pa<FM_AIP.PA || !fmIsHeir(p.id)) return r; var c=W.clubs[cid]; if(!c || !c.ai || c.virt) return r;
+    sq=sq||fmSquad(W, cid, now); if(sq.length>=FM_SQ_MAX-1 || sq.filter(fmAipIs).length>=FM_AIP.N) return r; var cas=sq.map(function(x){ return x.ca; }).sort(function(a,b){ return b-a; }).slice(0,11), top=cas.reduce(function(s,v){ return s+v; },0)/Math.max(1, cas.length); if(p.pa<top-FM_AIP.GAP) return r;
+    var v=fmValue(p), av=fmBudget(c)-fmCommitted(W, cid); return {d:1.5+(p.pa-FM_AIP.PA)/10, cap:Math.floor(Math.min(v*1.1, av*0.6)*2)/2, v:v, heir:1}; }; })();
+
+/* AI 구단의 시즌 중 영입(fmAiShop)은 선수 팩의 능력 74 이상만 후보로 본다 → 그 차례에 아무도 사지 않았으면 한 구단이 후계 유망주 한 명에 입찰한다(같은 경매 · 감독도 맞받아칠 수 있다).
+   자리가 없으면 다른 영입과 같이 가장 약한 후보를 내보낸다 — 키우는 유망주는 내보내지 않는다 */
+(function(){ var _dr=fmAiDrop; fmAiDrop=function(W, cid, sq){ return _dr.call(this, W, cid, (sq||[]).filter(function(p){ return !fmAipIs(p); })); };
+  var _sh=fmAiShop; fmAiShop=function(W, now){ var ps=_sh.apply(this, arguments); try{ if(!ps || !ps.length || !ps[0].patch || ps[0].patch.au) return ps; var mp=ps[0].patch, tB=mp.ais8!=null?+mp.ais8:(mp.ais!=null?mp.ais*FM_AIS_STEP:0); if(!(tB>0)) return ps;
+      var au={}, bidder={}, H=(W.world.set.aucH||12)*3600000; fmAuctions(W, true).forEach(function(a){ au[a.pid]=1; if(a.top) bidder[a.top.cid]=1; });
+      var free=fmFreeIds(W).filter(function(id){ return id.charAt(0)==='y' && !au[id] && fmIsHeir(id); }).map(function(id){ return fmPlayer(id, null, now, W.world.sn); }).filter(function(p){ return p && p.age<=FM_AIP.AGE && p.pa>=FM_AIP.PA; }).sort(function(a,b){ return b.pa-a.pa || (a.id<b.id?-1:1); }); if(!free.length) return ps;
+      var order=fmShuffle(fmLg(W).filter(function(cid){ var c=W.clubs[cid]; return c && c.ai && !c.virt && !bidder[cid]; }), fmRng('aip|'+W.world.seed+'|'+tB));
+      for(var i=0;i<order.length;i++){ var cid=order[i], sq=fmSquad(W, cid, now), full=sq.length>=FM_AIS_SQ, room=full?sq.slice(0, FM_SQ_MAX-2):sq, best=null;      /* 자리가 찼어도 한 명을 내보낼 수 있으면 판단은 한 자리 빈 것으로 */
+        for(var j=0;j<free.length && !best;j++){ var n=fmAiNeed(W, cid, free[j], now, room); if(n && n.heir){ var min=fmMinBid(W, free[j].id, now); if(n.cap>=min) best={p:free[j], min:min}; } }
+        if(!best) continue; var rel=full?fmAiDrop(W, cid, sq):null; if(full && !rel) continue;
+        var k=best.p.id+'~'+tB.toString(36), e={pid:best.p.id, sel:'', min:best.min, st:tB, end:tB+H, b:{}, ai:1}; e.b[cid]=[best.min, tB]; mp.au={}; mp.au[k]=e;
+        if(rel){ var cp={coll:'fm_club', id:cid, patch:{pl:{}}}; cp.patch.pl[rel.id]=null; mp.log=mp.log||{}; mp.log['x'+tB.toString(36)+rel.id]={t:tB, pid:rel.id, from:cid, to:'', amt:0, ai:1}; ps=ps.concat([cp]); }
+        break; } }catch(e){ if(typeof console!=='undefined') console.error(e); } return ps; }; })();
+
+/* ══════════ C. 안 팔리는 자유계약 유망주 ══════════
+   유망주(y…)가 FM_YO_AGE 세가 되도록 어느 구단에도 가지 못하면 자유계약 명단에서 빠진다. 그 수만큼 다음 시즌 유망주가 더 나온다(world.yx) — 리그의 선수 수는 그대로다.
+   (30시즌 모의: 아무도 데려가지 않는 유망주가 106 → 1,513명으로 쌓였다) */
+var FM_YO_AGE=24;
+function fmYoAge(id, sn){ var b=/^y\d+_/.test(String(id)) && fmBase(id); return b && b.by?FM_YEAR+fmAgeYr(sn)-b.by:0; }
+function fmYoOut(W){ var sn=W.world.sn, n=0; fmFreeIds(W).forEach(function(id){ if(id.charAt(0)==='y' && fmYoAge(id, sn+1)>=FM_YO_AGE) n++; }); return n; }      /* 다음 시즌에 빠질 수 = 다음 시즌에 더 나올 수 */
+(function(){ var _fr=fmFreeIds; fmFreeIds=function(W){ var ids=_fr.apply(this, arguments), sn=W.world.sn; return ids.filter(function(id){ return id.charAt(0)!=='y' || fmYoAge(id, sn)<FM_YO_AGE; }); }; })();
+
+/* ══════════ D. 레벨 보상 · 업적 ══════════ */
+var FM_ACH_IT={lv25:{es:3}, lv30:{tt:3}, lv40:{es:5}, lv50:{es:8, tt:5}};      /* 돈 말고 주는 것: 강화석(es) · 훈련권(tt) */
+function fmAchItTxt(k){ var it=FM_ACH_IT[k]; return it?(it.es?' · 강화석 '+it.es+'개':'')+(it.tt?' · 훈련권 '+it.tt+'장':''):''; }
+if(typeof FM_ACH!=='undefined' && !FM_ACH.some(function(a){ return a[0]==='lv25'; })){
+  [[25,40],[30,50],[40,70],[50,100]].forEach(function(x){ if(FM_ACH.some(function(a){ return a[0]==='lv'+x[0]; })) return;      /* 이미 있는 레벨 업적(30)은 그대로 두고 물품만 얹는다 */ FM_ACH.push(['lv'+x[0], '감독 레벨 '+x[0], '감독 레벨 '+x[0]+' 달성', function(c){ return fmLevel(c.xp).lv>=x[0]; }, 0, x[1]]); });
+  [['enx','한계를 넘어','선수 한 명을 +9 이상으로 강화',function(c){ var pl=c.pl||{}; for(var id in pl) if(pl[id] && fmEnOf(pl[id])>=9) return true; return false; },80,10],
+   ['enl','행운의 대성공','강화에서 행운으로 두 단계 성공',function(c){ return fmCnt(c,'enl')>=1; },60,6],
+   ['ttg','한 경기 족집게','한 경기에서 두 개 이상 묶은 예측권 적중',function(c){ return fmCnt(c,'ttg')>=1; },60,6],
+   ['tt10','대박 적중','배당 10배 이상 예측권 적중',function(c){ return fmCnt(c,'tt10')>=1; },100,10],
+   ['fb5','건설왕','시설 공사 5번 완공',function(c){ return fmCnt(c,'fb')>=5; },80,10],
+   ['fac5','탄탄한 구단','네 시설 모두 5단계 이상',function(c){ return ['tr','yt','st','md'].every(function(k){ return fmFac(c,k)>=5; }); },120,20],
+   ['heir','대를 잇다','후계 유망주를 선수단에 영입',function(c){ var pl=c.pl||{}; for(var id in pl) if(pl[id] && id.charAt(0)==='y' && fmIsHeir(id)) return true; return false; },50,5],
+   ['spn','첫 스폰서','스폰서 계약 체결',function(c){ return !!(c.spn && c.spn.k); },30,3]].forEach(function(a){ FM_ACH.push(a); });
+  if(typeof FM_LV_UNLOCK!=='undefined'){ [[25,'업적 보너스 40억 · 강화석 3개'],[30,'업적 보너스 45억 · 훈련권 3장'],[40,'업적 보너스 70억 · 강화석 5개'],[50,'업적 보너스 100억 · 강화석 8개 · 훈련권 5장']].forEach(function(u){ var x=FM_LV_UNLOCK.filter(function(q){ return q[0]===u[0]; })[0]; if(x) x[1]=u[1]+' · '+x[1]; else FM_LV_UNLOCK.push(u); }); FM_LV_UNLOCK.sort(function(a,b){ return a[0]-b[0]; }); }
+  if(typeof FM_TITLES!=='undefined'){ [[25,'우승 청부사'],[40,'불멸의 명장'],[50,'살아 있는 전설']].forEach(function(t){ if(!FM_TITLES.some(function(q){ return q[0]===t[0]; })) FM_TITLES.push(t); }); FM_TITLES.sort(function(a,b){ return a[0]-b[0]; }); } }
+(function(){ var _an=fmAchNew; fmAchNew=function(W, me, now){ var r=_an.apply(this, arguments); if(!r || !r.list) return r; var c=W.clubs[me], inv=fmInv(c), add={es:0, tt:0}; r.list.forEach(function(a){ var it=FM_ACH_IT[a[0]]; if(it){ add.es+=it.es||0; add.tt+=it.tt||0; } });
+    if(add.es || add.tt){ var p=r.patches[0].patch; p.inv=Object.assign({}, p.inv||{}); if(add.es) p.inv.es=inv.es+add.es; if(add.tt) p.inv.tt=inv.tt+add.tt; r.list.forEach(function(a){ var it=FM_ACH_IT[a[0]], m=p.inbox && p.inbox['mach'+a[0]]; if(it && m) m.x+=(it.es?' · 강화석 '+it.es+'개':'')+(it.tt?' · 훈련권 '+it.tt+'장':''); }); } return r; };
+  /* 세는 것: 행운의 대성공(enl) · 시설 완공(fb) */
+  var _en=fmEnhance; fmEnhance=function(W, me){ var r=_en.apply(this, arguments); if(r && !r.err && r.dbl && r.patches && r.patches[0]){ var q=r.patches[0].patch; q.cnt=Object.assign({}, q.cnt||{}, {enl:fmCnt(W.clubs[me],'enl')+1}); } return r; };
+  var _fd=fmFbDone; fmFbDone=function(c, now){ var q=_fd.apply(this, arguments); if(q) q.cnt=Object.assign({}, q.cnt||{}, {fb:fmCnt(c,'fb')+1}); return q; }; })();
+
+/* ══════════ E. 승부 예측 기록 ══════════
+   club.pdS 에 이번 시즌 최고 적중 배당(best)을 적고, 배당 FM_TT_BIG 배 이상을 맞히면 다른 감독에게 소식이 간다. 순위표는 화면(v82_ui.js)이 감독들의 pdS 로 그린다. */
+var FM_TT_BIG=10;
+(function(){ var _st=fmTtSettle; fmTtSettle=function(W, now){ var out=_st.apply(this, arguments), sn=W.world.sn, news=[]; (out||[]).forEach(function(p){ if(!p || p.coll!=='fm_club' || !p.patch || !p.patch.tt || !p.patch.led) return; var c=W.clubs[p.id]; if(!c || !c.tt) return; var best=0, ng=0, n10=0;
+      Object.keys(p.patch.tt).forEach(function(id){ var x=c.tt[id]; if(p.patch.tt[id]!==null || !x || !(p.patch.led['tt|'+(x.sn||sn)+'|'+id]>0)) return; var T=fmTtState(W, x); if(T.lost || T.allV) return; var od=Math.round(T.od*100)/100; if((x.sn||sn)===sn && od>best) best=od; if(fmTtGroups(x).some(function(g){ return g.L.length>1; })) ng++; if(od>=FM_TT_BIG){ n10++; news.push([p.id, od, +x.st||0]); } });
+      if(best>0 && p.patch.pdS){ var old=(c.pdS && c.pdS.sn===sn)?+c.pdS.best||0:0; p.patch.pdS.best=Math.max(old, best); } else if(p.patch.pdS && c.pdS && c.pdS.sn===sn && c.pdS.best) p.patch.pdS.best=c.pdS.best;
+      if(ng || n10){ p.patch.cnt=Object.assign({}, p.patch.cnt||{}); if(ng) p.patch.cnt.ttg=fmCnt(c,'ttg')+ng; if(n10) p.patch.cnt.tt10=fmCnt(c,'tt10')+n10; } });
+    news.forEach(function(x, i){ var c=W.clubs[x[0]], t=(c.nm||'한 구단')+(c.mgr&&c.mgr.n?'('+c.mgr.n+' 감독)':'')+' — 승부 예측 '+x[1]+'배 적중!'; fmLg(W).forEach(function(cid){ var o=W.clubs[cid]; if(cid===x[0] || !o || o.ai || o.virt || !o.mgr) return; out.push({coll:'fm_club', id:cid, patch:{inbox:fmMsg(now+i, 'season', t)}}); }); });
+    return out; }; })();
+/* 감독들의 이번 시즌 예측 기록(수익 순) */
+function fmTtRank(W){ var sn=W.world.sn; return fmLg(W).filter(function(c){ return fmHuman(W, c) && W.clubs[c].mgr; }).map(function(cid){ var c=W.clubs[cid], S=(c.pdS && c.pdS.sn===sn)?c.pdS:{}; return {cid:cid, n:+S.n||0, hit:+S.hit||0, earn:+S.earn||0, best:+S.best||0, rate:S.n?Math.round((+S.hit||0)/S.n*100):0}; }).sort(function(a,b){ return b.earn-a.earn || b.hit-a.hit || (a.cid<b.cid?-1:1); }); }
+
+/* ══════════ F. 스폰서 계약 ══════════
+   시즌마다 하나를 고른다(club.spn={sn, k, t}). 감독 구단만.
+     fix  고정금     — 계약할 때 FM_SPN.fix
+     gate 관중 연동  — 홈 리그 경기를 치를 때마다 FM_SPN.gate (장부 한 줄 spn|시즌|gate 의 값이 치른 수만큼 커진다)
+     perf 성적 연동  — 시즌이 끝날 때 리그 순위로(1위 · 2위 · 3 ~ 4위 · 그 밖)
+   내 리그 경기를 FM_SPN.DL 경기 치르기 전에 골라야 한다(순위를 보고 고르지 못하게). 그 뒤에는 고정금의 절반(late)만. */
+var FM_SPN={fix:40, late:20, gate:3, perf:[80,50,30,30,10], DL:5, NM:{fix:'고정금', gate:'관중 연동', perf:'성적 연동'}};
+function fmSpnHome(W, cid){ var r=(W.res&&W.res.r)||{}, n=0, all=0, mine=0; fmFixtures(W).forEach(function(f){ if(String(f.fid).charAt(0)!=='L') return; if(f.h===cid){ all++; if(r[f.fid]) n++; } if((f.h===cid || f.a===cid) && r[f.fid]) mine++; }); return {n:n, all:all, mine:mine}; }
+function fmSpnOf(W, cid){ var c=W.clubs[cid], s=c&&c.spn; return (s && s.sn===W.world.sn && FM_SPN.NM[s.k])?s:null; }
+function fmSpnPerf(rk){ var P=FM_SPN.perf; return rk===1?P[0]:(rk===2?P[1]:(rk<=4&&rk>0?P[2]:P[4])); }
+function fmSpnRank(W, cid){ var T=fmTable(W, typeof fmLi==='function'?fmLi(W, cid):0); for(var i=0;i<T.length;i++) if(T[i].cid===cid) return i+1; return 0; }
+function fmSpnInfo(W, me){ var c=W.clubs[me]; if(!c || c.ai || c.virt) return null; var H=fmSpnHome(W, me), cur=fmSpnOf(W, me), late=H.mine>=FM_SPN.DL; return {cur:cur, late:late, left:Math.max(0, FM_SPN.DL-H.mine), home:H, rank:fmSpnRank(W, me), got:cur?(cur.k==='fix'?(cur.late?FM_SPN.late:FM_SPN.fix):(cur.k==='gate'?fmR1(H.n*FM_SPN.gate):0)):0}; }
+function fmSpnPick(W, me, k, now){ var I=fmSpnInfo(W, me); if(!I) return {err:'감독만 할 수 있습니다'}; if(I.cur) return {err:'이번 시즌 스폰서는 이미 정했습니다'}; if(!FM_SPN.NM[k]) return {err:'고를 수 없는 계약입니다'}; if(I.late && k!=='fix') return {err:'리그 '+FM_SPN.DL+'경기를 치른 뒤에는 고정금 계약만 할 수 있습니다'};
+  var sn=W.world.sn, q={spn:{sn:sn, k:k, t:now}, led:{}}; if(k==='fix'){ if(I.late) q.spn.late=1; q.led['spn|'+sn+'|fix']=I.late?FM_SPN.late:FM_SPN.fix; } else if(k==='gate') q.led['spn|'+sn+'|gate']=fmR1(I.home.n*FM_SPN.gate); if(!Object.keys(q.led).length) delete q.led;
+  return {patches:[{coll:'fm_club', id:me, patch:q}], k:k, amt:k==='fix'?(I.late?FM_SPN.late:FM_SPN.fix):0}; }
+/* 관중 연동: 치른 홈 리그 경기 수만큼 장부 줄을 맞춘다(같은 값이면 아무것도 하지 않는다) */
+function fmSpnTick(W, now, only){ var out=[]; if(!W || !W.world || !W.world.clubs) return out; var sn=W.world.sn; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt || (only && cid!==only)) return; var s=fmSpnOf(W, cid); if(!s || s.k!=='gate') return; var v=fmR1(fmSpnHome(W, cid).n*FM_SPN.gate), k='spn|'+sn+'|gate'; if(+((c.led||{})[k]||0)!==v){ var q={led:{}}; q.led[k]=v; out.push({coll:'fm_club', id:cid, patch:q}); } }); return out; }
+/* 시즌을 넘길 때: 성적 연동 지급 · 관중 연동 마지막 맞춤 · 다음 시즌 안내 */
+function fmSpnEnd(W, now){ var out=[], sn=W.world.sn; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt) return; var s=fmSpnOf(W, cid), q={led:{}, inbox:{}};
+    if(s && s.k==='perf'){ var rk=fmSpnRank(W, cid), amt=fmSpnPerf(rk); q.led['spn|'+sn+'|perf']=amt; Object.assign(q.inbox, fmMsg(now+13, 'season', '스폰서(성적 연동) — 리그 '+rk+'위로 '+fmMoney(amt)+'을 받았습니다.')); }
+    else if(s && s.k==='gate') q.led['spn|'+sn+'|gate']=fmR1(fmSpnHome(W, cid).n*FM_SPN.gate);
+    Object.assign(q.inbox, fmMsg(now+14, 'season', '새 시즌 스폰서 — 구단 › 재정에서 계약을 고르세요(고정금 · 관중 연동 · 성적 연동). 리그 '+FM_SPN.DL+'경기를 치르기 전에 골라야 모두 고를 수 있습니다.')); if(!Object.keys(q.led).length) delete q.led; out.push({coll:'fm_club', id:cid, patch:q}); }); return out; }
+
+/* ══════════ G. 입장권 가격 ══════════
+   club.tkp: 0 낮게 · 1 보통(기본) · 2 높게. 홈 경기 관중 수입 × FM_TKP.G, 관중은 팬 민심을 FM_TKP.F 만큼 옮긴 것처럼 센다(낮추면 더 차고, 올리면 덜 찬다 → 홈 관중 효과). 감독 구단만. */
+var FM_TKP={G:[.85,1,1.15], F:[12,0,-12], NM:['낮게','보통','높게']};
+function fmTkp(c){ var v=c&&c.tkp; return (c && !c.ai && !c.virt && (v===0 || v===2))?v:1; }
+function fmTkpSet(W, me, v){ var c=W.clubs[me]; if(!c || c.ai || c.virt) return {err:'감독만 할 수 있습니다'}; v=+v; if(!(v===0 || v===1 || v===2)) return {err:'고를 수 없는 가격입니다'}; if(fmTkp(c)===v) return {err:'이미 그 가격입니다'}; return {patches:[{coll:'fm_club', id:me, patch:{tkp:v}}], v:v}; }
+(function(){ var _c=fmCrowd; fmCrowd=function(c){ var t=fmTkp(c); if(t===1) return _c.apply(this, arguments); return _c.call(this, Object.assign({}, c, {tkp:1, fan:{v:fmClamp(fmFan(c)+FM_TKP.F[t], 0, 100)}})); };
+  var _af=fmAfter; fmAfter=function(W, cid, si, sum, kind, fid){ var patch=_af.apply(this, arguments), c=W.clubs[cid], t=fmTkp(c); if(!patch || t===1 || !patch.led || sum.h!==cid) return patch; var k='g|'+kind+'|'+W.world.sn+'|'+fid; if(patch.led[k]>0) patch.led[k]=fmR1(patch.led[k]*FM_TKP.G[t]); return patch; }; })();
+
+/* ══════════ H. 경기 날씨 ══════════
+   리그 · 컵 · 챔피언스리그 경기마다 날씨가 정해져 있다(리그 시드 + 시즌 + 경기 번호 — 누가 언제 봐도 같다). world.wx0.sn 시즌부터(0.82 를 처음 만난 다음 시즌).
+     맑음 72%   영향 없음
+     비   22%   체력 소모 +6% · 두 팀 공격 −1.5%
+     눈    6%   체력 소모 +10% · 두 팀 공격 −3%
+   두 팀에 똑같이 걸린다. 압박 · 템포가 높아 체력을 많이 쓰는 팀일수록 후반에 더 지친다. 친선 · 래더 · 원정 투어 · 드래프트 · 시즌 이벤트 경기에는 없다. */
+var FM_WX={P:[.72,.22,.06], DR:[1,1.06,1.10], AT:[1,.985,.97], NM:['맑음','비','눈'], IC:['☀️','🌧️','❄️']}, FM_WX_NEXT=0;
+function fmWxOn(W, sn){ var w=W&&W.world, x=w&&w.wx0; if(!x || !(+x.sn>0) || (typeof FMR!=='undefined' && FMR.wx_on===0)) return false; return (sn||w.sn)>=+x.sn; }
+function fmWx(W, fid){ if(!fid || !fmWxOn(W)) return 0; var k=String(fid).charAt(0); if(k!=='L' && k!=='C' && k!=='E') return 0; var v=fmRng('wx|'+W.world.seed+'|'+W.world.sn+'|'+fid)(); return v<FM_WX.P[0]?0:(v<FM_WX.P[0]+FM_WX.P[1]?1:2); }
+function fmWxTxt(w){ return w?FM_WX.NM[w]+' — 체력 소모 +'+Math.round((FM_WX.DR[w]-1)*100)+'% · 두 팀 공격 −'+Math.round((1-FM_WX.AT[w])*1000)/10+'%':'맑음'; }
+(function(){ var _mn=fmMatchNew; fmMatchNew=function(o){ var M=_mn.apply(this, arguments), w=(o && o.wx!=null)?+o.wx:FM_WX_NEXT; FM_WX_NEXT=0; if(M && (w===1 || w===2) && !(o && o.neutral && o.kind==='F')){ M.wx=w; M.T.forEach(function(S){ S.wx=w; fmRate(S); }); } return M; };
+  var _r=fmRate; fmRate=function(S){ var r=_r.apply(this, arguments); if(S && S.wx && S.R) S.R.att=S.R.att*FM_WX.AT[S.wx]; return r; };
+  var _d=fmDrainMin; fmDrainMin=function(S, x){ var v=_d.apply(this, arguments); return (S && S.wx)?v*FM_WX.DR[S.wx]:v; };
+  var _p=fmPlay; fmPlay=function(W, fid){ FM_WX_NEXT=fmWx(W, fid); try{ return _p.apply(this, arguments); } finally { FM_WX_NEXT=0; } };
+  var _pe=fmPlayE; fmPlayE=function(W, f){ FM_WX_NEXT=fmWx(W, f && f.fid); try{ return _pe.apply(this, arguments); } finally { FM_WX_NEXT=0; } }; })();
+if(typeof FM_MIGS!=='undefined' && !FM_MIGS.some(function(x){ return x[0]==='wx0'; })) FM_MIGS.push(['wx0', '경기 날씨 시작 시즌', '0.82', function(W){ var w=W&&W.world; if(!w || !w.clubs || w.wx0) return []; return [{coll:'fm_world', id:'main', patch:{wx0:{sn:(+w.sn||1)+1}}}]; }]);
+if(typeof FM_RW_G!=='undefined' && typeof FM_RW_D!=='undefined' && !FM_RW_D.wx_on){ FM_RW_U['켬']=FM_RW_U['켬']||[0,1,1];
+  [['season', ['wx_on','경기 날씨(비 · 눈)','켬',1,'0.82부터. 1: 리그 · 컵 · 챔피언스리그 경기에 날씨가 있습니다 — 비 22%(체력 소모 +6% · 공격 −1.5%) · 눈 6%(+10% · −3%), 두 팀에 똑같이. 0: 늘 맑음']]].forEach(function(x){ var it=x[1];
+    FM_RW_G.forEach(function(g){ if(g[0]!==x[0]) return; g[3].push(it); FM_RW_D[it[0]]={k:it[0], g:x[0], n:it[1], u:it[2], def:it[3], note:it[4]||''}; if(typeof FMR!=='undefined') FMR[it[0]]=it[3]; }); }); }
+
+/* ══════════ I. 경기 중 부상 · 퇴장 — 골문이 비지 않게, 감독이 고를 수 있게 ══════════
+   0.81 까지: 다친 선수는 그 자리에서 바로 「같은 종류」의 후보와 바뀌었다(골키퍼 ↔ 골키퍼만). 후보 골키퍼가 없으면 골키퍼 자리가 그냥 비어 — 퇴장당한 것처럼 10명으로, 골문 없이 — 경기가 이어졌고,
+   선수 목록에서도 사라져 손쓸 방법이 없었다.
+   0.82: ① 후보 골키퍼가 없으면 남은 후보 가운데 한 명이 골문을 본다(fmBestSub).
+         ② 교체가 남지 않았거나 골키퍼가 퇴장당해 골문이 비면, 뛰고 있는 필드 선수 한 명이 장갑을 낀다(fmGkCover) — 그 뒤 감독이 다른 선수로 바꿀 수 있다.
+         ③ 감독이 직접 지휘하는 경기(S.hold82)에서는 다친 선수를 바로 바꾸지 않고 M.need82 에 적어 둔다 → 화면이 경기를 멈추고 교체 창을 띄운다. 고르지 않고 이어 가면 다음 분에 코치가 고른다. */
+function fmGkOn(S){ return S.on.some(function(x){ return x && x.pos==='GK'; }); }
+function fmGkCover(M, si){ var S=M.T[si]; if(!S || fmGkOn(S)) return null; var g=null, i; for(i=S.off.length-1;i>=0;i--){ var o=S.off[i]; if(o && o.pos==='GK' && S.on[o.si]==null){ g=o; break; } } if(!g) return null;
+  var y=null, ys=-1e9; S.on.forEach(function(x){ if(!x) return; var s=fmSlotScore(x.p,'GK')*100-x.p.ca; if(s>ys){ ys=s; y=x; } }); if(!y) return null;      /* 골키퍼를 조금이라도 볼 줄 아는 선수 → 없으면 능력이 가장 낮은 선수 */
+  S.on[y.si]=null; y.si=g.si; y.pos='GK'; y.wk=g.wk; y.fam=fmFam(y.p.pos,'GK'); y.role=g.role; y.rfit=fmRoleFit(y.p, g.role); y.dpos=g.dpos; y.dwk=g.dwk; y.dxy=g.dxy; y.dfam=g.dpos?fmFam(y.p.pos, g.dpos):null; S.on[g.si]=y;
+  fmEv(M,{t:'tac', s:si, p:y.id, txt:y.n+', 골키퍼 장갑을 낍니다 — 골문을 대신 지킵니다'}); fmRate(S); return y; }
+function fmNeedAuto82(M){ var n=M&&M.need82; if(!n) return; M.need82=null; var S=M.T[n.si], x=S.on.filter(function(o){ return o && o.id===n.id; })[0]; if(!x) return; var h=S.hold82; S.hold82=0; try{ fmForceOff(M, n.si, x); } finally { S.hold82=h; } }
+(function(){ var _bs=fmBestSub; fmBestSub=function(S, x){ var b=_bs.apply(this, arguments); if(b || !x || x.pos!=='GK') return b; var bs=-1e9; S.bench.forEach(function(q){ if(q.used) return; var s=fmSlotScore(q.p,'GK')*100-q.p.ca; if(s>bs){ bs=s; b=q; } }); return b; };
+  var _fo=fmForceOff; fmForceOff=function(M, si, x){ var S=M.T[si]; if(S && S.hold82 && !M.need82 && !M.done && S.subs<5 && S.bench.some(function(b){ return !b.used; })){ M.need82={si:si, id:x.id, min:M.min}; return; } _fo.apply(this, arguments); fmGkCover(M, si); };
+  var _rd=fmRed; fmRed=function(M, si){ var r=_rd.apply(this, arguments); fmGkCover(M, si); return r; };
+  var _mi=fmMinute; fmMinute=function(M){ if(M && M.need82) fmNeedAuto82(M); return _mi.apply(this, arguments); }; })();
+
+/* ══════════ 시즌 넘김에 얹는 것: AI 예산 한도 · 스폰서 마감 · 빠진 유망주만큼 더 나오게 ══════════ */
+(function(){ var _ro=fmRollover; fmRollover=function(W, now){ var sn=W.world.sn, pre=[], nOut=0; try{ pre=fmAixCut(W, now).concat(fmSpnEnd(W, now)); nOut=fmYoOut(W); }catch(e){ if(typeof console!=='undefined') console.error(e); pre=[]; nOut=0; }
+    var out=_ro.apply(this, arguments); if(!out || !out.length) return out; var wp=null; out.forEach(function(p){ if(p && p.coll==='fm_world' && p.id==='main' && p.patch && p.patch.sn===sn+1) wp=p; }); if(!wp) return out;
+    if(nOut>0){ wp.patch.yx=wp.patch.yx||{}; wp.patch.yx[sn+1]=(+wp.patch.yx[sn+1]||0)+nOut; }
+    return out.concat(pre); }; })();
+
 /* ───────── 난이도 (v0.46): AI 구단 시즌 보강 ─────────
    실제 리그 점검(시즌 5): 감독 구단 주전 14명 평균 능력 91~95, AI 구단 84~87 → 1위 감독 구단이 AI 구단에게 93% 승리(38경기 36승).
    AI 구단의 주간 강화(fmEnAi)는 실제 주(週)에 묶여 있어, 며칠이면 끝나는 시즌 속도를 못 따라갔다(5시즌 동안 대부분 강화 0).
@@ -6291,6 +6443,7 @@ function fmServerTick(rows, now){ var W=fmTickBuild(rows), out=[], did=[]; if(!W
   step('성장 균형', function(){ return typeof fmGbTick==='function'?fmGbTick(W, now):[]; });      /* v0.71 */
   step('카드 등급 기준', function(){ return typeof fmCtTick==='function'?fmCtTick(W, now):[]; });
   step('구단 프로젝트', function(){ return typeof fmPjTick==='function'?fmPjTick(W, now):[]; });
+  step('스폰서 관중 연동', function(){ return typeof fmSpnTick==='function'?fmSpnTick(W, now):[]; });      /* v0.82 */
   step('시설 완공', function(){ return typeof fmFbTick==='function'?fmFbTick(W, now):[]; });      /* v0.81 기존 시설의 공사가 끝나면 단계를 올린다 */
   step('라커룸', function(){ return typeof fmRoomTick==='function'?fmRoomTick(W, now):[]; });      /* v0.67 리더 · 친한 선수 · 떠난 선수 반영 */
   step('컵 추첨 소식', function(){ return typeof fmCupAnnounce==='function'?(fmCupAnnounce(W, now)||[]):[]; });
