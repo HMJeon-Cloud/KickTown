@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.82.0";
+var FM_VER="0.83.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -6299,34 +6299,56 @@ var FM_TT_BIG=10;
 function fmTtRank(W){ var sn=W.world.sn; return fmLg(W).filter(function(c){ return fmHuman(W, c) && W.clubs[c].mgr; }).map(function(cid){ var c=W.clubs[cid], S=(c.pdS && c.pdS.sn===sn)?c.pdS:{}; return {cid:cid, n:+S.n||0, hit:+S.hit||0, earn:+S.earn||0, best:+S.best||0, rate:S.n?Math.round((+S.hit||0)/S.n*100):0}; }).sort(function(a,b){ return b.earn-a.earn || b.hit-a.hit || (a.cid<b.cid?-1:1); }); }
 
 /* ══════════ F. 스폰서 계약 ══════════
-   시즌마다 하나를 고른다(club.spn={sn, k, t}). 감독 구단만.
+   시즌마다 하나를 고른다(club.spn={sn, k, g, t}). 감독 구단만.
      fix  고정금     — 계약할 때 FM_SPN.fix
      gate 관중 연동  — 홈 리그 경기를 치를 때마다 FM_SPN.gate (장부 한 줄 spn|시즌|gate 의 값이 치른 수만큼 커진다)
      perf 성적 연동  — 시즌이 끝날 때 리그 순위로(1위 · 2위 · 3 ~ 4위 · 그 밖)
-   내 리그 경기를 FM_SPN.DL 경기 치르기 전에 골라야 한다(순위를 보고 고르지 못하게). 그 뒤에는 고정금의 절반(late)만. */
-var FM_SPN={fix:40, late:20, gate:3, perf:[80,50,30,30,10], DL:5, NM:{fix:'고정금', gate:'관중 연동', perf:'성적 연동'}};
+   내 리그 경기를 FM_SPN.DL 경기 치르기 전에 골라야 한다(순위를 보고 고르지 못하게). 그 뒤에는 고정금의 절반(late)만.
+   v0.83 등급(g): 스폰서는 「스타」를 보고 온다 — 이번 시즌 TOP 20(world.t20, 시즌마다 다시 뽑는다)에 든 내 선수 수로 계약할 수 있는 등급이 정해진다.
+     지역 ×1 (누구나) · 전국 ×1.5 (스타 1명) · 글로벌 ×2.2 (스타 3명). 모든 금액에 곱한다.
+     시즌이 끝날 때 스타 수가 계약한 등급에 못 미치면(스타를 팔았으면) 그때 받을 수 있는 등급으로 다시 계산해 차액을 돌려준다(spn|시즌|back). */
+var FM_SPN={fix:40, late:20, gate:3, perf:[80,50,30,30,10], DL:5, NM:{fix:'고정금', gate:'관중 연동', perf:'성적 연동'}, T:[{nm:'지역 스폰서', need:0, mul:1},{nm:'전국 스폰서', need:1, mul:1.5},{nm:'글로벌 스폰서', need:3, mul:2.2}]};
 function fmSpnHome(W, cid){ var r=(W.res&&W.res.r)||{}, n=0, all=0, mine=0; fmFixtures(W).forEach(function(f){ if(String(f.fid).charAt(0)!=='L') return; if(f.h===cid){ all++; if(r[f.fid]) n++; } if((f.h===cid || f.a===cid) && r[f.fid]) mine++; }); return {n:n, all:all, mine:mine}; }
 function fmSpnOf(W, cid){ var c=W.clubs[cid], s=c&&c.spn; return (s && s.sn===W.world.sn && FM_SPN.NM[s.k])?s:null; }
 function fmSpnPerf(rk){ var P=FM_SPN.perf; return rk===1?P[0]:(rk===2?P[1]:(rk<=4&&rk>0?P[2]:P[4])); }
 function fmSpnRank(W, cid){ var T=fmTable(W, typeof fmLi==='function'?fmLi(W, cid):0); for(var i=0;i<T.length;i++) if(T[i].cid===cid) return i+1; return 0; }
-function fmSpnInfo(W, me){ var c=W.clubs[me]; if(!c || c.ai || c.virt) return null; var H=fmSpnHome(W, me), cur=fmSpnOf(W, me), late=H.mine>=FM_SPN.DL; return {cur:cur, late:late, left:Math.max(0, FM_SPN.DL-H.mine), home:H, rank:fmSpnRank(W, me), got:cur?(cur.k==='fix'?(cur.late?FM_SPN.late:FM_SPN.fix):(cur.k==='gate'?fmR1(H.n*FM_SPN.gate):0)):0}; }
-function fmSpnPick(W, me, k, now){ var I=fmSpnInfo(W, me); if(!I) return {err:'감독만 할 수 있습니다'}; if(I.cur) return {err:'이번 시즌 스폰서는 이미 정했습니다'}; if(!FM_SPN.NM[k]) return {err:'고를 수 없는 계약입니다'}; if(I.late && k!=='fix') return {err:'리그 '+FM_SPN.DL+'경기를 치른 뒤에는 고정금 계약만 할 수 있습니다'};
-  var sn=W.world.sn, q={spn:{sn:sn, k:k, t:now}, led:{}}; if(k==='fix'){ if(I.late) q.spn.late=1; q.led['spn|'+sn+'|fix']=I.late?FM_SPN.late:FM_SPN.fix; } else if(k==='gate') q.led['spn|'+sn+'|gate']=fmR1(I.home.n*FM_SPN.gate); if(!Object.keys(q.led).length) delete q.led;
-  return {patches:[{coll:'fm_club', id:me, patch:q}], k:k, amt:k==='fix'?(I.late?FM_SPN.late:FM_SPN.fix):0}; }
+/* 이번 시즌 스타: 시즌 TOP 20 에 든 내 선수(임대해 온 선수는 빼고) */
+function fmT20Mine(W, cid){ var w=W.world, t=w.t20, c=W.clubs[cid], out=[]; if(!c || !t || +t.sn!==+w.sn || !Array.isArray(t.ids)) return out; t.ids.forEach(function(id){ var d=c.pl&&c.pl[id]; if(d && fmPlOk(d) && !d.loan) out.push(id); }); return out; }
+function fmSpnTierOf(n){ var g=0; FM_SPN.T.forEach(function(T, i){ if(n>=T.need) g=i; }); return g; }
+function fmSpnMul(g){ return (FM_SPN.T[g]||FM_SPN.T[0]).mul; }
+function fmSpnAmt(v, g){ return fmR1(v*fmSpnMul(g)); }
+function fmSpnInfo(W, me){ var c=W.clubs[me]; if(!c || c.ai || c.virt) return null; var H=fmSpnHome(W, me), cur=fmSpnOf(W, me), late=H.mine>=FM_SPN.DL, st=fmT20Mine(W, me), tier=fmSpnTierOf(st.length), g=cur?(+cur.g||0):tier;
+  return {cur:cur, late:late, left:Math.max(0, FM_SPN.DL-H.mine), home:H, rank:fmSpnRank(W, me), stars:st, tier:tier, g:g, got:cur?(cur.k==='fix'?fmSpnAmt(cur.late?FM_SPN.late:FM_SPN.fix, g):(cur.k==='gate'?fmSpnAmt(H.n*FM_SPN.gate, g):0)):0}; }
+function fmSpnPick(W, me, k, now, g){ var I=fmSpnInfo(W, me); if(!I) return {err:'감독만 할 수 있습니다'}; if(I.cur) return {err:'이번 시즌 스폰서는 이미 정했습니다'}; if(!FM_SPN.NM[k]) return {err:'고를 수 없는 계약입니다'}; if(I.late && k!=='fix') return {err:'리그 '+FM_SPN.DL+'경기를 치른 뒤에는 고정금 계약만 할 수 있습니다'};
+  g=g==null?I.tier:+g; if(!FM_SPN.T[g]) return {err:'없는 등급입니다'}; if(g>I.tier) return {err:FM_SPN.T[g].nm+'는 이번 시즌 TOP 20 선수가 '+FM_SPN.T[g].need+'명 이상이어야 계약할 수 있습니다(지금 '+I.stars.length+'명)'};
+  var sn=W.world.sn, q={spn:{sn:sn, k:k, g:g, t:now}, led:{}}, amt=0; if(k==='fix'){ if(I.late) q.spn.late=1; amt=fmSpnAmt(I.late?FM_SPN.late:FM_SPN.fix, g); q.led['spn|'+sn+'|fix']=amt; } else if(k==='gate') q.led['spn|'+sn+'|gate']=fmSpnAmt(I.home.n*FM_SPN.gate, g); if(!Object.keys(q.led).length) delete q.led;
+  return {patches:[{coll:'fm_club', id:me, patch:q}], k:k, g:g, amt:amt}; }
 /* 관중 연동: 치른 홈 리그 경기 수만큼 장부 줄을 맞춘다(같은 값이면 아무것도 하지 않는다) */
-function fmSpnTick(W, now, only){ var out=[]; if(!W || !W.world || !W.world.clubs) return out; var sn=W.world.sn; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt || (only && cid!==only)) return; var s=fmSpnOf(W, cid); if(!s || s.k!=='gate') return; var v=fmR1(fmSpnHome(W, cid).n*FM_SPN.gate), k='spn|'+sn+'|gate'; if(+((c.led||{})[k]||0)!==v){ var q={led:{}}; q.led[k]=v; out.push({coll:'fm_club', id:cid, patch:q}); } }); return out; }
-/* 시즌을 넘길 때: 성적 연동 지급 · 관중 연동 마지막 맞춤 · 다음 시즌 안내 */
+function fmSpnTick(W, now, only){ var out=[]; if(!W || !W.world || !W.world.clubs) return out; var sn=W.world.sn; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt || (only && cid!==only)) return; var s=fmSpnOf(W, cid); if(!s || s.k!=='gate') return; var v=fmSpnAmt(fmSpnHome(W, cid).n*FM_SPN.gate, +s.g||0), k='spn|'+sn+'|gate'; if(+((c.led||{})[k]||0)!==v){ var q={led:{}}; q.led[k]=v; out.push({coll:'fm_club', id:cid, patch:q}); } }); return out; }
+/* 시즌을 넘길 때: 성적 연동 지급 · 관중 연동 마지막 맞춤 · 스타 조건 다시 보기 · 다음 시즌 안내 */
 function fmSpnEnd(W, now){ var out=[], sn=W.world.sn; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt) return; var s=fmSpnOf(W, cid), q={led:{}, inbox:{}};
-    if(s && s.k==='perf'){ var rk=fmSpnRank(W, cid), amt=fmSpnPerf(rk); q.led['spn|'+sn+'|perf']=amt; Object.assign(q.inbox, fmMsg(now+13, 'season', '스폰서(성적 연동) — 리그 '+rk+'위로 '+fmMoney(amt)+'을 받았습니다.')); }
-    else if(s && s.k==='gate') q.led['spn|'+sn+'|gate']=fmR1(fmSpnHome(W, cid).n*FM_SPN.gate);
-    Object.assign(q.inbox, fmMsg(now+14, 'season', '새 시즌 스폰서 — 구단 › 재정에서 계약을 고르세요(고정금 · 관중 연동 · 성적 연동). 리그 '+FM_SPN.DL+'경기를 치르기 전에 골라야 모두 고를 수 있습니다.')); if(!Object.keys(q.led).length) delete q.led; out.push({coll:'fm_club', id:cid, patch:q}); }); return out; }
+    if(s){ var g0=+s.g||0, g=Math.min(g0, fmSpnTierOf(fmT20Mine(W, cid).length)), down=g<g0;
+      if(s.k==='perf'){ var rk=fmSpnRank(W, cid), amt=fmSpnAmt(fmSpnPerf(rk), g); q.led['spn|'+sn+'|perf']=amt; Object.assign(q.inbox, fmMsg(now+13, 'season', '스폰서(성적 연동 · '+FM_SPN.T[g].nm+') — 리그 '+rk+'위로 '+fmMoney(amt)+'을 받았습니다.')); }
+      else if(s.k==='gate') q.led['spn|'+sn+'|gate']=fmSpnAmt(fmSpnHome(W, cid).n*FM_SPN.gate, g);
+      else if(s.k==='fix' && down){ var b=s.late?FM_SPN.late:FM_SPN.fix; q.led['spn|'+sn+'|back']=-fmR1(fmSpnAmt(b, g0)-fmSpnAmt(b, g)); }
+      if(down) Object.assign(q.inbox, fmMsg(now+12, 'season', '스폰서 — 시즌이 끝날 때 TOP 20 선수가 계약 조건('+FM_SPN.T[g0].need+'명)에 못 미쳐 '+FM_SPN.T[g].nm+' 금액으로 정산했습니다.')); }
+    Object.assign(q.inbox, fmMsg(now+14, 'season', '새 시즌 스폰서 — 구단 › 재정에서 계약을 고르세요. 이번 시즌 TOP 20 에 든 내 선수가 많을수록 큰 스폰서가 옵니다. 리그 '+FM_SPN.DL+'경기를 치르기 전에 골라야 모두 고를 수 있습니다.')); if(!Object.keys(q.led).length) delete q.led; out.push({coll:'fm_club', id:cid, patch:q}); }); return out; }
 
-/* ══════════ G. 입장권 가격 ══════════
-   club.tkp: 0 낮게 · 1 보통(기본) · 2 높게. 홈 경기 관중 수입 × FM_TKP.G, 관중은 팬 민심을 FM_TKP.F 만큼 옮긴 것처럼 센다(낮추면 더 차고, 올리면 덜 찬다 → 홈 관중 효과). 감독 구단만. */
-var FM_TKP={G:[.85,1,1.15], F:[12,0,-12], NM:['낮게','보통','높게']};
-function fmTkp(c){ var v=c&&c.tkp; return (c && !c.ai && !c.virt && (v===0 || v===2))?v:1; }
-function fmTkpSet(W, me, v){ var c=W.clubs[me]; if(!c || c.ai || c.virt) return {err:'감독만 할 수 있습니다'}; v=+v; if(!(v===0 || v===1 || v===2)) return {err:'고를 수 없는 가격입니다'}; if(fmTkp(c)===v) return {err:'이미 그 가격입니다'}; return {patches:[{coll:'fm_club', id:me, patch:{tkp:v}}], v:v}; }
-(function(){ var _c=fmCrowd; fmCrowd=function(c){ var t=fmTkp(c); if(t===1) return _c.apply(this, arguments); return _c.call(this, Object.assign({}, c, {tkp:1, fan:{v:fmClamp(fmFan(c)+FM_TKP.F[t], 0, 100)}})); };
+/* ══════════ G. 입장권 가격 · 구단 매력도 ══════════
+   club.tkp: 0 낮게 · 1 보통(기본) · 2 높게 · 3 프리미엄(v0.83). 홈 경기 관중 수입 × FM_TKP.G, 관중은 팬 민심을 FM_TKP.F 만큼 옮긴 것처럼 센다. 감독 구단만.
+   v0.83 구단 매력도(club.apl.v, 0 ~ FM_APL.MAX): 값을 올려도 볼 것이 있으면 관중은 온다 — 높게 · 프리미엄의 관중 감소를 매력도만큼 메운다(0 까지).
+     스타: 이번 시즌 TOP 20 선수 한 명에 +3 (최대 +9)      성적: 리그 1위 +4 · 2 ~ 4위 +2 (3경기 치른 뒤)
+     팬 시설: 구단 프로젝트 두 단계에 +1 (최대 +6) · 경기장 6단계 +1 · 9단계 +2
+   매력도는 서버 정산 · 앱을 열 때 다시 계산해 구단 문서에 적어 둔다(fmAplTick) — 관중 계산(fmCrowd)은 구단 문서만 보기 때문이다. */
+var FM_TKP={G:[.85,1,1.15,1.3], F:[12,0,-12,-22], NM:['낮게','보통','높게','프리미엄']}, FM_APL={STAR:3, SMAX:9, RK:[4,2], PJ:.5, PMAX:6, ST:[[9,2],[6,1]], MAX:20};
+function fmTkp(c){ var v=c&&c.tkp; return (c && !c.ai && !c.virt && (v===0 || v===2 || v===3))?v:1; }
+function fmTkpSet(W, me, v){ var c=W.clubs[me]; if(!c || c.ai || c.virt) return {err:'감독만 할 수 있습니다'}; v=+v; if(!(v===0 || v===1 || v===2 || v===3)) return {err:'고를 수 없는 가격입니다'}; if(fmTkp(c)===v) return {err:'이미 그 가격입니다'}; return {patches:[{coll:'fm_club', id:me, patch:{tkp:v}}], v:v}; }
+function fmAplCalc(W, cid, now){ var c=W.clubs[cid]; if(!c || c.ai || c.virt) return {v:0, s:0, r:0, f:0, n:0}; var n=fmT20Mine(W, cid).length, s=Math.min(FM_APL.SMAX, n*FM_APL.STAR), H=fmSpnHome(W, cid), rk=H.mine>=3?fmSpnRank(W, cid):0, r=rk===1?FM_APL.RK[0]:(rk>=2&&rk<=4?FM_APL.RK[1]:0), pj=typeof fmPjSum==='function'?fmPjSum(c, now).n:0, st=fmFac(c,'st'), f=Math.min(FM_APL.PMAX, Math.floor(pj*FM_APL.PJ)); FM_APL.ST.some(function(x){ if(st>=x[0]){ f+=x[1]; return true; } return false; });
+  return {v:Math.min(FM_APL.MAX, s+r+f), s:s, r:r, f:f, n:n, rk:rk}; }
+function fmApl(c){ var a=c&&c.apl; return (a && +a.v>0)?Math.min(FM_APL.MAX, +a.v):0; }
+function fmTkpF(c){ var t=fmTkp(c), f=FM_TKP.F[t]; return f<0?Math.min(0, f+fmApl(c)):f; }      /* 가격이 관중에 주는 영향(팬 민심 눈금) — 올린 값은 매력도가 메운다 */
+function fmAplTick(W, now, only){ var out=[]; if(!W || !W.world || !W.world.clubs) return out; fmLg(W).forEach(function(cid){ var c=W.clubs[cid]; if(!c || c.ai || c.virt || (only && cid!==only)) return; var A=fmAplCalc(W, cid, now), o=c.apl||{}; if((+o.v||0)!==A.v || (+o.s||0)!==A.s || (+o.r||0)!==A.r || (+o.f||0)!==A.f) out.push({coll:'fm_club', id:cid, patch:{apl:{v:A.v, s:A.s, r:A.r, f:A.f, n:A.n}}}); }); return out; }
+(function(){ var _c=fmCrowd; fmCrowd=function(c){ var f=(c && c.tkp!=null)?fmTkpF(c):0; if(!f) return _c.apply(this, arguments); return _c.call(this, Object.assign({}, c, {tkp:1, fan:{v:fmClamp(fmFan(c)+f, 0, 100)}})); };
   var _af=fmAfter; fmAfter=function(W, cid, si, sum, kind, fid){ var patch=_af.apply(this, arguments), c=W.clubs[cid], t=fmTkp(c); if(!patch || t===1 || !patch.led || sum.h!==cid) return patch; var k='g|'+kind+'|'+W.world.sn+'|'+fid; if(patch.led[k]>0) patch.led[k]=fmR1(patch.led[k]*FM_TKP.G[t]); return patch; }; })();
 
 /* ══════════ H. 경기 날씨 ══════════
@@ -6371,6 +6393,26 @@ function fmNeedAuto82(M){ var n=M&&M.need82; if(!n) return; M.need82=null; var S
     var out=_ro.apply(this, arguments); if(!out || !out.length) return out; var wp=null; out.forEach(function(p){ if(p && p.coll==='fm_world' && p.id==='main' && p.patch && p.patch.sn===sn+1) wp=p; }); if(!wp) return out;
     if(nOut>0){ wp.patch.yx=wp.patch.yx||{}; wp.patch.yx[sn+1]=(+wp.patch.yx[sn+1]||0)+nOut; }
     return out.concat(pre); }; })();
+
+/* ───────── v0.83 집중 훈련 — 강도 · 성과 · 한 번에 정하기 ─────────
+   선수마다 집중 훈련 분야(club.pl[선수].tr: 자동 · 분야 · r:역할 · a:능력치)는 0.51 부터 있었다 — 경기 · 훈련으로 클 때 그 능력치가 뽑힐 확률이 커진다(성장의 총량은 같다).
+   0.83: · 강도 club.pl[선수].ti: 0 가볍게 · 1 보통(기본) · 2 많이 — 집중 능력치가 뽑히는 무게(보통 ×3.5 안팎)를 줄이거나 키운다. 많이 할수록 한쪽으로 치우친 선수가 된다.
+         · 성과 club.pl[선수].fb={k, v, t} — 그 분야를 정한 때의 집중 능력치 평균. 지금 평균과의 차이가 「성과」다.
+         · 선수단 전체를 한 화면에서 정한다(v83_ui.js) · 23세 이하를 한 번에 주 역할로. */
+var FM_TI={W:[.5,1,2.4], NM:['가볍게','보통','많이']}, FM_TI_NOW=1;
+function fmTi(d){ var v=d&&d.ti; return (v===0 || v===2)?v:1; }
+(function(){ var _g=fmGrow; fmGrow=function(p){ var s=FM_TI_NOW; FM_TI_NOW=fmTi(p&&p.d); try{ return _g.apply(this, arguments); } finally { FM_TI_NOW=s; } };
+  var _f=fmFocusOf; fmFocusOf=function(trn){ var F=_f.apply(this, arguments); return (F && FM_TI_NOW!==1)?{keys:F.keys, w:Math.max(1, 1+(F.w-1)*FM_TI.W[FM_TI_NOW])}:F; }; })();
+/* 집중 능력치의 평균(1 ~ 20 눈금) — 분야가 없으면 null */
+function fmFocAvg(a, k){ var s=FM_TI_NOW; FM_TI_NOW=1; var F; try{ F=fmFocusOf(k); } finally { FM_TI_NOW=s; } if(!F || !a) return null; var n=0, v=0; F.keys.forEach(function(q){ var i=FM_AI[q]; if(i!=null && a[i]!=null){ v+=a[i]; n++; } }); return n?v/n:null; }
+/* 성과: 분야를 정한 뒤 집중 능력치가 오른 양(카드와 같은 100점 눈금) */
+function fmFocGain(p){ var d=p&&p.d, b=d&&d.fb; if(!b || b.k!==(d.tr||'auto') || !(+b.v>0)) return null; var v=fmFocAvg(p.a, b.k); return v==null?null:Math.round((v-b.v)*50)/10; }
+function fmFocCan(p){ return !!(p && p.age<30 && p.pa-(p.ca-fmEnCa(p.d||{}))>0.2); }      /* 아직 크는 선수인가(fmGrow 와 같은 기준) */
+function fmFocSet(W, me, pid, k, ti, now){ var c=W.clubs[me], d=c&&c.pl&&c.pl[pid]; if(!c || c.ai || !d || !fmPlOk(d)) return {err:'내 선수가 아닙니다'}; var p=fmPlayer(pid, d, now, W.world.sn); k=k||'auto'; if(k!=='auto' && !fmTrnProgOk(k, p.pos[0])) return {err:'이 선수에게 맞지 않는 훈련 분야입니다'};
+  ti=(ti===0 || ti===2)?ti:1; var q={tr:k, ti:ti}, av=k==='auto'?null:fmFocAvg(p.a, k); if(k!==(d.tr||'auto')) q.fb=av==null?null:{k:k, v:Math.round(av*1000)/1000, t:now}; var o={pl:{}}; o.pl[pid]=q; return {patches:[{coll:'fm_club', id:me, patch:o}], k:k, ti:ti}; }
+/* 23세 이하 · 아직 크는 선수 가운데 분야가 「자동」인 선수를 한 번에 그 포지션의 첫 역할로 */
+function fmFocYouth(W, me, now){ var c=W.clubs[me]; if(!c || c.ai) return {err:'감독만 할 수 있습니다'}; var o={pl:{}}, n=0; fmSquad(W, me, now).forEach(function(p){ if(p.age>23 || !fmFocCan(p) || (p.d.tr && p.d.tr!=='auto') || p.d.loan) return; var R=fmRoleList(p.pos[0])[0]; if(!R) return; var k='r:'+R.k; if(!fmTrnProgOk(k, p.pos[0])) return; var av=fmFocAvg(p.a, k); o.pl[p.id]={tr:k, ti:fmTi(p.d), fb:av==null?null:{k:k, v:Math.round(av*1000)/1000, t:now}}; n++; });
+  if(!n) return {err:'새로 정할 선수가 없습니다(23세 이하 · 아직 크는 선수 · 분야가 자동인 선수)'}; return {patches:[{coll:'fm_club', id:me, patch:o}], n:n}; }
 
 /* ───────── 난이도 (v0.46): AI 구단 시즌 보강 ─────────
    실제 리그 점검(시즌 5): 감독 구단 주전 14명 평균 능력 91~95, AI 구단 84~87 → 1위 감독 구단이 AI 구단에게 93% 승리(38경기 36승).
@@ -6443,6 +6485,7 @@ function fmServerTick(rows, now){ var W=fmTickBuild(rows), out=[], did=[]; if(!W
   step('성장 균형', function(){ return typeof fmGbTick==='function'?fmGbTick(W, now):[]; });      /* v0.71 */
   step('카드 등급 기준', function(){ return typeof fmCtTick==='function'?fmCtTick(W, now):[]; });
   step('구단 프로젝트', function(){ return typeof fmPjTick==='function'?fmPjTick(W, now):[]; });
+  step('구단 매력도', function(){ return typeof fmAplTick==='function'?fmAplTick(W, now):[]; });      /* v0.83 */
   step('스폰서 관중 연동', function(){ return typeof fmSpnTick==='function'?fmSpnTick(W, now):[]; });      /* v0.82 */
   step('시설 완공', function(){ return typeof fmFbTick==='function'?fmFbTick(W, now):[]; });      /* v0.81 기존 시설의 공사가 끝나면 단계를 올린다 */
   step('라커룸', function(){ return typeof fmRoomTick==='function'?fmRoomTick(W, now):[]; });      /* v0.67 리더 · 친한 선수 · 떠난 선수 반영 */
