@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.87.3";
+var FM_VER="0.88.0";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -536,7 +536,10 @@ function fmReqId(name){ return 'r'+fmHash('req|'+name).toString(36); }
 function fmReqs(W){ var q=(W.world&&W.world.req)||{}, out=[]; for(var k in q){ var r=q[k]; if(r && r.n && r.pin && !r.st) out.push(Object.assign({id:k}, r)); } return out.sort(function(a,b){ return (a.at||0)-(b.at||0); }); }
 function fmNameUsed(W, name){ for(var k in W.clubs){ var c=W.clubs[k]; if(c && !c.ai && c.mgr && c.mgr.n===name) return true; } return false; }
 function fmJoinPatch(W, cid, name, ph, nm, now){ var c=W.clubs[cid], p={ai:false, mgr:{n:name, pin:ph, at:now}, xi:[], bn:[], inbox:fmMsg(now,'hello',name+' 감독님, '+(nm||c.nm)+' 부임을 환영합니다. 전술 탭에서 선발을 확인하고 첫 경기를 시작해 보세요.')};
-  if(nm) p.nm=nm; if(!c.fac){ p.pl=fmContractsInit(W, cid, now); p.fac={tr:1,yt:1,st:1,md:1}; } var fx=(typeof fmWxFree==='function')?fmWxFree(c, now, 'in'):null; if(fx){ p.wx=null; p.led=fx.led; }      /* v0.40 앞 감독이 급여 예산으로 옮겨 둔 돈이 남아 있으면 이적 예산으로 */
+  if(nm) p.nm=nm; if(!c.fac){ p.pl=fmContractsInit(W, cid, now); p.fac={tr:1,yt:1,st:1,md:1}; }
+  /* v0.87.4 포메이션을 선수단에 맞는 것으로 — AI 구단은 경기 때 fmAiShape 가 고른 포메이션으로 뛰는데, 구단에 적혀 있던 것은 리그를 만들 때 무작위로 정한 값이라
+     인수하면 윙어가 넷인 선수단에 윙어 자리가 없는 4-3-1-2 · 3-5-2 가 걸리곤 했다(아무것도 안 바꾸면 주전 윙어가 못 뛰어 이적 요청). 한 번도 감독이 맡지 않은 구단만(c.fac 없음) */
+  if(!c.fac && typeof fmAiShape==='function'){ try{ var sh=fmAiShape(c, fmSquad(W, cid, now)); if(sh && sh.form && FM_FORM[sh.form] && sh.form!==(c.tac||{}).form) p.tac={form:sh.form}; }catch(e){} } var fx=(typeof fmWxFree==='function')?fmWxFree(c, now, 'in'):null; if(fx){ p.wx=null; p.led=fx.led; }      /* v0.40 앞 감독이 급여 예산으로 옮겨 둔 돈이 남아 있으면 이적 예산으로 */
   return {coll:'fm_club', id:cid, patch:p}; }
 /* 등록 신청. 리그에 감독이 한 명도 없으면 첫 감독이 바로 들어오고 관리자가 된다 */
 function fmJoinReq(W, cid, name, ph, nm, now){ var c=W.clubs[cid]; name=String(name||'').trim(); nm=String(nm||'').trim();
@@ -729,8 +732,11 @@ function fmAfter(W, cid, si, sum, kind, fid, now){ var c=W.clubs[cid]; if(!c||c.
   var k=kind+'|'+W.world.sn+'|'+fid; patch.led['w|'+k]=-fmR1(wage); if(sum.h===cid) patch.led['g|'+k]=(kind==='E'?FMR.gate_E:(kind==='C'?FMR.gate_C:FMR.gate_L))+fmR1(FMR.gate_st*fmFacE(c,'st')); if(won) patch.led['b|'+k]=kind==='L'?FMR.win_L:FMR.win_CE; else if(draw) patch.led['b|'+k]=FMR.draw; if(typeof fmAfterExtra==='function') fmAfterExtra(W, c, si, sum, kind, patch, fid, now); if(typeof fmAfterPrep==='function') fmAfterPrep(W, c, si, sum, kind, patch); return patch; }
 function fmMsg(now, k, x){ if(typeof fmJosa==='function') x=fmJosa(x); var o={}; o['m'+now.toString(36)+Math.floor(Math.random()*1e4).toString(36)]={t:now,k:k,x:x}; return o; }
 /* 경기 결과 → 저장할 패치 목록 */
+var FM_BY88='';      /* v0.88 지금 정산 중인 경기를 누가 치렀는가('auto' = 코치 대행 · 마감 자동 진행, 아니면 직접 치른 감독의 구단) — 경기 뒤 처리(출전 불만)가 본다 */
 function fmCommit(W, M, kind, fid, me, now){ var s=fmSummary(M), out=[], res={r:{}, live:{}}; s.form=[fmFormMain(M, 0), fmFormMain(M, 1)];      /* v0.40 경기 중에 프리셋을 바꿨으면 가장 오래 쓴 포메이션 */ res.r[fid]=fmResOf(M,fid,now,me); res.live[fid]={by:'',at:0}; out.push({coll:'fm_res', id:'s'+W.world.sn, patch:res});
-  [s.h,s.a].forEach(function(cid,si){ var p=fmAfter(W,cid,si,s,kind,fid,now); if(!p) return; try{ p.lx=fmLxOf(W, cid, M.T[si], now, M.score[si]-M.score[1-si]); }catch(e){} if(cid===me) p.pend={fid:'',seed:'',at:0}; else { var o=W.clubs[s.h===cid?s.a:s.h], my=si===0?s.hg:s.ag, op=si===0?s.ag:s.hg; p.inbox=fmMsg(now,'match',(kind==='C'?'컵 ':(kind==='E'?'챔피언스리그 ':'리그 '))+o.nm+'전이 진행됐습니다 — '+my+' : '+op+(s.win===si?' 승리':(s.win===-1?' 무승부':' 패배'))); } out.push({coll:'fm_club', id:cid, patch:p}); });
+  var by0=FM_BY88; FM_BY88=me; try{
+  [s.h,s.a].forEach(function(cid,si){ var p=fmAfter(W,cid,si,s,kind,fid,now); if(!p) return; try{ p.lx=fmLxOf(W, cid, M.T[si], now, M.score[si]-M.score[1-si]); }catch(e){} if(cid===me) p.pend={fid:'',seed:'',at:0}; else { var o=W.clubs[s.h===cid?s.a:s.h], my=si===0?s.hg:s.ag, op=si===0?s.ag:s.hg; p.inbox=Object.assign(p.inbox||{}, fmMsg(now,'match',(kind==='C'?'컵 ':(kind==='E'?'챔피언스리그 ':'리그 '))+o.nm+'전이 진행됐습니다 — '+my+' : '+op+(s.win===si?' 승리':(s.win===-1?' 무승부':' 패배')))); }      /* v0.88 경기 뒤 처리가 만든 소식(부상 · 출전 불만 · 약속 · 더비 보너스)을 덮어쓰지 않는다 — 전에는 직접 치르지 않은 경기에서는 「진행됐습니다」 한 줄만 남고 나머지가 사라졌다 */ out.push({coll:'fm_club', id:cid, patch:p}); });
+  } finally{ FM_BY88=by0; }
   return out; }
 /* 지난 공식 경기 선발 (v0.10.8 구단 보기 · 상대 분석 보고서용): 킥오프 선발 11명 [선수, 자리, 가로, 세로, 역할] · 포메이션 · 최근 5경기 포메이션 · 그 경기의 성향 6가지
    지금 저장된 선발이 아니라 '지난 경기'를 보여 주므로 상대가 막 바꾼 선발은 보이지 않는다 */
@@ -1992,7 +1998,8 @@ function fmWageGate(W, me, pid, now){ var je=fmJoinErr(W, me, pid, now); if(je) 
    지위는 급여를 깎는 수단이 아니다(핵심만 +6%): 선수가 바라는 것보다 낮은 지위는 급여 그대로에 계약금을 크게 얹어야 받는다(FM_SR_COMP · ct.js) */
 var FM_SR={core:['핵심',1.06,2,50,17,0,'4경기 중 3경기'], key:['주전',1,3,38,19,1,'3경기 중 2경기'], rot:['로테이션',1,5,22,33,2,'5경기 중 2경기'], back:['백업',1,9,12,48,3,'5경기 중 1경기'], yth:['유망주',1,7,15,45,3,'4경기 중 1경기']};
 var FM_SR_KEYS=['core','key','rot','back','yth'], FM_SR_CUT=[2,12,17], FM_SR_CORE=2, FM_YTH_AGE=23;      /* 팀 내 능력 1~2위는 핵심 · 3~12위 주전 · 13~17위 로테이션 · 그 아래 백업을 바란다. 핵심 지위는 구단에 2명까지 · 유망주는 23세 이하 */
-var FM_UG={T:100, T2:70, T3:140, pat:15, sub:.5, trn:{1:.25, 2:.4, 4:.6}, cap:60};      /* cap(v0.54): 이적 요청선(불만선 + T3)보다 cap 위에서 더 쌓이지 않는다 — 전에는 끝없이 쌓여 1000% 를 넘기도 했고, 그러면 뛰게 해도 풀리지 않았다 */      /* 출전 불만: 100 에서 불만(성격의 인내 1마다 ±15) · +70 갈등(재계약 거부) · +140 이적 요청 · 30분 미만 교체 출전은 절반만 쌓임 · 훈련 한 번이 못 뛴 한 경기를 덜어 주는 비율(1 · 2 · 4시간) */
+var FM_UG={T:100, T2:70, T3:140, pat:15, sub:.5, trn:{1:.25, 2:.4, 4:.6}, cap:60, aw:.5, awD:2};      /* v0.88 aw · awD: 감독이 awD 일 넘게 접속하지 않은 동안 직접 치르지 않은 경기(코치가 대신 지휘)는 불만이 aw 배만 쌓이고 갈등선을 넘지 않는다 */
+      /* cap(v0.54): 이적 요청선(불만선 + T3)보다 cap 위에서 더 쌓이지 않는다 — 전에는 끝없이 쌓여 1000% 를 넘기도 했고, 그러면 뛰게 해도 풀리지 않았다 */      /* 출전 불만: 100 에서 불만(성격의 인내 1마다 ±15) · +70 갈등(재계약 거부) · +140 이적 요청 · 30분 미만 교체 출전은 절반만 쌓임 · 훈련 한 번이 못 뛴 한 경기를 덜어 주는 비율(1 · 2 · 4시간) */
 var FM_PERS=[['pro','프로페셔널','묵묵히 기다리고 기복이 적다',{pat:2, mor:.8}],['amb','야망가','더 뛰고 싶어 하고 이기면 크게 기뻐한다. 재계약에서 바라는 급여를 먼저 말하지 않는다',{pat:-1, win:2}],['loy','충성파','구단을 믿고 오래 기다린다. 재계약에서 10~20% 덜 요구한다',{pat:3}],['tmp','다혈질','기분이 크게 오르내린다. 재계약 제안이 크게 낮으면 자리를 박찬다',{pat:-1, mor:1.4}],['cal','침착','어떤 결과에도 흔들리지 않는다',{mor:.7}],['bal','무난','특별한 기질이 없다',{}]];
 function fmPers(id){ var h=fmHash('pers|'+id)%100; return FM_PERS[h<14?0:h<28?1:h<40?2:h<52?3:h<64?4:5]; }
 /* 선수가 바라는 지위 — 포지션이 아니라 팀 전체 능력 순위로 본다(AM · CM 을 함께 보는 선수를 CM 으로 써도 「그 자리에 혼자라 주전급」이 되지 않는다).
@@ -2070,6 +2077,7 @@ function fmInjInfo(p, now){ if(!p || !p.inj) return null; var d=p.d||{}, end=p.i
 
 /* ── 경기 뒤 (공식 경기): 출전 시간 · 약속 · 경기 감각 · 부상 종류 · 스태프 급여 · 더비 · 슈퍼컵 ── */
 function fmAfter12(W, c, si, sum, kind, patch, fid, now){ if(!c || c.ai || !now) return; var ofc=fm12Ofc(kind), sn=W.world.sn, cid=c.id||(si?sum.a:sum.h), opp=si?sum.h:sum.a, won=sum.win===si, draw=sum.win===-1, ph=fmStaffLv(c,'ph'), ib={}, B=ofc?fmSrBoard(W,cid,now):null;
+  var aw=(typeof FM_BY88!=='undefined' && FM_BY88 && FM_BY88!==cid && typeof fmCpAway==='function' && fmCpAway(c, now)>=FM_UG.awD)?1:0;      /* v0.88 자리 비움 보호: 감독이 이틀 넘게 접속하지 않은 동안 직접 치르지 않은 경기(코치 대행 · 마감 자동 진행 · 상대 감독이 먼저 시작한 경기 — 모두 코치가 대신 지휘한다) */
   fmSquad(W, cid, now).forEach(function(p){ var x=sum.pl[si][p.id], np=patch.pl[p.id]||(patch.pl[p.id]={}), d=p.d, pe=fmPers(p.id), played=!!(x && x.mn>=30);
     if(np.m!=null && pe[3].mor) np.m=Math.round(fmClamp(p.mor+(np.m-p.mor)*pe[3].mor, 15, 100)); if(np.m!=null && won && pe[3].win) np.m=Math.min(100, np.m+pe[3].win);
     if(x && x.mn>0){ var sp=fmSharp(d, now); np.sp=[Math.min(100, sp+(x.mn>=60?14:8)), now]; }
@@ -2080,8 +2088,8 @@ function fmAfter12(W, c, si, sum, kind, patch, fid, now){ if(!c || c.ai || !now)
     var newInj=!wasInj && np.inj && np.inj>now;
     if(!ofc || p.inj || p.sus || d.loan || (newInj && !played)) return;      /* v0.44 뛸 수 없는 경기(부상 · 징계)와 이 경기에서 다쳐 30분을 못 채운 경기는 출전 불만 · 약속 · 연속 결장에 넣지 않는다 */
     var S=FM_SR[fmSrOf(W,cid,p,now,B)], T=fmUgT(p), ug=fmUgOf(W,cid,p,now,B), mn=x?(+x.mn||0):0, pt=played?0:(d.pt||0)+1, mor=np.m!=null?np.m:p.mor, st0=d.req?3:(d.cp?(d.cp[1]>=2?2:1):0), st1, brk=0;
-    ug=played?Math.max(0, Math.min(ug, T+FM_UG.T3+FM_UG.cap)-S[4]):Math.min(T+FM_UG.T3+FM_UG.cap, ug+Math.round(S[3]*(mn>0?FM_UG.sub:1))); np.pt=pt; if(d.ugT) np.ugT=0;      /* 뛰면 풀리고 못 뛰면 쌓인다 · 30분 미만 교체 출전은 절반 */
-    if(d.prom){ var pr={need:d.prom.need, left:d.prom.left-1, got:d.prom.got+(played?1:0), at:d.prom.at}; if(pr.got>=pr.need){ np.prom=null; np.cp=null; np.req=d.ambR?1:0; np.pt=0; ug=0; mor=Math.min(100,mor+8); ib['mpk'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지켰습니다 — 불만이 사라지고 사기가 올랐습니다'}; } else if(pr.left<=0){ brk=1; np.prom=null; np.req=1; np.cp=[now,2]; ug=Math.max(ug, T+FM_UG.T3); mor=Math.max(15,mor-15); ib['mpb'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지키지 못했습니다 — 이적을 요청했습니다'}; } else np.prom=pr; }
+    ug=played?Math.max(0, Math.min(ug, T+FM_UG.T3+FM_UG.cap)-S[4]):(aw?Math.max(ug, Math.min(T+FM_UG.T2-1, ug+Math.round(S[3]*(mn>0?FM_UG.sub:1)*FM_UG.aw))):Math.min(T+FM_UG.T3+FM_UG.cap, ug+Math.round(S[3]*(mn>0?FM_UG.sub:1))));      /* v0.88 자리 비움 보호 중에는 절반만 쌓이고 갈등선 바로 아래에서 멈춘다(이미 넘었으면 그대로) */ np.pt=pt; if(d.ugT) np.ugT=0;      /* 뛰면 풀리고 못 뛰면 쌓인다 · 30분 미만 교체 출전은 절반 */
+    if(d.prom){ var pr={need:d.prom.need, left:d.prom.left-((aw && !played)?0:1),      /* v0.88 자리 비움 보호 중 못 뛴 경기는 약속 기한에서 빼지 않는다 */ got:d.prom.got+(played?1:0), at:d.prom.at}; if(pr.got>=pr.need){ np.prom=null; np.cp=null; np.req=d.ambR?1:0; np.pt=0; ug=0; mor=Math.min(100,mor+8); ib['mpk'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지켰습니다 — 불만이 사라지고 사기가 올랐습니다'}; } else if(pr.left<=0){ brk=1; np.prom=null; np.req=1; np.cp=[now,2]; ug=Math.max(ug, T+FM_UG.T3); mor=Math.max(15,mor-15); ib['mpb'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수와의 출전 약속을 지키지 못했습니다 — 이적을 요청했습니다'}; } else np.prom=pr; }
     else if(d.req && !d.ambR && played && ug<=0 && !(d.ask>0)){ np.req=0; np.cp=null; np.pt=0; mor=Math.min(100,mor+5); ib['mrw'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수가 꾸준히 뛰면서 마음을 돌렸습니다 — 이적 요청을 거둬들였습니다. 다시 재계약 이야기를 들을 수 있습니다'}; }      /* v0.58 출전으로 생긴 이적 요청은 출전 불만이 0 이 될 때까지 뛰면 풀린다(FM 처럼 마음을 돌림) — 판매 등록 중이거나 구단 수준(야망) 때문이면 그대로 */
     else if(!d.req){ st1=fmUgStage(ug,T);
       if(st1>=3){ np.req=1; np.cp=[now,2]; mor=Math.max(15,mor-10); ib['mrq'+p.id+sn+fid]={t:now,k:'squad',x:p.n+' 선수가 이적을 요청했습니다 — 재계약을 거부하고 AI 구단 제안이 자주 들어옵니다. 출전 약속을 지키면 마음을 돌립니다'}; }
@@ -2862,8 +2870,8 @@ function fmEffAttrs(W, cid, pid, now){ var c=cid && W.clubs[cid]; if(!c || !c.pl
   return {base:base, eff:eff, d:d, raw:raw, add:add, en:en, tw:!!(x && x.tw), pt:pt, chem:x?x.chem||null:null, foot:x?x.foot||null:null, body:x?x.body||null:null, m:{c:mc, m:mm, s:ms, all:mt, cond:cond, mor:mor, sp:sp}, xi:!!x, out:!!inj}; }
 
 /* ───────── v0.16.1: 구단 지원금 (관리자) ─────────
-   관리자가 구단(감독 · AI) 예산에 돈을 넣거나(+) 회수한다(−, v0.18). 시작 자금(bud0)에 더할 뿐 장부 줄 · 소식 · 알림 · 리그 기록은 남기지 않는다
-   (관리자가 리그 밖 단톡방에서 직접 공지하는 운영 방식 — v0.16.2) */
+   관리자가 구단(감독 · AI) 예산에 돈을 넣거나(+) 회수한다(−, v0.18). 시작 자금(bud0)에 더한다. 0.16.2 ~ 0.87 에서는 아무 기록도 남기지 않았고(단톡방에서 따로 공지),
+   0.88 부터 지원 내역 · 누적 지원금 · 받은 구단의 소식 · 리그 소식이 남는다 — v88.js 가 이 함수를 감싼다 */
 var FM_GR_MAX=1000;
 function fmGrant(W, me, list, now){ if(fmAdmin(W)!==me) return {err:'관리자만 할 수 있습니다'}; var lg=fmLg(W), seen={}, L=[], i;
   (list||[]).forEach(function(x){ var a=Math.round((+x.amt||0)*10)/10; if(a) L.push({cid:x.cid, amt:a}); });
@@ -6481,6 +6489,30 @@ function fmGxAfter(W, c, cid, si, sum, kind, fid, now, P, tin){ var sn=W.world.s
     if(tin!==1 && np && np.c){ var p=fmPlayer(pid, c.pl[pid], now, W.world.sn, fmRecMul(c, now)*fmPaceK(W)); np.c=[Math.max(5, fmR1(p.cond-cost*FM_GX.TIN_T[tin])), now]; } return r; };
   var _c=fmTrnCollect; fmTrnCollect=function(W, me, slot, now){ var c=W.clubs[me]; if(!FM_GX.on || !c) return _c.apply(this, arguments); var raw=(c.trn||{})['s'+slot]||{}, tin=(raw.ti===0 || raw.ti===2)?raw.ti:1, r=null;
     FM_GX_CTX={k:'t', c:c, tin:tin}; try{ r=_c.apply(this, arguments); } finally { FM_GX_CTX=null; } if(!r || r.err || !r.out || r.out.gone) return r; var q=r.patches[0].patch, np=q.pl&&q.pl[r.out.pid], d=c.pl[r.out.pid], dv=r.out.ca1-r.out.ca0; r.out.tin=tin; if(np && d && dv>0) np.gl=fmGlAdd(d.gl, W.world.sn, r.out.ca0, 3, dv); return r; }; })();
+
+/* ───────── v0.88 규칙 ─────────
+   1. 구단 지원금 · 회수가 남는다 — 리그 문서의 지원 내역(world.gr · 최근 FM_GR_LOG 건), 받은 구단의 누적 지원금(club.grs · 재정 표에서 시작 자금과 나눠 보임),
+      받은 감독의 소식함(공지), 리그 소식(3일). 돈이 움직이는 방식(시작 자금 bud0 에 더함)은 0.16.1 그대로다.
+      (0.16.2 에서는 「단톡방에서 따로 공지」하기로 하고 아무것도 남기지 않았다 — 나중에 누가 얼마를 받았는지 확인할 길이 없었다)
+   2. 자리 비움 보호 — 감독이 FM_UG.awD 일 넘게 접속하지 않은 동안 직접 치르지 않은 경기(코치 대행 · 마감 자동 진행 · 상대 감독이 먼저 시작한 경기)는
+      출전 불만이 절반만 쌓이고 갈등 · 이적 요청으로 번지지 않는다. 실제 계산은 v12.js fmAfter12 · 누가 치른 경기인지는 world.js fmCommit 이 FM_BY88 에 적어 둔다.
+      여기에는 화면 · 시험이 쓰는 도우미만 있다. */
+var FM_GR_LOG=30;
+function fmGrLog(W){ var g=(W && W.world && W.world.gr)||{}, out=[]; for(var k in g){ var x=g[k]; if(x && x.c && +x.a) out.push({k:k, t:+x.t||0, c:x.c, a:+x.a, by:x.by||''}); } return out.sort(function(a,b){ return b.t-a.t || (a.k<b.k?1:-1); }); }
+function fmGrOf(c){ return Math.round((+(c && c.grs)||0)*10)/10; }      /* 이 구단이 지금까지 받은 지원금(회수는 빼고) — 0.88 뒤로만 센다 */
+if(typeof fmGrant==='function'){ var _fmGrant88=fmGrant; fmGrant=function(W, me, list, now){ var r=_fmGrant88.apply(this, arguments); if(!r || r.err || !r.patches) return r; now=+now||0;
+    var g={}, old=Object.keys((W.world && W.world.gr)||{}).filter(function(k){ return W.world.gr[k]; }).sort(), by={}, i;
+    r.patches.forEach(function(p){ if(p.coll==='fm_club') by[p.id]=p.patch; });
+    r.list.forEach(function(x, j){ var c=W.clubs[x.cid], p=by[x.cid]; g['g'+now.toString(36)+j]={t:now, c:x.cid, a:x.amt, by:me}; if(!p) return;
+      p.grs=Math.round(((+c.grs||0)+x.amt)*10)/10;
+      if(!c.ai) p.inbox=fmMsg(now, 'notice', x.amt>0?'구단 지원금 '+fmMoney(x.amt)+'이 들어왔습니다 — 관리자가 지급했습니다':'구단 지원금 '+fmMoney(-x.amt)+'이 회수됐습니다 — 관리자가 회수했습니다'); });
+    for(i=0;i<old.length+r.list.length-FM_GR_LOG && i<old.length;i++) g[old[i]]=null;      /* 오래된 내역은 지운다 */
+    r.patches.push({coll:'fm_world', id:'main', patch:{gr:g}}); return r; }; }
+if(typeof fmNews==='function'){ var _fmNews88=fmNews; fmNews=function(W, me, now){ var out=_fmNews88.apply(this, arguments), add=[];
+    fmGrLog(W).forEach(function(x){ var c=W.clubs[x.c]; if(!c || !(now-x.t<3*86400000) || x.t>now+60000) return; add.push({t:x.t, k:'g:'+x.k, o:[x.c], me:x.c===me, x:'관리자가 '+c.nm+(c.ai||!c.mgr||!c.mgr.n?'':' ('+c.mgr.n+')')+(x.a>0?'에 구단 지원금 '+fmMoney(x.a)+'을 지급했습니다':'에서 구단 지원금 '+fmMoney(-x.a)+'을 회수했습니다')}); });
+    return add.length?out.concat(add).sort(function(a,b){ return b.t-a.t; }):out; }; }
+/* 자리 비움 보호가 지금 이 구단에 걸리는가(직접 치르지 않는 경기에 한해) · 화면 안내용 */
+function fmAwOn(W, cid, now){ var c=W && W.clubs && W.clubs[cid]; return !!(c && !c.ai && typeof fmCpAway==='function' && fmCpAway(c, now)>=FM_UG.awD); }
 
 /* ───────── 난이도 (v0.46): AI 구단 시즌 보강 ─────────
    실제 리그 점검(시즌 5): 감독 구단 주전 14명 평균 능력 91~95, AI 구단 84~87 → 1위 감독 구단이 AI 구단에게 93% 승리(38경기 36승).
