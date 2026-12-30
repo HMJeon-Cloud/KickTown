@@ -13330,7 +13330,7 @@ var _vChal27=vChal; vChal=function(){ var s=U.chal||'ld', X=[['ps','시즌 패�
    · 기기가 버거우면(프레임이 계속 30ms 넘음) 알갱이 · 불꽃 수를 반으로, 캔버스 해상도를 1배로 — 빠른 폰은 그대로.
    · 다 보이지 않게 된 뒤에는 그리기를 멈춘다(실패 1.75초 · 성공 5초 — 성공은 가운데 빛을 부드럽게 가라앉혀 남김).
    · 소리는 닫을 때 뚝 끊지 않고 짧게 줄인다. 꽃가루는 save/restore 대신 setTransform(같은 그림, 더 가볍게). */
-var FM_ENC_WAIT=12000, FM_EN_LKV='fm-fx-luck.mp4', FM_EN_V={ok:'fm-fx-enok.mp4', fail:'fm-fx-enfail.mp4', lim:'fm-fx-enlim.mp4', pot:'fm-fx-pot.mp4'};      /* v0.87 FM_EN_V: 성공 · 실패 · 한계 돌파 · 포텐 폭발 때 카드 뒤에 한 번 트는 영상(없으면 영상 없이) */      /* FM_EN_LKV: 행운의 대성공 때 카드 뒤에 한 번 트는 영상 파일(assets/fx → 사이트. 없으면 '' — 캔버스 연출만) */
+var FM_ENC_WAIT=12000, FM_EN_LKV='assets/fx/fm-fx-luck.mp4', FM_EN_V={ok:'assets/fx/fm-fx-enok.mp4', fail:'assets/fx/fm-fx-enfail.mp4', lim:'assets/fx/fm-fx-enlim.mp4', pot:'assets/fx/fm-fx-pot.mp4'};      /* v0.87 FM_EN_V: 성공 · 실패 · 한계 돌파 · 포텐 폭발 때 카드 뒤에 한 번 트는 영상(없으면 영상 없이) */      /* FM_EN_LKV: 행운의 대성공 때 카드 뒤에 한 번 트는 영상 파일(assets/fx → 사이트. 없으면 '' — 캔버스 연출만) */
 function enFxOff(){ return !!window.FM_ENFX_OFF; }      /* 테스트 · 예전 흐름(알림 + 강화 창) */
 function enCinemaKill(){ var e=document.getElementById('enCinema'); if(e){ try{ if(e.open && e.close) e.close(); }catch(_){} e.remove(); } enCinema.cur=null; }
 function enCinema(before,after,r,done){
@@ -14496,7 +14496,7 @@ function depRun(){ if(DEP.st==='run') return; DEP.st='run'; DEP.rows=[]; R();
     (typeof FM_EN_LKV==='string' && FM_EN_LKV?depGet(FM_EN_LKV, true).then(function(){ add(FM_EN_LKV, true, '강화 행운 영상', ''); }, function(e){ add(FM_EN_LKV, false, '받지 못함', '강화 「행운의 대성공」 영상이 사이트에 없습니다 — 영상 없이 화면 연출만 나옵니다 ('+((e&&e.message)||e)+')'); }):Promise.resolve()),      /* v0.81 */
     Promise.all(depFx87().map(function(x){ return depGet(x[0], true).then(function(){ add(x[0], true, x[1], ''); }, function(e){ add(x[0], false, '받지 못함', x[1]+'이 사이트에 없습니다 — 영상 없이 화면 연출만 나옵니다 ('+((e&&e.message)||e)+')'); }); })),      /* v0.87 */
     depGet('version.json').then(function(t){ var v='?'; try{ v=String(JSON.parse(t).version||'?'); }catch(e){} add('팀 앱 version.json', true, v, ''); }, fail('팀 앱 version.json'))
-  ]).then(function(){ var ord=['fm-core.js','fm-players.js','fm-kits.js','fm-guide.js','fm-proj.js','fm-cel-1.mp4','fm-cel-2.mp4','fm-cel-3.mp4','fm-fx-luck.mp4'].concat(depFx87().map(function(x){ return x[0]; }), ['팀 앱 version.json']); rows.sort(function(a,b){ return ord.indexOf(a.f)-ord.indexOf(b.f); }); DEP.rows=rows; DEP.st='done'; DEP.at=Date.now(); R(); }); }
+  ]).then(function(){ var ord=['fm-core.js','fm-players.js','fm-kits.js','fm-guide.js','fm-proj.js','fm-cel-1.mp4','fm-cel-2.mp4','fm-cel-3.mp4','assets/fx/fm-fx-luck.mp4'].concat(depFx87().map(function(x){ return x[0]; }), ['팀 앱 version.json']); rows.sort(function(a,b){ return ord.indexOf(a.f)-ord.indexOf(b.f); }); DEP.rows=rows; DEP.st='done'; DEP.at=Date.now(); R(); }); }
 function admDeployHtml(){ var bad=DEP.rows.filter(function(r){ return !r.ok; }).length, w=WW().world||{}, old=w.fmv && FM_VER && FMS.verCmp(FM_VER, w.fmv)<0;
   var body='<p class="note" style="margin:0 0 10px">새 파일을 올린 뒤 한 번 눌러 보세요. 사이트에 올라가 있는 파일들이 이 화면(<b style="color:var(--ink)">'+E(FM_VER)+'</b>)과 같은 빌드인지 확인합니다. 리그 버전은 '+E(w.fmv||'—')+(old?' — <b style="color:var(--red)">이 화면이 더 예전 것입니다(새로 고침하세요)</b>':'')+'.</p>'
     + '<button class="btn w" onclick="depRun()"'+(DEP.st==='run'?' disabled':'')+'>'+(DEP.st==='run'?'확인하는 중…':(DEP.st==='done'?'다시 점검':'올린 파일 점검'))+'</button>';
@@ -16356,10 +16356,10 @@ if(typeof gdAdd82==='function'){ gdAdd82('screen', function(){ return gdH('한 �
    D. 컵 대진 추첨 창 위의 영상(0.87.1).
    강화 성공 · 실패 · 한계 돌파 · 포텐 폭발 영상은 enfx.js(FM_EN_V), 올린 파일 점검은 v37_ui.js(depFx87).
    0.87.1: 영상 9편을 AI 영상 생성(Higgsfield)으로 다시 만들었다 — 0.87.0 의 Blender 영상은 쓰지 않는다. */
-var FX87={on:1, V:{deal:'fm-fx-deal.mp4', build:'fm-fx-build.mp4', cup:'fm-fx-cup.mp4'},
+var FX87={on:1, V:{deal:'assets/fx/fm-fx-deal.mp4', build:'assets/fx/fm-fx-build.mp4', cup:'assets/fx/fm-fx-cup.mp4'},
   /* v0.87.2 시설마다 · 그림 단계마다 완공 영상 — 마지막 장면이 구단 › 시설의 그 그림이다(assets/proj). 그림 단계: 기존 시설은 1~3 · 4~7 · 8단계부터, 전경 건물은 1 · 2 · 3단계(pjStg 와 같음)
      그 그림 단계의 영상이 아직 없으면 가장 가까운 단계의 것, 그 시설의 영상을 못 받으면 V.build(공용) */
-  B:{tr:{1:'fm-fx-build-tr1.mp4'}, st:{2:'fm-fx-build-st2.mp4'}, yt:{1:'fm-fx-build-yt1.mp4'}, md:{1:'fm-fx-build-md1.mp4'}, plaza:{2:'fm-fx-build-plaza2.mp4'}, museum:{1:'fm-fx-build-museum1.mp4'}, club:{1:'fm-fx-build-club1.mp4'}, campus:{1:'fm-fx-build-campus1.mp4'}, statue:{1:'fm-fx-build-statue.mp4'}}, WX:{1:'fm-fx-rain.mp4', 2:'fm-fx-snow.mp4'}, WIN:3*86400000, MAXQ:3, q:[], more:0, sig:'', tm:0, cur:null, n:0};
+  B:{tr:{1:'assets/fx/fm-fx-build-tr1.mp4'}, st:{2:'assets/fx/fm-fx-build-st2.mp4'}, yt:{1:'assets/fx/fm-fx-build-yt1.mp4'}, md:{1:'assets/fx/fm-fx-build-md1.mp4'}, plaza:{2:'assets/fx/fm-fx-build-plaza2.mp4'}, museum:{1:'assets/fx/fm-fx-build-museum1.mp4'}, club:{1:'assets/fx/fm-fx-build-club1.mp4'}, campus:{1:'assets/fx/fm-fx-build-campus1.mp4'}, statue:{1:'assets/fx/fm-fx-build-statue.mp4'}}, WX:{1:'assets/fx/fm-fx-rain.mp4', 2:'assets/fx/fm-fx-snow.mp4'}, WIN:3*86400000, MAXQ:3, q:[], more:0, sig:'', tm:0, cur:null, n:0};
 function fx87Off(){ return !FX87.on || !!((typeof UX86!=='undefined' && UX86.auto) && !window.FM_FX87_FORCE); }
 function fx87Reduce(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
 function fx87Key(){ var W=WW(); return 'fm_fx87_'+((W && W.world && W.world.seed)||'')+'_'+(U.me||''); }
