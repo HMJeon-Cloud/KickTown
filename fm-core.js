@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.85.0";
+var FM_VER="0.87.1";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -6427,7 +6427,7 @@ function fmFocYouth(W, me, now){ var c=W.clubs[me]; if(!c || c.ai) return {err:'
    T1 성장 리포트  club.pl[선수].gl=[시즌, 시즌 첫 능력, 경기, 훈련, 연습 경기, 지난 시즌 합계] — 어디서 얼마나 컸는지. */
 var FM_GX={on:1, END:33, LATE:.12, AGE:[[19,[1,.7,1.5,1]],[21,[1.1,.8,1.3,1]],[23,[1.1,1,1,1.1]],[25,[1,1.2,.7,1.1]],[27,[.9,1.5,.45,1]],[29,[.8,1.8,.25,1]],[32,[0,1,0,.5]]], GRP:['기술','정신','신체','골키퍼'],
   PERS:{pro:1.08, loy:1.04, cal:1.03, bal:1, amb:[1.12,.92], tmp:[[80,1.18],[65,1.05],[50,.95],[0,.85]]}, CALM:1.3, AMB_MIN:45,
-  TIN:[.9,1,1.15], TIN_C:[2,0,-3], TIN_T:[.75,1,1.25], TIN_NM:['가볍게','보통','강하게'], CO:.08,
+  TIN:[.9,1,1.15], TIN_C:[2,0,-3], TIN_T:[.75,1,1.25], TIN_NM:['가볍게','보통','강하게'], CO:.08, PS:{pro:'프로', amb:'야망', loy:'충성', tmp:'다혈', cal:'침착', bal:'무난'},
   RSV:{MIN:20, PLAY:60, MUL:.5, COND:4, SP:8, AGE:23, LV:62, NM:{u23:'23세 이하', all:'모두', off:'안 함'}}, MTX:[4,.4], MT_AT:14}, FM_GX_CTX=null;
 var FM_COACH={c_at:['공격 코치','att'], c_df:['수비 코치','def'], c_py:['피지컬 코치','phy'], c_tc:['기술 코치','tec'], c_mn:['멘탈 코치','men'], c_gk:['골키퍼 코치','gk']};
 (function(){ for(var k in FM_COACH){ var c=FM_COACH[k]; FM_STAFF[k]=[c[0], FM_FOCUS_KR[c[1]]+' 능력치('+FM_FOCUS[c[1]].map(function(a){ return FM_AT_KR[a]; }).join(' · ')+')가 오를 때 +'+Math.round(FM_GX.CO*100)+'%/단계 더 오름']; } })();
