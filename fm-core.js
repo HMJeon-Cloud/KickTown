@@ -1,5 +1,5 @@
 /* JEMIRO MANAGER 게임 규칙 — 서버 정산(Supabase Edge Function kt-fm-tick)용. fm.html 과 같은 빌드입니다. 화면 코드는 없습니다 */
-var FM_VER="0.90.1";
+var FM_VER="0.90.2";
 /* ───────── 코어: 난수 · 유틸 · 능력치 · 선수 ───────── */
 function fmHash(s){ s=String(s); var h=1779033703^s.length; for(var i=0;i<s.length;i++){ h=Math.imul(h^s.charCodeAt(i),3432918353); h=h<<13|h>>>19; } h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); return (h^=h>>>16)>>>0; }
 function fmRng(seed){ var a=(typeof seed==='number'?seed:fmHash(seed))>>>0; var f=function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; f.g=function(){ return (f()+f()+f()+f()-2)*1.22; }; f.i=function(n){ return Math.floor(f()*n); }; f.pick=function(a){ return a[Math.floor(f()*a.length)]; }; f.w=function(items,ws){ var s=0,i; for(i=0;i<ws.length;i++) s+=Math.max(0,ws[i]); var x=f()*s; for(i=0;i<ws.length;i++){ x-=Math.max(0,ws[i]); if(x<=0) return items[i]; } return items[items.length-1]; }; return f; }
@@ -6639,7 +6639,8 @@ if(typeof fmNews==='function'){ var _fmNews89=fmNews; fmNews=function(W, me, now
       시작 알림을 보냈다는 표시는 world.hotP(= 그 창의 시작 시각) — set 은 관리자만 고칠 수 있어서 밖에 둔다.
    2. 시나리오 도전 — 매주(월요일) 모든 감독이 같은 상황 · 같은 두 팀으로 시작한다. 하루 FM_SCN.DAY 번, 그 주의 가장 높은 점수로 순위를 매긴다.
       club.scn={w 주, b 최고 점수, s 별, g [내 골, 상대 골], at, d 날, n 그날 도전 수, p {w,b,s,at} 지난주, r 보상을 받은 주}. 팀은 챔스의 가상 구단(x0 ~ x11)이라 누구의 선수단도 쓰지 않는다.
-   3. 오늘의 선수 — 하루 한 문제, 여섯 번 안에. club.gp={d, g [부른 선수], ok, stk 연속, best, sum {1..6, x}}. */
+   3. 오늘의 선수 — 하루 한 문제, 여섯 번 안에. club.gp={d, g [부른 선수], ok, stk 연속, best, sum {1..6, x}, p 지난번 기록 {d, n, ok, at}}.
+      v0.90.2 하루 1등 상금(관리 › 상금 설정 gp_1): 자정이 지나면 먼저 도는 쪽(서버 · 기기)이 한 번 — world.gpw={d 정산한 날, c 1등 구단, n 몇 번, k 참가 수, a 상금}. */
 
 /* ── 1. 핫타임 ── */
 var FM_HOT={X:2, H:[1,2,3], AHEAD:14*86400000, WK:7*86400000, CAP:1500};
@@ -6658,7 +6659,7 @@ function fmHotOff(W, me, now){ if(fmAdmin(W)!==me) return {err:'관리자만 정
 /* 시작 알림: 서버(5분마다)나 먼저 들어온 기기가 한 번만 */
 function fmHotTick(W, now){ var w=fmHotWin(W, now); if(!w || !w.on || +W.world.hotP===w.s) return []; if(now-w.s>40*60000 && w.e-now<20*60000) return [];      /* 거의 끝났으면 보내지 않는다 */
   return [{coll:'fm_world', id:'main', patch:{hotP:w.s}}].concat(fmHotMsg(W, 'mhots'+w.s.toString(36), now, '핫타임 시작! 지금부터 '+fmHotHm(w.e)+'까지 직접 한 경기 · 훈련 · 미션의 감독 경험치가 '+w.x+'배입니다', '')); }
-if(typeof fmTick12==='function'){ var _fmTick1290=fmTick12; fmTick12=function(W, now){ var out=_fmTick1290.apply(this, arguments); try{ out=out.concat(fmHotTick(W, now)); }catch(e){} return out; }; }
+if(typeof fmTick12==='function'){ var _fmTick1290=fmTick12; fmTick12=function(W, now){ var out=_fmTick1290.apply(this, arguments); try{ out=out.concat(fmHotTick(W, now)); }catch(e){} try{ out=out.concat(fmGpTick(W, now)); }catch(e){} return out; }; }
 /* 저장 묶음의 경험치 늘어난 몫을 x배로. W 는 그 묶음을 만든 때의 리그 */
 function fmHotXp(W, ps, now){ var x=fmHotX(W, now), add={}; if(!(x>1) || !ps) return {ps:ps, add:add, x:1}; var out=ps.map(function(p){ var v=p && p.coll==='fm_club' && p.patch && p.patch.xp; if(v==null || !isFinite(+v)) return p; var c=W.clubs[p.id]; if(!c || c.ai || c.virt) return p; var d=+v-(+c.xp||0); if(!(d>0) || d>FM_HOT.CAP) return p; var q=Object.assign({}, p, {patch:Object.assign({}, p.patch, {xp:Math.round(+v+d*(x-1))})}); add[p.id]=Math.round(d*x); return q; }); return {ps:out, add:add, x:x}; }
 
@@ -6713,14 +6714,22 @@ function fmGpCmp(id, ans){ var a=fmBase(id), b=fmBase(ans), n=function(x, y, nea
   return [{k:'nat', v:a.nat, s:a.nat===b.nat?2:(fmGpCt(a.nat)===fmGpCt(b.nat)?1:0)}, {k:'pos', v:a.pos[0], s:a.pos[0]===b.pos[0]?2:(fmGpGrp(a.pos[0])===fmGpGrp(b.pos[0])?1:0)}, {k:'by', v:a.by, s:n(a.by, b.by, 2), d:Math.sign(b.by-a.by)}, {k:'ca', v:a.ca, s:n(a.ca, b.ca, 2), d:Math.sign(b.ca-a.ca)}, {k:'ht', v:a.ht||0, s:a.ht?n(a.ht, b.ht, 1):0, d:a.ht?Math.sign(b.ht-a.ht):0}, {k:'cl', v:a.cl, s:a.cl===b.cl?2:(ca.some(function(x){ return cb.indexOf(x)>=0; })?1:0)}]; }
 function fmGpMe(W, cid, now){ var c=W.clubs[cid], g=(c && c.gp)||{}, day=fmDay(now), cur=g.d===day, y=fmDay(now-86400000), L=cur?(Array.isArray(g.g)?g.g.slice(0, FM_GP.TRY):[]):[], ok=cur && !!g.ok; return {d:day, L:L, ok:ok, end:ok || L.length>=FM_GP.TRY, left:FM_GP.TRY-L.length, stk:(cur || g.d===y)?(cur?(+g.stk||0):(g.ok?(+g.stk||0):0)):0, best:+g.best||0, sum:g.sum||{}, at:cur?(+g.at||0):0}; }
 function fmGpGuess(W, me, pid, now){ var c=W.clubs[me]; if(!c || c.ai) return {err:'구단이 없습니다'}; var m=fmGpMe(W, me, now), b=FM_BASE[pid], ans=fmGpAns(W, now); if(!ans) return {err:'오늘은 문제가 없습니다'}; if(m.end) return {err:'오늘 문제는 끝났습니다 — 내일 새 문제가 나옵니다'}; if(!b || !b.real || !b.cl) return {err:'목록에서 선수를 골라 주세요'}; if(m.L.indexOf(pid)>=0) return {err:'이미 부른 선수입니다'};
-  var L=m.L.concat([pid]), ok=pid===ans, end=ok || L.length>=FM_GP.TRY, gp={d:m.d, g:L, ok:ok?1:0, at:now, stk:m.stk}, p={gp:gp}, out={ok:ok, end:end, n:L.length, xp:0, tt:0};
+  var g0=c.gp||{}, L=m.L.concat([pid]), ok=pid===ans, end=ok || L.length>=FM_GP.TRY, gp={d:m.d, g:L, ok:ok?1:0, at:now, stk:m.stk}, p={gp:gp}, out={ok:ok, end:end, n:L.length, xp:0, tt:0}; if(g0.d && g0.d!==m.d && Array.isArray(g0.g)) gp.p={d:g0.d, n:g0.g.length, ok:g0.ok?1:0, at:+g0.at||0};      /* 새 문제를 시작해도 어제의 순위를 가릴 수 있게 */
   if(end){ gp.sum={}; var key=ok?String(L.length):'x'; gp.sum[key]=(+m.sum[key]||0)+1; if(ok){ gp.stk=m.stk+1; gp.best=Math.max(m.best, gp.stk); out.xp=FM_GP.XP[L.length-1]||0; p.xp=(+c.xp||0)+out.xp; if(gp.stk%FM_GP.STK===0){ out.tt=1; p.inv={tt:fmInv(c).tt+1}; } } else gp.stk=0; }
   return {patches:[{coll:'fm_club', id:me, patch:p}], r:out}; }
-/* 오늘 푼 감독들: 적게 부른 순 · 먼저 푼 순 */
-function fmGpBoard(W, now){ var day=fmDay(now), out=[]; fmLg(W).forEach(function(cid){ var c=W.clubs[cid], g=c && !c.ai && !c.virt && c.gp; if(!g || g.d!==day || !Array.isArray(g.g)) return; var n=g.g.length, end=g.ok || n>=FM_GP.TRY; if(!n) return; out.push({cid:cid, n:n, ok:!!g.ok, end:end, at:+g.at||0, stk:+g.stk||0}); }); return out.sort(function(a,b){ return (b.ok-a.ok) || (a.ok?a.n-b.n:0) || (b.end-a.end) || a.at-b.at; }); }
+/* 그날 푼 감독들: 적게 부른 순 · 먼저 푼 순 */
+function fmGpDay(W, day){ var out=[]; fmLg(W).forEach(function(cid){ var c=W.clubs[cid], g=c && !c.ai && !c.virt && c.gp; if(!g) return; if(g.d!==day) g=g.p && g.p.d===day?g.p:null; if(!g) return; var n=Array.isArray(g.g)?g.g.length:(+g.n||0), end=g.ok || n>=FM_GP.TRY; if(!n) return; out.push({cid:cid, n:n, ok:!!g.ok, end:end, at:+g.at||0, stk:+g.stk||0}); }); return out.sort(function(a,b){ return (b.ok-a.ok) || (a.ok?a.n-b.n:0) || (b.end-a.end) || a.at-b.at; }); }
+function fmGpBoard(W, now){ return fmGpDay(W, fmDay(now)); }
+/* 하루 1등 상금: 두 명 이상이 푼 날, 맞힌 감독 가운데 가장 적게 부른 사람(같으면 먼저 맞힌 사람) */
+if(typeof FM_RW_G!=='undefined' && typeof FM_RW_D!=='undefined' && !FM_RW_D.gp_1){ FM_RW_G.push(['gp','오늘의 선수','자정이 지나면 자동으로',[['gp_1','하루 1등 상금','억',2,'가장 적게 불러 맞힌 감독(같으면 먼저 맞힌 감독)에게. 두 명 이상이 푼 날에만 줍니다. 0이면 상금 없음']]]); FM_RW_G[FM_RW_G.length-1][3].forEach(function(it){ FM_RW_D[it[0]]={k:it[0], g:'gp', n:it[1], u:it[2], def:it[3], note:it[4]||''}; if(typeof FMR!=='undefined') FMR[it[0]]=it[3]; }); }
+function fmGpTop(R){ return R.length>=2 && R[0].ok?R[0]:null; }
+function fmGpTick(W, now){ var prev=fmDay(now-86400000), m=W.world.gpw, w={d:prev, c:'', n:0, k:0, a:0}; if(m && m.d>=prev) return []; if(!m) return [{coll:'fm_world', id:'main', patch:{gpw:w}}];      /* 처음 켜질 때는 기준만 잡는다 */
+  var R=fmGpDay(W, prev), t=fmGpTop(R), amt=+FMR.gp_1||0, out=[{coll:'fm_world', id:'main', patch:{gpw:w}}]; w.k=R.length; if(!t) return out; w.c=t.cid; w.n=t.n; w.a=amt; var c=W.clubs[t.cid], p={inbox:{}, cnt:{gp1:(+(c.cnt||{}).gp1||0)+1}}; if(amt>0){ p.led={}; p.led['gp1|'+prev]=amt; }
+  p.inbox['mgp1'+prev]={t:now, k:'season', x:'「오늘의 선수」 어제 1등 — '+t.n+'번 만에 정답(참가 '+R.length+'명)'+(amt>0?'. 상금 '+fmMoney(amt):'')}; out.push({coll:'fm_club', id:t.cid, patch:p}); return out; }
 
-/* 리그 소식: 지난주 시나리오 1위(월 · 화요일) */
-if(typeof fmNews==='function'){ var _fmNews90=fmNews; fmNews=function(W, me, now){ var out=_fmNews90.apply(this, arguments); try{ var ws=Date.parse(fmWeek(now)+'T00:00:00Z')-9*3600000; if(now-ws<2*86400000){ var R=fmScnRank(W, fmScnPrevWk(W, now)); if(R.length>1){ var c=W.clubs[R[0].cid]; out=out.concat([{t:ws, k:'scn:'+R[0].cid, o:[R[0].cid], me:R[0].cid===me, x:c.mgr.n+' 감독이 지난주 시나리오 도전 1위 — '+R[0].b.toLocaleString('en-US')+'점(참가 '+R.length+'명)'}]).sort(function(a,b){ return b.t-a.t; }); } } }catch(e){} return out; }; }
+/* 리그 소식: 지난주 시나리오 1위(월 · 화요일) · 어제 「오늘의 선수」 1등 */
+if(typeof fmNews==='function'){ var _fmNews90=fmNews; fmNews=function(W, me, now){ var out=_fmNews90.apply(this, arguments); try{ var ws=Date.parse(fmWeek(now)+'T00:00:00Z')-9*3600000; if(now-ws<2*86400000){ var R=fmScnRank(W, fmScnPrevWk(W, now)); if(R.length>1){ var c=W.clubs[R[0].cid]; out=out.concat([{t:ws, k:'scn:'+R[0].cid, o:[R[0].cid], me:R[0].cid===me, x:c.mgr.n+' 감독이 지난주 시나리오 도전 1위 — '+R[0].b.toLocaleString('en-US')+'점(참가 '+R.length+'명)'}]).sort(function(a,b){ return b.t-a.t; }); } } }catch(e){}
+  try{ var gw=W.world.gpw, gc=gw && gw.c && W.clubs[gw.c]; if(gc && gw.d===fmDay(now-86400000)) out=out.concat([{t:Date.parse(gw.d+'T00:00:00Z')-9*3600000+86400000, k:'gp1:'+gw.c, o:[gw.c], me:gw.c===me, x:gc.mgr.n+' 감독이 어제 「오늘의 선수」 1등 — '+gw.n+'번 만에 정답(참가 '+gw.k+'명)'+(gw.a>0?', 상금 '+fmMoney(gw.a):'')}]).sort(function(a,b){ return b.t-a.t; }); }catch(e){} return out; }; }
 
 /* ───────── 난이도 (v0.46): AI 구단 시즌 보강 ─────────
    실제 리그 점검(시즌 5): 감독 구단 주전 14명 평균 능력 91~95, AI 구단 84~87 → 1위 감독 구단이 AI 구단에게 93% 승리(38경기 36승).
